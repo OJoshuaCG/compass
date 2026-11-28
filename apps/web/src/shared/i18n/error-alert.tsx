@@ -1,6 +1,8 @@
 import { Alert, Button } from '@iam/ui';
 import { useTranslation } from 'react-i18next';
 
+import { isReauthCancelled } from '../api';
+
 import { useErrorMessage } from './use-error-message';
 
 export type ErrorAlertProps = {
@@ -14,10 +16,21 @@ export type ErrorAlertProps = {
 /**
  * Aviso de error de una operación (docs/frontend.md §7.2): mensaje traducido por `code`, con
  * `requestId` visible para soporte (lo agrega `useErrorMessage`) y la espera de un 429.
+ * Si la persona canceló la confirmación de identidad no hubo falla: no se avisa, y solo queda
+ * «Reintentar» (cuando se da) para volver a pedirla.
  */
 export function ErrorAlert({ error, secondsLeft = 0, onRetry }: ErrorAlertProps) {
   const { t } = useTranslation(['common', 'errors']);
   const message = useErrorMessage();
+  if (isReauthCancelled(error)) {
+    return onRetry === undefined ? null : (
+      <div>
+        <Button size="sm" variant="secondary" onClick={onRetry}>
+          {t('actions.retry', { ns: 'common' })}
+        </Button>
+      </div>
+    );
+  }
   return (
     <div className="flex flex-col gap-2">
       <Alert

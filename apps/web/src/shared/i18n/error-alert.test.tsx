@@ -3,6 +3,7 @@ import { I18nextProvider } from 'react-i18next';
 import { describe, expect, it } from 'vitest';
 
 import { ApiError } from '../api';
+import { markReauthCancelled } from '../api/api-error';
 
 import { ErrorAlert } from './error-alert';
 import { createI18n } from './setup';
@@ -29,5 +30,40 @@ describe('ErrorAlert', () => {
   it('shows no timer when there is no wait', () => {
     renderAlert(0);
     expect(screen.queryByRole('timer')).not.toBeInTheDocument();
+  });
+
+  describe('when the person cancelled the identity check', () => {
+    const cancelled = () => {
+      const error = new ApiError({ status: 403, code: 'AUTHZ.REAUTH_REQUIRED', title: 'Reauth' });
+      markReauthCancelled(error);
+      return error;
+    };
+    const renderCancelled = (onRetry?: () => void) =>
+      render(
+        <I18nextProvider i18n={createI18n('en-US')}>
+          <ErrorAlert {...(onRetry === undefined ? {} : { onRetry })} error={cancelled()} />
+        </I18nextProvider>,
+      );
+
+    it('says nothing without a retry action', () => {
+      const { container } = renderCancelled();
+      expect(container).toBeEmptyDOMElement();
+    });
+
+    it('offers only the retry button, with no error message', () => {
+      renderCancelled(() => undefined);
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument();
+    });
+
+    it('still shows a reauth error that was not cancelled', () => {
+      const error = new ApiError({ status: 403, code: 'AUTHZ.REAUTH_REQUIRED', title: 'Reauth' });
+      render(
+        <I18nextProvider i18n={createI18n('en-US')}>
+          <ErrorAlert error={error} />
+        </I18nextProvider>,
+      );
+      expect(screen.getByRole('alert')).toBeInTheDocument();
+    });
   });
 });

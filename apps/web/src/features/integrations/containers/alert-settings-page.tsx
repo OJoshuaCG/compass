@@ -4,7 +4,12 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { ApiError, useAsyncAction, useRateLimitCooldown } from '../../../shared/api';
+import {
+  ApiError,
+  isReauthCancelled,
+  useAsyncAction,
+  useRateLimitCooldown,
+} from '../../../shared/api';
 import { useMe } from '../../../shared/auth';
 import { ErrorAlert } from '../../../shared/i18n';
 import { useLazyCatalog } from '../../../shared/i18n/use-lazy-catalog';
@@ -46,7 +51,8 @@ export function AlertSettingsPage() {
     action.error.code === ErrorCode.INTEGRATIONS_ALERT_CHANNEL_REQUIRED;
 
   // El rechazo por canales se explica junto al botón; cualquier otro error va a la región de avisos.
-  const showsSaveError = action.error !== undefined && !serverRejectedChannels;
+  const showsSaveError =
+    action.error !== undefined && !serverRejectedChannels && !isReauthCancelled(action.error);
   const showsFeedback = conflict || showsSaveError;
   useEffect(() => {
     // El aviso aparece tras pulsar «Guardar»: se lleva el foco a él para que se lea y no se pierda.
