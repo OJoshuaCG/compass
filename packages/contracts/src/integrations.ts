@@ -143,6 +143,20 @@ export const updateSmtpSettingsRequestSchema = z.object({
 });
 export type UpdateSmtpSettingsRequest = z.infer<typeof updateSmtpSettingsRequestSchema>;
 
+/**
+ * Comprobación de la conexión con lo que la persona acaba de teclear, sin guardar nada ni enviar correo. La
+ * contraseña siempre viaja en la petición: la guardada no se reutiliza aquí, así nunca se descifra un
+ * secreto para probarlo contra un destino que la persona acaba de escribir.
+ */
+export const verifySmtpConnectionRequestSchema = z.object({
+  host: smtpSettingsFieldsShape.host,
+  port: smtpSettingsFieldsShape.port,
+  security: smtpSettingsFieldsShape.security,
+  username: smtpSettingsFieldsShape.username,
+  password: smtpPasswordInputSchema,
+});
+export type VerifySmtpConnectionRequest = z.infer<typeof verifySmtpConnectionRequestSchema>;
+
 export const rotateSmtpPasswordRequestSchema = z.object({ password: smtpPasswordInputSchema });
 export type RotateSmtpPasswordRequest = z.infer<typeof rotateSmtpPasswordRequestSchema>;
 

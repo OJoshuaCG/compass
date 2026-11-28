@@ -2,6 +2,7 @@ import {
   createSmtpSettingsRequestSchema,
   rotateSmtpPasswordRequestSchema,
   updateSmtpSettingsRequestSchema,
+  verifySmtpConnectionRequestSchema,
 } from '@iam/contracts';
 import type {
   CreateSmtpSettingsRequest,
@@ -10,11 +11,12 @@ import type {
   SmtpSettingsResponse,
   SmtpTestResult,
   UpdateSmtpSettingsRequest,
+  VerifySmtpConnectionRequest,
 } from '@iam/contracts';
 import { Body, Controller, Delete, Get, Header, Param, Post, Put } from '@nestjs/common';
 import { z } from 'zod';
 
-import { unwrap } from '../../../shared/http/http-decorators.js';
+import { RateLimited, unwrap } from '../../../shared/http/http-decorators.js';
 import { ZodValidationPipe } from '../../../shared/http/zod-validation.pipe.js';
 import { ManageSmtpSettings } from '../application/manage-smtp-settings.js';
 import type { SmtpSettingsRecord } from '../application/ports/smtp-settings-store.js';
@@ -57,6 +59,17 @@ export class SmtpSettingsController {
     body: CreateSmtpSettingsRequest,
   ): Promise<SmtpSettings> {
     return toSettings(unwrap(await this.smtp.create(body)));
+  }
+
+  /** Comprueba la conexión con lo tecleado, sin guardar ni enviar correo. El cuerpo lleva la contraseña. */
+  @RateLimited()
+  @Header('Cache-Control', 'no-store')
+  @Post('verify')
+  async verify(
+    @Body(new ZodValidationPipe(verifySmtpConnectionRequestSchema))
+    body: VerifySmtpConnectionRequest,
+  ): Promise<SmtpTestResult> {
+    return { outcome: unwrap(await this.smtp.verifyConnection(body)) };
   }
 
   @Header('Cache-Control', 'no-store')

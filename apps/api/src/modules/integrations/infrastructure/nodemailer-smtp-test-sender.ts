@@ -60,6 +60,17 @@ function classify(error: unknown): FailureCode {
 export class NodemailerSmtpTestSender implements SmtpTestSender {
   constructor(private readonly guard: HostResolver) {}
 
+  async verify(input: Parameters<SmtpTestSender['verify']>[0]): Promise<SmtpTestSendResult> {
+    const opened = await openGuardedSmtpTransport(this.guard, input.connection, input.password);
+    if (!opened.ok) return { ok: false, code: opened.code };
+    try {
+      await opened.transport.verify();
+      return { ok: true };
+    } catch (error) {
+      return { ok: false, code: classify(error) };
+    }
+  }
+
   async send(input: Parameters<SmtpTestSender['send']>[0]): Promise<SmtpTestSendResult> {
     const opened = await openGuardedSmtpTransport(this.guard, input.connection, input.password);
     if (!opened.ok) return { ok: false, code: opened.code };

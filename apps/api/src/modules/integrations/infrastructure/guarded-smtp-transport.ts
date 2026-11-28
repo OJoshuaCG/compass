@@ -6,11 +6,14 @@ import {
   SMTP_SOCKET_TIMEOUT_MS,
 } from '../../notification/index.js';
 import type { MailTransport } from '../../notification/index.js';
-import type { SmtpConnectionFields } from '../application/ports/smtp-settings-store.js';
+import type { SmtpVerifyConnection } from '../application/ports/smtp-settings-store.js';
 import type { HostResolver } from './guarded-https-client.js';
 
 export type GuardedSmtpTransportResult =
-  | { readonly ok: true; readonly transport: MailTransport }
+  | {
+      readonly ok: true;
+      readonly transport: MailTransport & { verify(): Promise<unknown> };
+    }
   | { readonly ok: false; readonly code: 'HOST_UNRESOLVED' | 'HOST_NOT_ALLOWED' };
 
 /**
@@ -28,7 +31,7 @@ export type GuardedSmtpTransportResult =
  */
 export async function openGuardedSmtpTransport(
   guard: HostResolver,
-  connection: SmtpConnectionFields,
+  connection: SmtpVerifyConnection,
   password: string,
 ): Promise<GuardedSmtpTransportResult> {
   const resolved = await guard.resolve(connection.host);

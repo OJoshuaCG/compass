@@ -2,7 +2,9 @@ import {
   SMTP_LIMITS,
   SMTP_SECURITY_VALUES,
   smtpDestinationChanged,
+  verifySmtpConnectionRequestSchema,
   type SmtpSettings,
+  type VerifySmtpConnectionRequest,
 } from '@iam/contracts';
 import { z } from 'zod';
 
@@ -76,6 +78,32 @@ export function buildEditSmtpFormSchema(
 
 export const rotateSmtpPasswordFormSchema = z.object({ password: passwordSchema });
 export type RotateSmtpPasswordFormValues = z.input<typeof rotateSmtpPasswordFormSchema>;
+
+/** Espera tras la última tecla antes de comprobar la conexión: no se conecta mientras se escribe. */
+export const SMTP_VERIFY_DELAY_MS = 1000;
+
+/** Un nombre de servidor con al menos un punto: evita conectar con «smtp» a medio escribir. */
+const VERIFIABLE_HOST_PATTERN = /^[^\s/:@]+\.[^\s/:@]+$/;
+
+/**
+ * Lo que se comprueba por sí solo: solo hay petición cuando servidor, puerto, usuario y contraseña están
+ * completos. Sin contraseña tecleada no se comprueba nada: la guardada no sale del servidor ni se prueba
+ * contra otro destino. Es comodidad; el servidor valida de nuevo y decide.
+ */
+export function buildSmtpVerifyRequest(
+  values: Pick<SmtpFormValues, 'host' | 'port' | 'security' | 'username' | 'password'>,
+): VerifySmtpConnectionRequest | null {
+  const host = values.host.trim();
+  if (!VERIFIABLE_HOST_PATTERN.test(host)) return null;
+  const parsed = verifySmtpConnectionRequestSchema.safeParse({
+    host,
+    port: portSchema.safeParse(values.port).success ? Number(values.port.trim()) : Number.NaN,
+    security: values.security,
+    username: values.username.trim(),
+    password: values.password,
+  });
+  return parsed.success ? parsed.data : null;
+}
 
 /** Códigos estables que devuelve la prueba de envío cuando el servidor no la entregó. */
 export const SMTP_TEST_FAILURE_CODES = [

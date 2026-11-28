@@ -22,7 +22,7 @@ Que la API envíe las invitaciones y el aviso de uso de un código de emergencia
 
 ## Servidor propio de cada organización (desde la web)
 
-Desde el 2026-11-17 la Raíz de cada organización puede configurar su servidor SMTP en `/alerts` (sección «Servidor de correo (SMTP)»): servidor, puerto, seguridad (`starttls` o `tls`), usuario, contraseña y remitente, con botón de correo de prueba. La contraseña se guarda cifrada y no se vuelve a mostrar. El servidor debe ser un nombre público (no IP ni nombres internos). Si la organización no tiene servidor activo, o el correo no pertenece a una organización (recuperación de la Raíz), se usan las variables de abajo, que siguen siendo obligatorias en producción como respaldo. Si el servidor de la organización falla, el correo no cambia de remitente: se reintenta por el outbox.
+Desde el 2026-11-17 la Raíz de cada organización puede configurar su servidor SMTP en `/alerts` (sección «Servidor de correo (SMTP)»): servidor, puerto, seguridad (`starttls` o `tls`), usuario, contraseña y remitente, con botón de correo de prueba. Al teclear la contraseña, el formulario comprueba solo la conexión (sin botón y sin enviar correo) y marca con una palomita verde que el servidor aceptó los datos; si falla, dice el motivo. La contraseña se guarda cifrada y no se vuelve a mostrar. El servidor debe ser un nombre público (no IP ni nombres internos). Si la organización no tiene servidor activo, o el correo no pertenece a una organización (recuperación de la Raíz), se usan las variables de abajo, que siguen siendo obligatorias en producción como respaldo. Si el servidor de la organización falla, el correo no cambia de remitente: se reintenta por el outbox.
 
 ## Pasos
 

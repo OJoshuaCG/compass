@@ -13,9 +13,14 @@ import {
   DEFAULT_SMTP_PORT,
   DEFAULT_SMTP_SECURITY,
   buildEditSmtpFormSchema,
+  buildSmtpVerifyRequest,
   createSmtpFormSchema,
+  isSmtpTestFailureCode,
   type SmtpFormValues,
 } from '../model/smtp-settings-model';
+import { SmtpVerificationStatus } from '../ui/smtp-verification-status';
+
+import { useSmtpVerification } from './use-smtp-verification';
 
 type SmtpFormProps = {
   /** Sin servidor vigente se da de alta uno; al editar la contraseña es opcional (ver el modelo). */
@@ -79,7 +84,20 @@ function SmtpForm({ settings, onCancel, onSaved }: SmtpFormProps) {
   const port = useWatch({ control, name: 'port' });
   const username = useWatch({ control, name: 'username' });
   const fromAddress = useWatch({ control, name: 'fromAddress' });
+  const security = useWatch({ control, name: 'security' });
   const password = useWatch({ control, name: 'password' });
+  // Sin botón: al completar servidor, usuario y contraseña la conexión se comprueba sola.
+  const verification = useSmtpVerification(
+    buildSmtpVerifyRequest({ host, port, security, username, password }),
+  );
+  // El texto de «correo de prueba» no aplica aquí: lo que no es un fallo claro se dice en genérico.
+  const verifyFailureMessage =
+    verification.state === 'failed' &&
+    isSmtpTestFailureCode(verification.outcome) &&
+    verification.outcome !== 'SENDER_REJECTED' &&
+    verification.outcome !== 'SEND_FAILED'
+      ? t(`smtp.test.${verification.outcome}`, { ns: 'integrations' })
+      : t('smtp.verify.failed', { ns: 'integrations' });
 
   async function submit(values: SmtpFormValues) {
     const result = await action.run(values);
@@ -249,16 +267,26 @@ function SmtpForm({ settings, onCancel, onSaved }: SmtpFormProps) {
         })}
       >
         {(field) => (
-          <PasswordInput
-            {...field}
-            {...register('password')}
-            // `new-password` evita que el gestor del navegador ofrezca la contraseña de la persona.
-            autoComplete="new-password"
-            spellCheck={false}
-            showLabel={t('password.show', { ns: 'common' })}
-            hideLabel={t('password.hide', { ns: 'common' })}
-            invalid={field['aria-invalid'] === true}
-          />
+          <>
+            <PasswordInput
+              {...field}
+              {...register('password')}
+              // `new-password` evita que el gestor del navegador ofrezca la contraseña de la persona.
+              autoComplete="new-password"
+              spellCheck={false}
+              showLabel={t('password.show', { ns: 'common' })}
+              hideLabel={t('password.hide', { ns: 'common' })}
+              invalid={field['aria-invalid'] === true}
+            />
+            <SmtpVerificationStatus
+              verification={verification}
+              labels={{
+                checking: t('smtp.verify.checking', { ns: 'integrations' }),
+                valid: t('smtp.verify.valid', { ns: 'integrations' }),
+                failed: verifyFailureMessage,
+              }}
+            />
+          </>
         )}
       </FormField>
       <div className="flex flex-wrap justify-end gap-3">

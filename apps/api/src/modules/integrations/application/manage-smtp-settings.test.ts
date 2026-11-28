@@ -68,6 +68,11 @@ function buildHarness(options: Options = {}) {
   const putPassword = vi.fn<(secret: Record<string, unknown>) => Promise<void>>(() =>
     Promise.resolve(),
   );
+  const findPassword = vi.fn(() =>
+    Promise.resolve(
+      options.hasPassword === false ? null : { secretVersion: 4, encrypted: ENCRYPTED },
+    ),
+  );
   const settings: SmtpSettingsStore = {
     findForUpdate: vi.fn(() => Promise.resolve(existing)),
     findActive: vi.fn(() => Promise.resolve(options.active ?? null)),
@@ -75,11 +80,7 @@ function buildHarness(options: Options = {}) {
     insert,
     update,
     archive,
-    findPassword: vi.fn(() =>
-      Promise.resolve(
-        options.hasPassword === false ? null : { secretVersion: 4, encrypted: ENCRYPTED },
-      ),
-    ),
+    findPassword,
     putPassword,
   };
   const require = vi.fn(() =>
@@ -95,6 +96,9 @@ function buildHarness(options: Options = {}) {
     Promise.resolve({ ok: true as const, value: new TextEncoder().encode(PASSWORD) }),
   );
   const send = vi.fn<(input: Record<string, unknown>) => Promise<SmtpTestSendResult>>(() =>
+    Promise.resolve(options.sendResult ?? { ok: true }),
+  );
+  const verify = vi.fn<(input: Record<string, unknown>) => Promise<SmtpTestSendResult>>(() =>
     Promise.resolve(options.sendResult ?? { ok: true }),
   );
   const deps = {
@@ -113,7 +117,7 @@ function buildHarness(options: Options = {}) {
     authorizer: { require, actorPermissions: () => Promise.resolve(new Set()) },
     settings,
     cipher: { encrypt, decrypt },
-    sender: { send },
+    sender: { send, verify },
     audit: { record: audit },
     clock: { now: () => NOW },
   } as unknown as ManageSmtpSettingsDeps;
@@ -126,7 +130,10 @@ function buildHarness(options: Options = {}) {
     require,
     audit,
     encrypt,
+    decrypt,
+    findPassword,
     send,
+    verify,
   };
 }
 
@@ -322,6 +329,82 @@ describe('sendTest', () => {
     const result = await h.useCase.sendTest('id');
     expect(result.ok).toBe(false);
     expect(h.send).not.toHaveBeenCalled();
+  });
+});
+
+describe('verifyConnection', () => {
+  const TYPED = {
+    host: VALID_INPUT.host,
+    port: VALID_INPUT.port,
+    security: VALID_INPUT.security,
+    username: VALID_INPUT.username,
+    password: PASSWORD,
+  };
+  const CONNECTION = {
+    host: TYPED.host,
+    port: TYPED.port,
+    security: TYPED.security,
+    username: TYPED.username,
+  };
+
+  it('verifies the typed password without saving or sending anything', async () => {
+    const h = buildHarness();
+    const result = await h.useCase.verifyConnection(TYPED);
+    expect(result).toEqual({ ok: true, value: 'verified' });
+    expect(h.verify.mock.calls[0]?.[0]).toEqual({ connection: CONNECTION, password: PASSWORD });
+    expect(h.send).not.toHaveBeenCalled();
+    expect(h.update).not.toHaveBeenCalled();
+    expect(h.putPassword).not.toHaveBeenCalled();
+    expect(h.insert).not.toHaveBeenCalled();
+  });
+
+  it('never reads or decrypts the saved password', async () => {
+    const h = buildHarness();
+    await h.useCase.verifyConnection(TYPED);
+    expect(h.findPassword).not.toHaveBeenCalled();
+    expect(h.decrypt).not.toHaveBeenCalled();
+  });
+
+  it('requires the infrastructure permission before touching the network', async () => {
+    const h = buildHarness({ allowed: false });
+    await expect(h.useCase.verifyConnection(TYPED)).rejects.toBeInstanceOf(DomainError);
+    expect(h.require).toHaveBeenCalledWith({ permission: 'alerts.infra.manage' });
+    expect(h.verify).not.toHaveBeenCalled();
+    expect(h.audit).not.toHaveBeenCalled();
+  });
+
+  it('rejects a password with line breaks and an invalid port before the network', async () => {
+    const h = buildHarness();
+    expect((await h.useCase.verifyConnection({ ...TYPED, password: 'a\nb' })).ok).toBe(false);
+    expect((await h.useCase.verifyConnection({ ...TYPED, port: 0 })).ok).toBe(false);
+    expect(h.verify).not.toHaveBeenCalled();
+  });
+
+  it('reports a stable code and audits the failure without host, user or server text', async () => {
+    const h = buildHarness({ sendResult: { ok: false, code: 'AUTH_REJECTED' } });
+    const result = await h.useCase.verifyConnection(TYPED);
+    expect(result).toEqual({ ok: true, value: 'AUTH_REJECTED' });
+    const event = h.audit.mock.calls[0]?.[0];
+    expect(event).toMatchObject({
+      action: 'integration.test_sent',
+      targetType: 'organization',
+      targetId: ORGANIZATION_ID,
+      outcome: 'failure',
+      reasonCode: 'AUTH_REJECTED',
+      metadata: { kind: 'smtp_mail', outcome: 'AUTH_REJECTED' },
+    });
+    expect(JSON.stringify(event)).not.toContain(PASSWORD);
+    expect(JSON.stringify(event)).not.toContain(VALID_INPUT.host);
+    expect(JSON.stringify(event)).not.toContain(VALID_INPUT.username);
+  });
+
+  it('audits a successful check as a success', async () => {
+    const h = buildHarness();
+    await h.useCase.verifyConnection(TYPED);
+    expect(h.audit.mock.calls[0]?.[0]).toMatchObject({
+      outcome: 'success',
+      metadata: { kind: 'smtp_mail', outcome: 'verified' },
+    });
   });
 });
 

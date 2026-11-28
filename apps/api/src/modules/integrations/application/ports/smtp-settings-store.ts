@@ -79,7 +79,19 @@ export type SmtpTestSendResult =
         | 'SEND_FAILED';
     };
 
+/** Lo necesario para abrir la conexión; el remitente solo importa al enviar. */
+export type SmtpVerifyConnection = Omit<SmtpConnectionFields, 'fromAddress'>;
+
 export interface SmtpTestSender {
+  /**
+   * Abre la conexión y autentica sin enviar ningún correo (conexión, TLS y credenciales). Nunca devuelve
+   * texto del servidor SMTP.
+   */
+  verify(input: {
+    readonly connection: SmtpVerifyConnection;
+    readonly password: string;
+  }): Promise<SmtpTestSendResult>;
+
   /** Envía un correo fijo a `recipient` con la configuración dada. Nunca devuelve texto del servidor. */
   send(input: {
     readonly connection: SmtpConnectionFields;

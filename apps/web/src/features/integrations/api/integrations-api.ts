@@ -7,6 +7,7 @@ import {
   type SmtpSettings,
   type SmtpSettingsResponse,
   type SmtpTestResult,
+  type VerifySmtpConnectionRequest,
   type UpdateSmtpSettingsRequest,
   telegramIntegrationSchema,
   telegramIntegrationsResponseSchema,
@@ -160,6 +161,21 @@ export function rotateSmtpPassword(
 /** `POST /integrations/smtp/:id/test`: `sent` o el código estable de fallo, nunca el texto del servidor. */
 export function sendSmtpTest(id: string, client: ApiClient = apiClient): Promise<SmtpTestResult> {
   return client.post(`${SMTP_PATH}/${id}/test`, smtpTestResultSchema);
+}
+
+/**
+ * `POST /integrations/smtp/verify`: abre la conexión con lo tecleado y autentica, sin guardar ni enviar
+ * correo. La contraseña viaja en el cuerpo y nunca se registra; responde `verified` o un código de fallo.
+ */
+export function verifySmtpConnection(
+  body: VerifySmtpConnectionRequest,
+  signal?: AbortSignal,
+  client: ApiClient = apiClient,
+): Promise<SmtpTestResult> {
+  return client.post(`${SMTP_PATH}/verify`, smtpTestResultSchema, {
+    body,
+    ...(signal === undefined ? {} : { signal }),
+  });
 }
 
 /** `DELETE /integrations/smtp/:id`: archiva el servidor; el correo vuelve al del entorno. */

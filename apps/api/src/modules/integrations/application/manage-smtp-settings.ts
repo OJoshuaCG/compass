@@ -18,6 +18,11 @@
  * - La contraseña guardada no se puede reutilizar contra otro destino: si cambia el servidor, el puerto, la
  *   seguridad o el usuario y ya hay una guardada, la misma petición debe traer la contraseña nueva.
  * - El correo de prueba va a la dirección remitente configurada (no hay un campo de destinatario aparte).
+ * - Comprobar la conexión (`verifyConnection`) no guarda ni envía nada: abre la conexión y autentica con la
+ *   contraseña que viene en la petición. Nunca lee ni descifra la guardada, así que un secreto guardado no
+ *   puede probarse contra un destino distinto del que se guardó. Va tras el mismo permiso y reautenticación,
+ *   se audita contra la organización sin host, usuario ni respuesta del servidor y no mantiene una
+ *   transacción abierta durante la red.
  * - La prueba no mantiene abierta una transacción mientras habla con la red: lee y descifra en una
  *   transacción corta, envía fuera de ella y audita en otra. Si la auditoría fallara tras el envío, el
  *   correo ya salió sin registro; es el costo de no retener la fila ni una conexión del pool.
@@ -52,6 +57,7 @@ import type {
   SmtpTestSender,
 } from './ports/smtp-settings-store.js';
 
+const AUDIT_ORGANIZATION_TARGET_TYPE = 'organization';
 const FIRST_SECRET_VERSION = 1;
 const AUDIT_TARGET_TYPE = 'integration';
 
@@ -81,10 +87,21 @@ export interface CreateSmtpSettingsInput extends SmtpSettingsInput {
   readonly password: string;
 }
 
+export interface VerifySmtpConnectionInput {
+  readonly host: string;
+  readonly port: number;
+  readonly security: SmtpSecurityValue;
+  readonly username: string;
+  readonly password: string;
+}
+
 export interface UpdateSmtpSettingsInput extends SmtpSettingsInput {
   /** Obligatoria si cambia el destino de la conexión y ya hay una contraseña guardada. */
   readonly password?: string | undefined;
 }
+
+/** Resultado de la comprobación: `verified` o el código estable de fallo del adaptador. */
+export type SmtpVerifyOutcome = 'verified' | Extract<SmtpTestSendResult, { ok: false }>['code'];
 
 /** Resultado de la prueba: `sent` o el código estable de fallo del adaptador; nunca texto del servidor. */
 export type SmtpTestOutcome = 'sent' | Extract<SmtpTestSendResult, { ok: false }>['code'];
@@ -263,6 +280,52 @@ export class ManageSmtpSettings {
     return ok(outcome);
   }
 
+  /**
+   * Comprueba host, seguridad, usuario y contraseña SIN guardar nada ni enviar correo. Un fallo de la
+   * conexión no es un error de la operación: se informa en el resultado y se audita.
+   */
+  async verifyConnection(
+    input: VerifySmtpConnectionInput,
+  ): Promise<Result<SmtpVerifyOutcome, DomainError>> {
+    const { uow, authorizer, sender, context } = this.deps;
+    // Transacción corta: autoriza y valida. No lee ni descifra nada guardado.
+    const prepared = await uow.run(async () => {
+      await authorizer.require({ permission: SMTP_MANAGE_PERMISSION });
+      const actorId = this.requireActorId();
+
+      const host = normalizeSmtpHost(input.host);
+      if (host === null) return invalidInput('host');
+      if (!isValidSmtpPort(input.port)) return invalidInput('port');
+      if (!isSmtpSecurity(input.security)) return invalidInput('security');
+      const username = normalizeSmtpUsername(input.username);
+      if (username === null) return invalidInput('username');
+      if (!isValidSmtpPassword(input.password)) return invalidInput('password');
+      return ok({
+        actorId,
+        connection: { host, port: input.port, security: input.security, username },
+      });
+    });
+    if (!prepared.ok) return prepared;
+    const { actorId, connection } = prepared.value;
+
+    // Sin transacción abierta: DNS, TCP, TLS y SMTP pueden tardar decenas de segundos.
+    const result = await sender.verify({ connection, password: input.password });
+    const outcome: SmtpVerifyOutcome = result.ok ? 'verified' : result.code;
+    await uow.run(() =>
+      this.recordAudit(
+        'integration.test_sent',
+        actorId,
+        context.current().organizationId,
+        { outcome },
+        result.ok
+          ? { outcome: 'success', reasonCode: null }
+          : { outcome: 'failure', reasonCode: result.code },
+        AUDIT_ORGANIZATION_TARGET_TYPE,
+      ),
+    );
+    return ok(outcome);
+  }
+
   /** Carga y bloquea la configuración y exige el permiso. Una archivada no admite cambios. */
   private async loadManageable(
     settingsId: string,
@@ -307,12 +370,13 @@ export class ManageSmtpSettings {
     targetId: string,
     metadata: Record<string, string | number>,
     result: { readonly outcome: 'success' | 'failure'; readonly reasonCode: string | null },
+    targetType: string = AUDIT_TARGET_TYPE,
   ): Promise<void> {
     const { audit, context } = this.deps;
     await audit.record({
       action,
       actorId,
-      targetType: AUDIT_TARGET_TYPE,
+      targetType,
       targetId,
       outcome: result.outcome,
       reasonCode: result.reasonCode,

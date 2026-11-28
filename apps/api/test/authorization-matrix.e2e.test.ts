@@ -160,6 +160,13 @@ const EXPECTED_ROUTES: Readonly<Record<string, Access>> = {
   'POST /integrations/telegram/:integrationId/test': 'full-session',
   'PUT /integrations/telegram/:integrationId': 'full-session',
   'PUT /integrations/telegram/:integrationId/bot-token': 'full-session',
+  'GET /integrations/smtp': 'full-session',
+  'POST /integrations/smtp': 'full-session',
+  'POST /integrations/smtp/verify': 'full-session',
+  'PUT /integrations/smtp/:settingsId': 'full-session',
+  'PUT /integrations/smtp/:settingsId/password': 'full-session',
+  'POST /integrations/smtp/:settingsId/test': 'full-session',
+  'DELETE /integrations/smtp/:settingsId': 'full-session',
 };
 
 interface DiscoveredRoute {
