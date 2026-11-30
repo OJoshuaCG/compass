@@ -16,7 +16,7 @@ Estado verificado contra el código el 2026-11-30.
 | [e2e-after-merge.md](e2e-after-merge.md) | Pruebas de navegador rotas tras la unión | HECHO | PRB-7 |
 | [agent-rules-alignment.md](agent-rules-alignment.md) | Reglas de agentes y precedencia entre documentos | REGISTRO | Fijar por SHA las acciones de `pages.yml` (OPS-12) |
 | [audit-partitioning.md](audit-partitioning.md) | Particionado mensual de la auditoría | HECHO | COD-9, OPS-1, OPS-7, REV-1 |
-| [credential-health.md](credential-health.md) | Salud de credenciales | HECHO | PRB-5, REV-1 |
+| [credential-health.md](credential-health.md) | Salud de credenciales | HECHO | REV-1 |
 | [docs-inbound-sync.md](docs-inbound-sync.md) | Documentación tras los códigos entrantes | HECHO | — |
 | [e2e-import-specs.md](e2e-import-specs.md) | e2e de importaciones y de reautenticación con passkey | EN CURSO | PRB-1 |
 | [first-root-setup.md](first-root-setup.md) | Alta de la primera Raíz por enlace único | HECHO | PRB-2, PRB-3, OPS-7, REV-1 |
@@ -33,9 +33,9 @@ Estado verificado contra el código el 2026-11-30.
 | [phase-1a-identity.md](phase-1a-identity.md) | Fase 1a: identidad | HECHO | PRB-2, REV-1, OPS-11 |
 | [phase-1b-vault.md](phase-1b-vault.md) | Fase 1b: bóveda y segundo factor | HECHO | COD-4, PRB-2, PRB-5, REV-1, DEC-9 |
 | [phase-1b-worker.md](phase-1b-worker.md) | Publicador del outbox y sus manejadores | HECHO | DEC-9, DEC-13, OPS-1, REV-1 |
-| [phase-2-oidc-sso.md](phase-2-oidc-sso.md) | Fase 2: Compass como proveedor OIDC (apagado por defecto) | HECHO | COD-11, DEC-11, PRB-2, PRB-4, PRB-6, REV-1, REV-2, OPS-10 |
+| [phase-2-oidc-sso.md](phase-2-oidc-sso.md) | Fase 2: Compass como proveedor OIDC (apagado por defecto) | HECHO | COD-11, DEC-11, PRB-2, PRB-6, REV-1, REV-2, OPS-10 |
 | [rank-change-roles.md](rank-change-roles.md) | Cambio de rango: roles, protecciones y aviso | HECHO | REV-1, DEC-7 |
-| [restore-version-permission.md](restore-version-permission.md) | Permiso propio para restaurar una versión | HECHO | PRB-5, OPS-7, REV-1 |
+| [restore-version-permission.md](restore-version-permission.md) | Permiso propio para restaurar una versión | HECHO | OPS-7, REV-1 |
 | [roles-and-special-permissions.md](roles-and-special-permissions.md) | Roles y permisos especiales por persona | HECHO | PRB-1, PRB-2, COD-13, REV-1 |
 | [root-recovery.md](root-recovery.md) | Recuperación de la Raíz por dos custodios | HECHO | OPS-6, REV-1 |
 | [security-notices.md](security-notices.md) | Avisos de seguridad a la persona | EN CURSO | DEC-6, REV-1 |

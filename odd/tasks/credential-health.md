@@ -1,6 +1,6 @@
 # Salud de credenciales (fase 1c)
 
-**Estado (2026-11-30):** HECHO. Pendiente: PRB-5 (prueba de base de datos de la migración 0042), REV-1. La señal «correo de recuperación externo» queda pospuesta para después de producción (ver TODO.md).
+**Estado (2026-11-30):** HECHO. Pendiente: REV-1. La prueba de base de datos de la migración 0042 ya existe y pasa (`password-fingerprint-strength.test.ts`, verificado el 2026-11-30). La señal «correo de recuperación externo» queda pospuesta para después de producción (ver TODO.md).
 
 Objetivo: puntaje y señales de riesgo por credencial, sin guardar nunca el secreto. Rama: `main` (sin ramas, por `CLAUDE.md`). Estrategia de entrega: commits por unidad. Pruebas: vitest por archivo vía `test-runner`.
 

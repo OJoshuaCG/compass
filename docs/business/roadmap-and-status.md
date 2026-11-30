@@ -58,7 +58,7 @@ El detalle técnico de cada fila está en [`TODO.md`](../../TODO.md).
 | 1a · Identidad | Cerrar las sesiones de una persona cuando le cambian los roles (la acción de cambiar roles ya existe); pruebas en navegador de varios flujos; revisión humana | COD-10, PRB-2, PRB-3, REV-1 |
 | 1b · Bóveda y 2FA | Sacar el generador de códigos de segundo factor a un proceso propio, separado del servidor principal (exigido antes de producción); pruebas en navegador y pruebas puntuales; revisión humana | COD-4, PRB-2, PRB-5, REV-1 |
 | 1c · Gobernanza | Pantalla para consultar la auditoría; acceso temporal con aprobación; alertas críticas que faltan (incluido el canal de seguridad por Telegram); completar las bajas (informe para quien recibe la cuenta y atención de las tareas de rotación); archivo de la auditoría antigua | COD-5 a COD-9 |
-| 2 · Inicio de sesión único | Registrar una aplicación interna real, escribir su análisis de amenazas y activarlo; corregir un caso raro al retirar claves de firma; validar las pantallas en móvil | COD-11, PRB-4, REV-2, OPS-10 |
+| 2 · Inicio de sesión único | Registrar una aplicación interna real, escribir su análisis de amenazas y activarlo; corregir un caso raro al retirar claves de firma; validar las pantallas en móvil | COD-11, REV-2, OPS-10 |
 | 4 · Códigos por correo | Declarar sus acciones en la matriz de permisos, probarlo de punta a punta, ensayarlo con el servidor de correo real y pasar la revisión legal de privacidad | COD-1, PRB-3, OPS-8, DEC-10 |
 | Interfaz en general | Recuperado el 2026-11-30 el diseño que se perdió al unir ramas; falta solo la pantalla de Seguridad | COD-3 |
 

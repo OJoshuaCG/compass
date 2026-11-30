@@ -1,6 +1,6 @@
 # D5 · Permiso propio para restaurar una versión de la contraseña
 
-**Estado (2026-11-30):** HECHO: pruebas en verde (2026-11-02) y mutación detectada; la pantalla y el e2e de restaurar también están hechos. Pendiente: REV-1, PRB-5 (atomicidad de `restoreVersion` con un cifrador que falla), OPS-7 (aplicar las migraciones en staging, incluida la 0021) (ver TODO.md).
+**Estado (2026-11-30):** HECHO (la atomicidad de restaurar con un cifrado que falla tiene prueba desde el 2026-11-30): pruebas en verde (2026-11-02) y mutación detectada; la pantalla y el e2e de restaurar también están hechos. Pendiente: REV-1, PRB-5 (atomicidad de `restoreVersion` con un cifrador que falla), OPS-7 (aplicar las migraciones en staging, incluida la 0021) (ver TODO.md).
 
 Origen: lo encargó explícitamente el dueño y lo recomendó por unanimidad el panel de dos jueces (ciegos A y B). Cierra la decisión abierta de M2 en `odd/tasks/phase-1b-vault.md` ("¿permiso propio para restaurar?"). Es ruta protegida (acceso, migración con permisos de roles): la revisión humana es obligatoria.
 
