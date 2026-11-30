@@ -83,6 +83,18 @@ describe('security screen: passkeys', () => {
     expect(await axeViolations(container)).toEqual([]);
   });
 
+  it('names its section above the title, like the other screens', async () => {
+    setup();
+    renderApp('/security');
+    await rowsLoaded();
+    const title = screen.getByRole('heading', { level: 1, name: es.security.title });
+    // Mismo eyebrow que Mis sesiones: la sección del menú a la que pertenece la pantalla.
+    const workspaceLabel = es.common['nav.group.workspace'];
+    // Sin texto esperado, la comprobación pasaría en vacío.
+    expect(workspaceLabel).toBeTruthy();
+    expect(title.previousElementSibling).toHaveTextContent(workspaceLabel as string);
+  });
+
   it('is the first tab of Settings, before My sessions', async () => {
     setup();
     const user = userEvent.setup();
