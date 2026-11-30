@@ -11,6 +11,8 @@ const loadPlugin = (name) => {
 };
 const boundaries = loadPlugin('eslint-plugin-boundaries');
 const reactHooks = loadPlugin('eslint-plugin-react-hooks');
+const jsxA11y = loadPlugin('eslint-plugin-jsx-a11y');
+const i18next = loadPlugin('eslint-plugin-i18next');
 
 /**
  * Regla de dependencia de docs/frontend.md §3.2:
@@ -70,6 +72,32 @@ export default [
     files: ['src/**/*.{ts,tsx}'],
     plugins: { 'react-hooks': reactHooks },
     rules: reactHooks.configs.recommended.rules ?? {},
+  },
+  {
+    // Accesibilidad estática (docs/frontend.md): complementa las pruebas con lector de pantalla.
+    files: ['src/**/*.tsx'],
+    plugins: { 'jsx-a11y': jsxA11y },
+    rules: {
+      ...jsxA11y.flatConfigs.recommended.rules,
+      // `autoFocus` solo se permite en nuestros componentes de campo (`Input`, `OtpInput`), que lo usan
+      // en pasos de una sola tarea (escribir el código del segundo factor) y no en carga de página; en
+      // un `<input>` nativo sigue prohibido.
+      'jsx-a11y/no-autofocus': ['error', { ignoreNonDOM: true }],
+      // Una región con scroll necesita `tabIndex` para que el teclado pueda desplazarla; se exige que
+      // además lleve `role="region"` y nombre accesible.
+      'jsx-a11y/no-noninteractive-tabindex': [
+        'error',
+        { tags: [], roles: ['tabpanel', 'region'], allowExpressionValues: true },
+      ],
+    },
+  },
+  {
+    // Ningún texto literal en la interfaz (docs/frontend.md): todo pasa por claves i18n. Solo se
+    // revisa el texto que ve la persona (JSX), no cadenas de código; las pruebas quedan fuera.
+    files: ['src/**/*.tsx'],
+    ignores: ['src/**/*.test.tsx', 'src/test/**'],
+    plugins: { i18next },
+    rules: { 'i18next/no-literal-string': ['error', { mode: 'jsx-text-only' }] },
   },
   boundariesConfig,
   {

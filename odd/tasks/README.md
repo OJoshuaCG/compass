@@ -46,4 +46,4 @@ Estado verificado contra el código el 2026-11-30.
 | [ui-redesign.md](ui-redesign.md) | Rediseño de la interfaz | HECHO | PRB-1, REV-2 |
 | [vault-search.md](vault-search.md) | Búsqueda, antigüedad y vistas guardadas (B6) | HECHO | PRB-2, REV-1, DEC-9 |
 
-Pendientes de `TODO.md` sin documento propio todavía: COD-5 (pantalla y API de auditoría), COD-6 (acceso temporal), COD-12 (lint de accesibilidad y textos literales), COD-14 (acceso de emergencia), COD-15 (restablecer factores por el responsable), COD-16 (verificador del ancla), COD-17 (invalidar una versión de clave de datos) y la mayoría de `OPS-*`. Al empezar uno de ellos se crea aquí su documento.
+Pendientes de `TODO.md` sin documento propio todavía: COD-5 (pantalla y API de auditoría), COD-6 (acceso temporal), COD-14 (acceso de emergencia), COD-15 (restablecer factores por el responsable), COD-16 (verificador del ancla), COD-17 (invalidar una versión de clave de datos) y la mayoría de `OPS-*`. Al empezar uno de ellos se crea aquí su documento.

@@ -138,7 +138,6 @@ Copia en lenguaje sencillo de la tabla «Decisiones del dueño» de `TODO.md`; a
 | DEC-9 | Bóveda: detalles de la alerta de revelaciones y del aviso de 24 horas, secreto retirado sin sucesor, umbral de intentos del 2FA, tarea de rotación al exportar, filtros y recifrado | — |
 | DEC-10 | Revisión legal de privacidad del correo entrante y supuestos de la vista previa del correo | La puerta de producción |
 | DEC-11 | Inicio de sesión único: autorización para corregir el retiro de claves de firma y un detalle de un diálogo | Esa corrección |
-| DEC-12 | Aprobar la herramienta para revisar accesibilidad y textos fijos en la interfaz | Esa revisión automática |
 | DEC-13 | ¿Se da por cerrado el diseño actual de las tareas en segundo plano? | — |
 | DEC-14 | Bajas: confirmar que la Raíz no sirve de respaldo fuera de la rama | — |
 | DEC-15 | Reevaluar las fases 3 y 7 después de la prueba de intrusión | Las fases futuras |
