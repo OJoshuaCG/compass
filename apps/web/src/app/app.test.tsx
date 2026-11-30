@@ -19,6 +19,10 @@ beforeEach(() => {
   stubApi({ 'GET /me': jsonResponse(meFixture()) });
 });
 
+// Nombre accesible de cada botón de idioma: el código visible y el nombre del idioma en su propio idioma.
+const SPANISH_BUTTON = `ES ${es['language.es-MX']}`;
+const ENGLISH_BUTTON = `EN ${en['language.en-US']}`;
+
 describe('app shell and routing', () => {
   it('renders Home inside the shell with landmarks, in Spanish by default', async () => {
     renderApp('/');
@@ -35,7 +39,7 @@ describe('app shell and routing', () => {
     const user = userEvent.setup();
     renderApp('/');
     await screen.findByRole('heading', { level: 1, name: es['home.title'] });
-    await user.click(screen.getByRole('button', { name: es['language.en-US'] }));
+    await user.click(screen.getByRole('button', { name: ENGLISH_BUTTON }));
     expect(
       await screen.findByRole('heading', { level: 1, name: en['home.title'] }),
     ).toBeInTheDocument();
@@ -47,16 +51,17 @@ describe('app shell and routing', () => {
     renderApp('/');
     await screen.findByRole('heading', { level: 1, name: es['home.title'] });
     const group = screen.getByRole('group', { name: es['language.label'] });
-    const spanish = within(group).getByRole('button', { name: es['language.es-MX'] });
-    const english = within(group).getByRole('button', { name: es['language.en-US'] });
+    const spanish = within(group).getByRole('button', { name: SPANISH_BUTTON });
+    const english = within(group).getByRole('button', { name: ENGLISH_BUTTON });
     // El lector de pantalla pronuncia cada nombre con la voz de su idioma (WCAG 3.1.2).
     expect(spanish).toHaveAttribute('lang', 'es-MX');
     expect(english).toHaveAttribute('lang', 'en-US');
     expect(spanish).toHaveTextContent('ES');
     expect(english).toHaveTextContent('EN');
-    // WCAG 2.5.3: el nombre accesible empieza con el texto visible.
-    expect(es['language.es-MX'].toUpperCase().startsWith('ES')).toBe(true);
-    expect(en['language.en-US'].toUpperCase().startsWith('EN')).toBe(true);
+    // WCAG 2.5.3: el texto visible está dentro del nombre accesible como palabra completa (axe en un
+    // navegador real rechazaba «English (US)» frente a «EN»).
+    expect(spanish.getAttribute('aria-label')?.split(' ')[0]).toBe('ES');
+    expect(english.getAttribute('aria-label')?.split(' ')[0]).toBe('EN');
     expect(spanish).toHaveAttribute('aria-pressed', 'true');
     expect(english).toHaveAttribute('aria-pressed', 'false');
   });
@@ -172,7 +177,7 @@ describe('route announcements', () => {
     const user = userEvent.setup();
     renderApp('/');
     await screen.findByRole('heading', { level: 1, name: es['home.title'] });
-    const languageSelect = screen.getByRole('button', { name: es['language.en-US'] });
+    const languageSelect = screen.getByRole('button', { name: ENGLISH_BUTTON });
 
     await user.click(languageSelect);
 
