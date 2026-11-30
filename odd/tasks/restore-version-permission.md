@@ -1,6 +1,6 @@
 # D5 · Permiso propio para restaurar una versión de la contraseña
 
-Estado: **pruebas ejecutadas y en verde (2026-11-02); mutación detectada**. Falta la revisión humana de las rutas protegidas y desplegar la 0021.
+**Estado (2026-11-30):** HECHO: pruebas en verde (2026-11-02) y mutación detectada; la pantalla y el e2e de restaurar también están hechos. Pendiente: REV-1, PRB-5 (atomicidad de `restoreVersion` con un cifrador que falla), OPS-7 (aplicar las migraciones en staging, incluida la 0021) (ver TODO.md).
 
 Origen: lo encargó explícitamente el dueño y lo recomendó por unanimidad el panel de dos jueces (ciegos A y B). Cierra la decisión abierta de M2 en `odd/tasks/phase-1b-vault.md` ("¿permiso propio para restaurar?"). Es ruta protegida (acceso, migración con permisos de roles): la revisión humana es obligatoria.
 
@@ -37,10 +37,10 @@ Fuera de alcance: el rojo previo de `authorization-matrix.e2e.test.ts` por las r
 - [x] Web: `canRestoreVersion` (`credential-access.ts`) y `HistoryDialog` ocultan "Restaurar" sin el permiso.
 - [x] Pruebas (ver abajo).
 - [x] Documentación: `docs/business/vault.md`, `docs/business/permissions-and-sharing.md`, `docs/backend.md`, `docs/database.md`, cuentas de "27 permisos" → 28, `TODO.md`, `docs/handoff.md`, `odd/tasks/phase-1b-vault.md`.
-- [ ] Ejecutar las pruebas (hecho 2026-11-02, en verde), revisión humana (pendiente) y mutación a propósito (hecha, detectada) (quitar el permiso del caso de uso y comprobar que falla alguna prueba SENSIBLE).
-- [ ] Desplegar: correr `migrate` (la 0021 concede a roles de sistema). Después, `sync-system-roles` es opcional (no debe encontrar diferencias) y sirve de comprobación.
+- [ ] Ejecutar las pruebas (hecho 2026-11-02, en verde), revisión humana (pendiente) y mutación a propósito (hecha, detectada) (quitar el permiso del caso de uso y comprobar que falla alguna prueba SENSIBLE). Falta la revisión humana: REV-1.
+- [ ] Desplegar: correr `migrate` (la 0021 concede a roles de sistema). Después, `sync-system-roles` es opcional (no debe encontrar diferencias) y sirve de comprobación. OPS-7.
 
-## Pruebas nuevas o ajustadas (sin ejecutar)
+## Pruebas nuevas o ajustadas (en verde el 2026-11-02)
 
 - `apps/api/src/modules/vault/application/manage-credentials.restore-version.test.ts` (nueva, unitaria, motor REAL con directorio y roles en memoria, SENSIBLE): restaura con el permiso nuevo y EDIT; con `credential.update` pero sin el nuevo se deniega (`AUTHZ.PERMISSION`), se audita con `credential.restore_version` y no se descifra ni se escribe nada; sin permisos; con el permiso pero VIEW (`AUTHZ.SHARE`, auditado); con el permiso y sin acceso (`NOT_FOUND`, auditado).
 - `apps/api/test/vault-credentials.e2e.test.ts` (ajustada): dos roles personalizados y dos personas nuevas en `beforeAll` (`updateonly@creds.test` con solo `credential.update`; `restoreonly@creds.test` con solo `credential.restore_version`) y dos pruebas SENSIBLE: la primera niega a quien solo tiene `credential.update` (403 `AUTHZ.PERMISSION`, `authz.denied` con el permiso nuevo, sin versión nueva) y comprueba que cambiar la contraseña sigue funcionando; la segunda restaura solo con el permiso nuevo y comprueba que cambiar la contraseña se niega.

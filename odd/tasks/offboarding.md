@@ -1,6 +1,8 @@
 # Salida de personal: qué pasa con las cuentas cuando su responsable se va (P1)
 
-**Estado: decisiones tomadas y confirmadas (2026-11-04).** Es ruta protegida (identidad, acceso, bóveda). El dueño autorizó el 2026-11-04 construir lo que se desprende de sus respuestas; la implementación se sigue en `odd/tasks/owner-decisions-2026-11-04.md` (T3).
+**Estado (2026-11-30):** EN CURSO. El núcleo está construido (commits `aeba78c` a `1089fd9`; detalle en `owner-decisions-2026-11-04.md`, T3). Pendiente: COD-8 (informe para quien recibe la cuenta, medición de la duración y API y pantalla de las tareas de rotación), PRB-2, REV-1, DEC-14 (ver TODO.md).
+
+Es ruta protegida (identidad, acceso, bóveda). El dueño autorizó el 2026-11-04 construir lo que se desprende de sus respuestas; la implementación se sigue en `odd/tasks/owner-decisions-2026-11-04.md` (T3).
 
 Revisaron el diseño dos jueces ciegos (`jd-judge-a` y `jd-judge-b`); coinciden en que **no es ejecutable tal cual**. Regla en lenguaje de negocio: [`docs/business/governance.md`](../../docs/business/governance.md) §2.4.
 
@@ -40,18 +42,18 @@ Fuente previa: TODO P1 y preguntas abiertas de `governance.md` (2) y `actors-and
 - [x] El suspendido conserva sus comparticiones (sin cambio).
 - [x] Baja síncrona, de una sola vez, con medición; el trabajo asíncrono queda para cuando la medición lo pida.
 
-## Tareas (no iniciadas; se desbloquean con la decisión)
+## Tareas
 
 - [x] Encargo humano explícito para tocar ruta protegida (2026-11-04: «Adelante con llevar a cabo todas las tareas que sean posibles, sin problema puedes llevar a cabo todas las tareas que conllevan o involucren las respuesta brindadas»).
-- [ ] Enmienda al ADR 0009 (el aceptado no se edita sin decisión; se propone como adenda o ADR nuevo en borrador, marcado «propuesto»).
-- [ ] Regla de negocio nueva en `docs/business/` (sin código) y retirada de las preguntas abiertas.
-- [ ] Puerto en la baja de usuarios y adaptadores en bóveda y acceso; cableado en el contenedor.
-- [ ] Cálculo previo de cuentas sin responsable activo (hallazgo d).
-- [ ] Búsqueda de candidato por la cadena, con manejo del índice único de comparticiones (b, c, e).
-- [ ] Alerta por el outbox cuando nadie califica.
-- [ ] Informe de baja y tareas de rotación con deduplicación propia (a, f).
-- [ ] Orden de bloqueos y tope medido (g); auditoría por cuenta (h).
-- [ ] Pruebas: matriz de autorización, aislamiento, bloqueos y rotura intencional de la regla. Las de autorización y aislamiento las escribe o revisa una persona.
+- [x] Enmienda al ADR 0009 (el aceptado no se edita sin decisión; se propone como adenda o ADR nuevo en borrador, marcado «propuesto»). Hecha: sección «Enmienda (2026-11-04)» del ADR 0009.
+- [x] Regla de negocio nueva en `docs/business/` (sin código) y retirada de las preguntas abiertas. Hecha: `governance.md` §2.4.
+- [x] Puerto en la baja de usuarios y adaptadores en bóveda y acceso; cableado en el contenedor.
+- [x] Cálculo previo de cuentas sin responsable activo (hallazgo d).
+- [x] Búsqueda de candidato por la cadena, con manejo del índice único de comparticiones (b, c, e).
+- [x] Alerta por el outbox cuando nadie califica.
+- [ ] Informe de baja y tareas de rotación con deduplicación propia (a, f). Las tareas de rotación con deduplicación están hechas; falta que el informe llegue a quien recibe la cuenta y la API y pantalla de las tareas: COD-8.
+- [ ] Orden de bloqueos y tope medido (g); auditoría por cuenta (h). Orden de bloqueos y auditoría por cuenta hechos; falta la medición de la duración: COD-8.
+- [x] Pruebas: matriz de autorización, aislamiento, bloqueos y rotura intencional de la regla. Las de autorización y aislamiento las escribe o revisa una persona. Falta esa revisión humana: REV-1.
 
 ## Bitácora
 

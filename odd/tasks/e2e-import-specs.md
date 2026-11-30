@@ -1,5 +1,7 @@
 # Specs e2e de importaciones y de reautenticación con passkey (T16, T11)
 
+**Estado (2026-11-30):** EN CURSO. Los specs están escritos y no hay corrida registrada. Pendiente: PRB-1 (ejecutar `pnpm build && pnpm e2e`) (ver TODO.md).
+
 Tarea tomada por la IA con permiso delegado del dueño. Los specs NO se ejecutaron: los corre otra persona con `pnpm build && pnpm e2e`. Solo se verificaron formato, tipos y lint. No se tocó código de producto ni se agregaron dependencias.
 
 ## Especificación (textual del encargo)
@@ -43,7 +45,7 @@ Tarea tomada por la IA con permiso delegado del dueño. Los specs NO se ejecutar
 | T16-2 | Spec CSV (cabecera, extensión, filas inválidas, camino feliz) | Escrito, sin ejecutar |
 | T16-3 | Spec Google Authenticator (inválidos y varias cuentas) | Escrito, sin ejecutar |
 | T11-1 | Spec de reautenticación con passkey | Escrito, sin ejecutar |
-| T16-4 | Ejecutar `pnpm build && pnpm e2e` y ajustar selectores si algo no coincide | Pendiente (otra persona) |
+| T16-4 | Ejecutar `pnpm build && pnpm e2e` y ajustar selectores si algo no coincide | Pendiente (otra persona): PRB-1 |
 
 ## Bitácora
 

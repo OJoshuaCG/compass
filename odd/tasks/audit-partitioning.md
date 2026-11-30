@@ -1,5 +1,7 @@
 # Particionado de `audit_events` (ADR 0024)
 
+**Estado (2026-11-30):** HECHO. Pendiente: COD-9 (retiro y archivo de particiones), OPS-1 (programar `audit-partitions` y `verify-audit-chain`), OPS-7 (ensayo en staging), REV-1 (ver TODO.md).
+
 Objetivo: convertir `audit_events` en tabla particionada por mes sobre `created_at`, adjuntando la tabla actual como primera partición, sin copiar ni borrar datos. Rama: `main` (autonomía del proyecto). Estrategia de entrega: `ask-on-risk`, sin push. Ejecutor de pruebas: `pnpm --filter @iam/db exec vitest run tests/<archivo>` (contenedor PostgreSQL 18).
 
 ## Specs
@@ -15,11 +17,13 @@ Objetivo: convertir `audit_events` en tabla particionada por mes sobre `created_
 
 | ID | Specs | Ruta | Estado | Commit |
 | --- | --- | --- | --- | --- |
-| T1 | S1-S3, S5 | inline | hecho: migración `0046` aplicada en pruebas | pendiente |
-| T2 | S1, S2 | inline | hecho: 13 pruebas | pendiente |
-| T3 | S1 | inline | hecho | pendiente |
-| T4 | S4 | revisores | hecho: ver L3 | pendiente |
-| T5 | S5 | inline | hecho | pendiente |
+| T1 | S1-S3, S5 | inline | hecho: migración `0046` aplicada en pruebas | ver nota |
+| T2 | S1, S2 | inline | hecho: 13 pruebas | ver nota |
+| T3 | S1 | inline | hecho | ver nota |
+| T4 | S4 | revisores | hecho: ver L3 | ver nota |
+| T5 | S5 | inline | hecho | ver nota |
+
+Commits principales: `85b15da` (migración 0046 y pruebas) y `8d81988` (endurecimiento de L6); el resto, en `git log`.
 
 ## Log
 

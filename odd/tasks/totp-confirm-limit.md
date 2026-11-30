@@ -1,5 +1,7 @@
 # Límite de intentos al confirmar el segundo factor (T5, B4; T5b: bloqueo escalonado)
 
+**Estado (2026-11-30):** HECHO. Pendiente: REV-1 (pruebas de bloqueo), DEC-9 (confirmar el umbral de 10 intentos) (ver TODO.md).
+
 Tarea tomada por la IA con permiso delegado del dueño. Ruta protegida (revelación e identidad): las pruebas de bloqueo y autorización necesitan revisión humana.
 
 ## Especificación (textual del encargo)
@@ -23,7 +25,7 @@ Lectura de la especificación: `TODO.md` (N1), `docs/handoff.md` y `odd/tasks/ph
 | `Retry-After` / `retryAfterSeconds` (T5b) | NO se añadió | El filtro de Problem Details solo emite `Retry-After` para `RATE_LIMITED` y `CREDENTIAL.TOTP_CODE_LIMIT` no lo lleva: no hay patrón para este código y se pidió no inventarlo. Si se quiere, es un cambio chico al filtro (extenderlo a este código con `meta.retryAfterSeconds`) |
 | Auditoría | Fallos: `credential.totp_confirmed` failure (ya existía). Bloqueo: `authz.denied` vía `authorizer.auditDenial` | Sin cambios a la lista blanca ni migración |
 
-Limitaciones: la cuenta es por registro, no por persona; se pierde al reiniciar la API; con varias instancias cada una cuenta aparte (se resuelve con Redis).
+Limitaciones: la cuenta es por registro, no por persona; se pierde al reiniciar la API; con varias instancias cada una cuenta aparte (Redis quedó descartado: la API opera con una sola instancia, ADR 0039).
 
 ## Tareas
 
@@ -35,9 +37,9 @@ Limitaciones: la cuenta es por registro, no por persona; se pierde al reiniciar 
 | T5-4 | Pruebas unitarias (`manage-totp.confirm-limit.test.ts`, almacén) y e2e (`vault-totp.e2e.test.ts`) | Hecha: `manage-totp.confirm-limit.test.ts` y `vault-totp.e2e.test.ts` en verde (2026-11-11), y también las del almacén (`in-memory-totp-confirm-attempt-store.test.ts`) |
 | T5-5 | Documentación (`docs/business/two-factor.md`, `docs/backend.md`) | Hecha |
 | T5b-1 | Política escalonada pura (`totp-confirm-lock.ts`), puerto y almacén con estado, `ManageTotp.confirm` con `Clock`, constantes en contratos, textos es-MX/en-US, docs | Hecha |
-| T5b-2 | Pruebas: unitarias del caso de uso (escalonado, reloj, acierto, re-registro), de la política y del almacén; e2e con reloj avanzado | Escritas, sin ejecutar |
+| T5b-2 | Pruebas: unitarias del caso de uso (escalonado, reloj, acierto, re-registro), de la política y del almacén; e2e con reloj avanzado | Hecha; en verde el 2026-11-11 (mismos archivos que T5-4 y T5b-3) |
 | T5b-3 | Desbloqueo anticipado por un superior (`unlockConfirmation`, `POST /credentials/:id/totp/unlock`, `credential.totp_unlocked`, botón en el diálogo web) | Hecha; `manage-totp.unlock.test.ts` en verde (2026-11-11); `totp.test.tsx` y `totp-model.test.ts` de la web también (la política, `totp-confirm-lock.test.ts`, igual) |
-| T5-6 | Revisión humana de las pruebas de bloqueo (marcadas `SENSIBLE`) y confirmación del número | Pendiente |
+| T5-6 | Revisión humana de las pruebas de bloqueo (marcadas `SENSIBLE`) y confirmación del número | Pendiente: REV-1 y DEC-9 |
 
 ## Bitácora
 

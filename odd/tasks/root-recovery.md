@@ -1,6 +1,8 @@
 # Recuperación de la Raíz sin contraseña ni factores (G2 / C3)
 
-Objetivo: cerrar el hueco que `docs/handoff.md` §4 punto 4 y el ADR 0027 dejan abierto: la Raíz que olvida su contraseña y pierde sus factores no tiene recuperación en el sistema, y no hay forma de emitir códigos de emergencia nuevos. Decisión de diseño: [ADR 0037](../../docs/adr/0037-root-recovery-dual-custody.md) (aceptada con confirmación pendiente del dueño). Tarea de ClickUp: `1dfm34xyvgp`. Método: iteraciones hasta 5, revisión adversarial ciega con `jd-judge-a` y `jd-judge-b` (rutas protegidas), mutación manual del control dual.
+**Estado (2026-11-30):** HECHO. Pendiente: REV-1; ensayar el runbook y la caída total, que no tiene cobertura en el sistema (OPS-6) (ver TODO.md).
+
+Objetivo: cerrar el hueco que `docs/handoff.md` §4 punto 4 y el ADR 0027 dejan abierto: la Raíz que olvida su contraseña y pierde sus factores no tiene recuperación en el sistema, y no hay forma de emitir códigos de emergencia nuevos. Decisión de diseño: [ADR 0037](../../docs/adr/0037-root-recovery-dual-custody.md) (Aceptada). Tarea de ClickUp: `1dfm34xyvgp`. Método: iteraciones hasta 5, revisión adversarial ciega con `jd-judge-a` y `jd-judge-b` (rutas protegidas), mutación manual del control dual.
 
 ## Specs
 
@@ -23,7 +25,7 @@ Textuales de lo pedido el 2026-10-27: "Adelante con la construccion del adr y pr
 | T5 Acciones de auditoría `auth.root_recovered` y `auth.root_recovery_rejected` | S2, S3 | inline | hecha |
 | T6 Pruebas: unitarias, integración con base de datos real y denegaciones | S1 a S3 | inline | hecha |
 | T7 Runbook `recover-root.md` y referencias cruzadas | S2 | inline | hecha |
-| T8 Revisión adversarial, mutación manual y cierre | todas | inline | hecha (queda `simplify` y la confirmación del dueño del ADR) |
+| T8 Revisión adversarial, mutación manual y cierre | todas | inline | hecha; el ADR 0037 ya está Aceptada (el `simplify` opcional no se hizo y no se programa: no cambia comportamiento) |
 
 ## Bitácora
 

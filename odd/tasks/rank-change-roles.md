@@ -1,6 +1,8 @@
 # Cambio de rango: roles sobre el tope, protecciones y aviso
 
-Trabajo grande sobre rutas protegidas (acceso, identidad, auditoría), encargado de forma explícita por el dueño el 2026-10-29. Los grupos quedan **diferidos** hasta que exista la compartición en la bóveda (decisión 7).
+**Estado (2026-11-30):** HECHO. Pendiente: REV-1, DEC-7 (qué falta para los grupos) (ver TODO.md).
+
+Trabajo grande sobre rutas protegidas (acceso, identidad, auditoría), encargado de forma explícita por el dueño el 2026-10-29. Los grupos quedan **diferidos** hasta que exista la compartición en la bóveda (decisión 7). Esa compartición ya existe (`groups.md`); qué falta para los grupos es DEC-7.
 
 ## Especificaciones (lo pedido)
 
@@ -48,7 +50,7 @@ Documentación: `docs/business/actors-and-hierarchy.md`, `permissions-and-sharin
 - [x] Tramo 2: correo y outbox, migración, web, i18n y documentación. (Los grupos siguen diferidos, decisión 7.)
 - [x] Revisión adversarial con dos jueces ciegos sobre el alcance congelado; corregir solo lo que ambos confirmen. Ambos confirmaron dos puntos, y los dos son decisiones de negocio: quedan pendientes del dueño (ver bitácora).
 - [x] Mutación deliberada de las reglas (último administrador, quitar roles, motivo) y comprobar que alguna prueba falla.
-- [ ] Revisión humana de las pruebas marcadas `SENSIBLE`.
+- [ ] Revisión humana de las pruebas marcadas `SENSIBLE`. REV-1.
 
 ## Bitácora
 

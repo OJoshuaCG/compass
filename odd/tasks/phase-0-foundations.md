@@ -1,5 +1,7 @@
 # Fase 0 · Fundaciones
 
+**Estado (2026-11-30):** HECHO. Pendiente: OPS-11 (primera ejecución del CI en GitHub, según DEC-3) (ver TODO.md).
+
 Objetivo: monorepo funcional con backend (NestJS), frontend (React), diseño de base de datos, ADR y documentación. Rama: `main` (repo nuevo, trunk-based). Entrega: commits convencionales por parte terminada. Runner de pruebas: Vitest (`pnpm test`, vía Turborepo). Método de iteración (Ralph): hasta 5 iteraciones por tarea grande (implementar → ejecutar lint/tipos/pruebas → corregir).
 
 ## Specs
@@ -22,7 +24,7 @@ Objetivo: monorepo funcional con backend (NestJS), frontend (React), diseño de 
 | T3 Frontend (tokens, i18n, ui, DataTable, app) | S3, S6 | delegado (frontend-developer) | hecho: 120 pruebas, build 156 KB gzip, 1 iteración | ver `git log` |
 | T4 Documentación (ADR, arquitectura, amenazas, runbooks, README) | S5 | delegado (documentation-expert) | hecho: ADR 0001–0024, enlaces verificados | ver `git log` |
 | T5 Backend (kernel, crypto, audit, contexto, UnitOfWork) | S2, S6 | inline | hecho: 122 pruebas (unit + integración con PostgreSQL), 3 mutantes + 3 de integración detectados | ver `git log` |
-| T6 CI | S7 | inline | hecho (`.github/workflows/ci.yml`, acciones por SHA); no ejecutado en GitHub | ver `git log` |
+| T6 CI | S7 | inline | hecho (`.github/workflows/ci.yml`, acciones por SHA); no ejecutado en GitHub (OPS-11) | ver `git log` |
 | T7 Revisión independiente y correcciones | S2, S6 | delegado (jd-judge-a/b, Judgment Day) | hecho: JUDGMENT APPROVED, ronda 1 | ver `git log` |
 
 Route declaration: T2, T3 y T4 son tres unidades independientes con superficies disjuntas, de varios minutos cada una, lanzadas juntas (Writer trigger, motivo a: paralelismo). T5 y T6 quedan inline.

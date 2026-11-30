@@ -1,5 +1,7 @@
 # Decisiones del dueño del 2026-11-04: lo que se puede construir
 
+**Estado (2026-11-30):** REGISTRO de las respuestas del dueño del 2026-11-04 y de lo construido a partir de ellas. Pendiente: COD-8 (huecos de las bajas), COD-9 (retiro de particiones), OPS-2 (bucket del ancla), DEC-14 (supuesto de L12), REV-3 (hallazgos de un solo juez en L7 y L21) (ver TODO.md).
+
 Objetivo: llevar a cabo las tareas que se desprenden de las respuestas del dueño del 2026-11-04. Rama: `main` (autonomía del proyecto). Entrega: un commit por unidad terminada. Pruebas: Vitest (`pnpm --filter @iam/api test:unit` y `test:integration`, con Podman), siempre a través del agente `test-runner`.
 
 ## Specs
@@ -26,10 +28,10 @@ Objetivo: llevar a cabo las tareas que se desprenden de las respuestas del dueñ
 | --- | --- | --- | --- | --- |
 | T1 | S2, S3, S6, S7 | delegada (redactor de docs, regla del proyecto) | hecha | `e269996` y el commit de docs siguiente: governance §2.4, actors-and-hierarchy fila 8, transfer-root, respaldos (RPO 1 h), roadmap 1a cerrada, handoff |
 | T2 | S1 | inline (código y pruebas) | hecha | línea base verde (21 pruebas); después 27 verdes; la rotura intencional (quitar el filtro por campo) la detectan 3 pruebas del bloque C9 |
-| T3 | S3 | inline, ruta protegida; 7 commits (L11) | en curso: hechos los commits 1 (docs, `195ba45`), 3 (cadena de superiores, `5984226`) y la regla de elección (L12); hecho el adaptador de bóveda (L13); hecho el comprobador de permisos (L14) , el caso de uso de reasignación (L15) y los adaptadores de limpieza y rotación (L16); (L17: orquestador; L18: lista blanca de auditoría; L19: eventos y correos); integración en `deactivate` y e2e hechos (L20); jueces A/B y arreglos hechos (L21) | cadena: 34 pruebas dirigidas en verde; regla: 10 en verde y la rotura intencional la detectan 2 pruebas; commits `129e6be`, `aeba78c`, `b3de9e3`, `07e70ae`; rotura intencional de la rotación: invertir `<>` por `=` lo detecta la prueba «keeps an active assignee» |
-| T4 | S4 | inline, ruta protegida y migración | hecho en código (2026-11-04); sin pantalla web | commits 235de24, 5ab6cb2 y 6d00caf (slice 4) |
-| T5 | S2 | inline, ruta protegida y migración | pendiente: depende de T6 para retirar particiones | |
-| T6 | S5 (ancla) | inline, ruta protegida | hecha en código (L7) y alerta a la Raíz si falla (L9); falta que Ops cree y ensaye el bucket real | 37 pruebas dirigidas en verde; mutación (quitar la sobrescritura de `anchored_seq`) detectada por 3 pruebas; commit siguiente a este registro |
+| T3 | S3 | inline, ruta protegida; 7 commits (L11) | hecha en su núcleo (los huecos son COD-8): hechos los commits 1 (docs, `195ba45`), 3 (cadena de superiores, `5984226`) y la regla de elección (L12); hecho el adaptador de bóveda (L13); hecho el comprobador de permisos (L14) , el caso de uso de reasignación (L15) y los adaptadores de limpieza y rotación (L16); (L17: orquestador; L18: lista blanca de auditoría; L19: eventos y correos); integración en `deactivate` y e2e hechos (L20); jueces A/B y arreglos hechos (L21) | cadena: 34 pruebas dirigidas en verde; regla: 10 en verde y la rotura intencional la detectan 2 pruebas; commits `129e6be`, `aeba78c`, `b3de9e3`, `07e70ae`; rotura intencional de la rotación: invertir `<>` por `=` lo detecta la prueba «keeps an active assignee» |
+| T4 | S4 | inline, ruta protegida y migración | hecho en código (2026-11-04); la pantalla web de transferencia de la Raíz se construyó después | commits 235de24, 5ab6cb2 y 6d00caf (slice 4) |
+| T5 | S2 | inline, ruta protegida y migración | particionado mensual hecho (`audit-partitioning.md`, migración 0046); falta el retiro de particiones: COD-9 | |
+| T6 | S5 (ancla) | inline, ruta protegida | hecha en código (L7) y alerta a la Raíz si falla (L9); falta que Ops cree y ensaye el bucket real (OPS-2) | 37 pruebas dirigidas en verde; mutación (quitar la sobrescritura de `anchored_seq`) detectada por 3 pruebas; commit siguiente a este registro |
 | T7 | S5 (panel de alertas) | inline, migración con aislamiento; pantalla con `frontend-developer` | hecha: API (L8), productor desde `anchor-audit` (L9) y pantalla `/alerts` (L10) | 73 pruebas dirigidas en verde, más 2 tras la corrección de los jueces; mutación de L8; pantalla: 36 pruebas dirigidas en verde (L10) |
 
 ## Log

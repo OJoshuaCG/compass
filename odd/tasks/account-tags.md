@@ -1,5 +1,7 @@
 # Etiquetas de cuentas: verlas, filtrar por ellas y sugerirlas al escribir
 
+**Estado (2026-11-30):** HECHO. Se construyó en `dev` y llegó a `main` con la unión del 2026-11-23 (5f4354f). Pendiente: PRB-1 (correr la suite de integración, L4), PRB-2, REV-1 (ver TODO.md).
+
 Objetivo: que la sección Cuentas muestre las etiquetas, permita filtrar por una etiqueta exacta y sugiera las ya existentes al crear o editar una cuenta. Rama: `dev`. Entrega: un commit convencional por unidad terminada, sin `git push`.
 
 ## Specs
@@ -12,7 +14,7 @@ Objetivo: que la sección Cuentas muestre las etiquetas, permita filtrar por una
 
 | ID | Specs | Ruta | Estado | Commit |
 | --- | --- | --- | --- | --- |
-| T1 API: contrato (`tag` en los listados, respuesta de etiquetas), repositorio, caso de uso, controlador, pruebas de integración y matriz | S2, S3 | inline | hecho salvo correr la suite de integración (L3, L4) | ver `git log` |
+| T1 API: contrato (`tag` en los listados, respuesta de etiquetas), repositorio, caso de uso, controlador, pruebas de integración y matriz | S2, S3 | inline | hecho salvo correr la suite de integración (L3, L4): PRB-1 | ver `git log` |
 | T2 Web: etiquetas en la tabla, filtro por etiqueta, sugerencias en crear y editar, textos en ambos idiomas | S2, S3 | inline | hecho: 934 pruebas web verdes, tipos y lint limpios; al quitar el filtro de la petición o pedir sugerencias al inventario fallan las pruebas | ver `git log` |
 
 ## Log

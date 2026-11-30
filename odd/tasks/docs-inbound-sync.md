@@ -1,5 +1,7 @@
 # Actualización de la documentación tras los códigos entrantes (DOC)
 
+**Estado (2026-11-30):** HECHO. Pendiente: nada. S3 quedó superada: el ADR 0045 se aceptó el 2026-11-13.
+
 Objetivo: que la documentación refleje lo construido de IC-1 a IC-6d-5 (commits a87c094..a63356f) y que el estado de cada tarea diga lo que de verdad está hecho o pendiente. Rama: `main`. Estrategia de entrega: un commit por grupo de documentos. Pruebas: no aplica (documentación pasiva); la verificación es estructural (enlaces, formato con `pnpm exec prettier --check`) y por evidencia en el código.
 
 ## Especificaciones

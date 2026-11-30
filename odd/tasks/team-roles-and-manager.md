@@ -1,5 +1,7 @@
 # Roles, responsable y estado en la pestaña Equipo
 
+**Estado (2026-11-30):** HECHO. Pendiente: REV-1 (ver TODO.md).
+
 Objetivo: que la pestaña **Equipo** de Usuarios muestre, como el prototipo de Compass, el responsable, los roles y el estado de cada persona que gestiona quien consulta, respetando la regla AC-11 (`docs/business/actors-and-hierarchy.md` §9). Método: iteraciones hasta 5, revisión adversarial con dos revisores ciegos sobre el mismo alcance congelado, mutación manual.
 
 ## Specs

@@ -1,5 +1,7 @@
 # Integraciones configurables: Telegram y SMS por consulta (INT)
 
+**Estado (2026-11-30):** EN CURSO. Hechos T1, T2, T3 (canal de infraestructura por Telegram) y el SMTP por organización (`smtp-mail-settings.md`). Pendiente: COD-7 (T4, canal de seguridad y su pantalla), PRB-6 (jueces y mutación de T3), REV-3 (hojas de revisión), REV-2 (`/alerts` a 375, 768, 1024 y 1440 px). T5 (SMS) diferido a v1.1 (ver TODO.md).
+
 Diseño: [ADR 0047](../../docs/adr/0047-user-configured-integrations.md) (Aceptada, 2026-11-03). Trabajo sobre **rutas protegidas** (configuración de integraciones, secretos de integraciones y sus permisos), encargado de forma explícita por el dueño el 2026-11-03. Rama: `main` (no se crean ramas sin permiso). Estrategia de entrega: `ask-on-risk`. Pruebas: `pnpm --filter <paquete> test`, ejecutadas solo por el agente `test-runner` bajo el Finalize Pipeline.
 
 ## Especificaciones
@@ -17,10 +19,10 @@ Diseño: [ADR 0047](../../docs/adr/0047-user-configured-integrations.md) (Acepta
 | --- | --- | --- | --- | --- |
 | T1 | S5 | inline | hecha, 9/9 pruebas (test-runner); sin commit | |
 | T2 | S1-S3 | inline | escrita; jueces A y B hechos (coinciden en 3 hallazgos, corregidos); pruebas de la corrección en curso; mutación y hoja de revisión humana pendientes | db77334 |
-| T3 | S1, S2 | inline | parcial: cliente HTTPS saliente y envío a Telegram, migración 0032 (aislamiento probado), almacén de secretos cifrados, recifrador, acciones de auditoría (6 pruebas), notificador de infraestructura conectado a la cola, casos de uso `ManageTelegramIntegrations` (permiso por canal, reautenticación, auditoría), contratos zod, controlador `integrations/telegram` (sin caché) y cableado en container/módulo; tipos y lint en verde. Faltan: pruebas con base real de los repositorios Pg, entrada en la matriz de autorización e2e, hoja de revisión humana y jueces + mutación (ruta protegida) | 20449c9, 67614bb |
-| T4 | S2 | inline | pendiente | |
-| T5 | S4 | inline | pendiente (necesita ejemplo real de la API de Wotbi) | |
-| T6 | S3 | inline | pendiente | |
+| T3 | S1, S2 | inline | parcial: cliente HTTPS saliente y envío a Telegram, migración 0032 (aislamiento probado), almacén de secretos cifrados, recifrador, acciones de auditoría (6 pruebas), notificador de infraestructura conectado a la cola, casos de uso `ManageTelegramIntegrations` (permiso por canal, reautenticación, auditoría), contratos zod, controlador `integrations/telegram` (sin caché) y cableado en container/módulo; tipos y lint en verde. Pruebas con base real hechas (67614bb). Faltan: jueces + mutación (PRB-6), hoja de revisión humana (REV-3); en la matriz de autorización faltan las rutas de `/integrations/smtp` (COD-1) | 20449c9, 67614bb |
+| T4 | S2 | inline | pendiente: COD-7 | |
+| T5 | S4 | inline | diferida a v1.1 (SMS, a la espera del proveedor) | |
+| T6 | S3 | inline | parcial: `/alerts` con Telegram de infraestructura y SMTP hecho; faltan la pantalla del canal de seguridad (COD-7) y la de SMS (diferida) | |
 
 - **T1** Función única de censura de identificadores, con pruebas de casos límite. Archivos nuevos.
 - **T2** Permisos `alerts.infra.manage` (techo 0) y `alerts.security.manage` (techo 1): catálogo, techo, migración que redefine `permission_rank_ceiling()`, etiquetas i18n.
@@ -31,7 +33,7 @@ Diseño: [ADR 0047](../../docs/adr/0047-user-configured-integrations.md) (Acepta
 
 ## Revisión humana
 
-Cada tarea sobre ruta protegida requiere revisión adversarial de `jd-judge-a` y `jd-judge-b`, una mutación a propósito y una hoja firmada por quien revise. Estado de cada hoja: **pendiente de revisión por el usuario de git**; nada se marca revisado sin su confirmación.
+Cada tarea sobre ruta protegida requiere revisión adversarial de `jd-judge-a` y `jd-judge-b`, una mutación a propósito y una hoja firmada por quien revise. Estado de cada hoja: **pendiente de revisión por el usuario de git** (REV-3); nada se marca revisado sin su confirmación.
 
 ## Bitácora
 

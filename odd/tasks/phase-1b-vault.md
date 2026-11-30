@@ -1,5 +1,7 @@
 # Fase 1b · Bóveda y segundo factor
 
+**Estado (2026-11-30):** HECHO. Pendiente: COD-4 (aislar el generador de TOTP, exigido antes de producción por el ADR 0034), PRB-2, PRB-5, REV-1, DEC-9. La entrega por celular (S11, parte de B5) pasó a v1.1 (ADR 0017) (ver TODO.md).
+
 Objetivo: guardar cuentas y credenciales de plataformas externas, compartirlas por persona y por grupo, revelar contraseñas con auditoría y generar códigos del segundo factor en el servidor. Rama: `main`. Runner: Vitest (`pnpm test`, `pnpm e2e`). Método: Ralph (hasta 5 iteraciones por porción) + Judgment Day (dos jueces ciegos, máximo dos rondas) en lo sensible, con mutación manual. Las tablas ya existen (migraciones 0005, 0006 y 0007); esta fase construye los casos de uso, la API y las pantallas.
 
 **Todavía no debe cargarse ninguna credencial real** hasta cerrar la fase 1 y pasar una prueba de penetración externa (ver `README.md`).
@@ -30,11 +32,11 @@ Cada porción es vertical (casos de uso + API + pantalla + pruebas + documentaci
 | ID | Specs | Ruta | Estado |
 | --- | --- | --- | --- |
 | B1 Acceso efectivo y cuentas: catálogo de plataformas (lectura), crear, editar y archivar cuentas, listado filtrado por acceso efectivo, pantalla de cuentas | S4 (motor), S5, S6, S8 (listado) | directa | backend y pantalla hechos (2026-10-28) |
-| B2 Credenciales: crear, cambiar contraseña con versiones y huella, historial sin contenido, copiar usuario; revelar contraseña con reautenticación, motivo, límite por hora y `no-store`; pantalla de detalle con ocultado a los 30 s | S1, S2, S3, S5, S7 | B2a backend y B2b pantalla hechos (2026-10-28) | hecho (falta revisión humana y e2e) |
-| B3 Compartición y grupos: compartir y revocar por persona y por grupo, caducidad, no compartir más de lo propio, tarea de rotación al revocar tras una revelación, pantalla de compartir | S4 | B3a backend y B3b pantalla hechos (2026-10-28) | hecho (falta revisión humana, selector de grupos y e2e) |
-| B4 2FA en servidor: `RegisterTotpSecret` (validación, confirmación, pendiente 24 h), código bajo demanda, exportar, re-registrar y retirar; registro por clave manual y por imagen; pantallas | S9, S10, S12, S13 | B4a backend y B4b pantalla hechos (2026-10-28); registro por imagen hecho en B5 (570f301); falta el aviso de 24 h y el límite de intentos al confirmar | hecho (aviso de 24 h en c9916e7; límite y bloqueo de intentos en f1b623c, 314828e y bfa376b; falta revisión humana y e2e) |
-| B5 Registro 2FA por captura de pestaña, importación de Google Authenticator y handoff con celular (SSE) | S9, S11 | primera pasada hecha (570f301): imagen, portapapeles y captura de pestaña con `jsqr` 1.4.0 | hecho en parte (importación de Google Authenticator hecha en 9026a1d; la entrega por celular queda diferida a v1.1; falta revisión humana y e2e) |
-| B6 Búsqueda avanzada, índice ciego por usuario y vistas guardadas | S8 | T1 a T3 de [`vault-search.md`](vault-search.md) hechas | parcial (faltan el índice ciego por usuario y las vistas guardadas) |
+| B2 Credenciales: crear, cambiar contraseña con versiones y huella, historial sin contenido, copiar usuario; revelar contraseña con reautenticación, límite por hora y `no-store` (sin motivo desde el 2026-10-31, ADR 0031); pantalla de detalle con ocultado a los 30 s | S1, S2, S3, S5, S7 | B2a backend y B2b pantalla hechos (2026-10-28) | hecho (falta revisión humana y e2e: REV-1, PRB-2) |
+| B3 Compartición y grupos: compartir y revocar por persona y por grupo, caducidad, no compartir más de lo propio, tarea de rotación al revocar tras una revelación, pantalla de compartir | S4 | B3a backend y B3b pantalla hechos (2026-10-28) | hecho; grupos y selector de grupo hechos en [`groups.md`](groups.md) (falta revisión humana y e2e: REV-1, PRB-2) |
+| B4 2FA en servidor: `RegisterTotpSecret` (validación, confirmación, pendiente 24 h), código bajo demanda, exportar, re-registrar y retirar; registro por clave manual y por imagen; pantallas | S9, S10, S12, S13 | B4a backend y B4b pantalla hechos (2026-10-28); registro por imagen hecho en B5 (570f301); falta el aviso de 24 h y el límite de intentos al confirmar | hecho (aviso de 24 h en c9916e7; límite y bloqueo de intentos en f1b623c, 314828e y bfa376b; falta revisión humana y e2e: REV-1, PRB-2) |
+| B5 Registro 2FA por captura de pestaña, importación de Google Authenticator y handoff con celular (SSE) | S9, S11 | primera pasada hecha (570f301): imagen, portapapeles y captura de pestaña con `jsqr` 1.4.0 | hecho en parte (importación de Google Authenticator hecha en 9026a1d; la entrega por celular queda diferida a v1.1; falta revisión humana y e2e: REV-1, PRB-2) |
+| B6 Búsqueda avanzada, índice ciego por usuario y vistas guardadas | S8 | T1 a T3 de [`vault-search.md`](vault-search.md) hechas | hecho (2026-11-13): T1 a T6 de [`vault-search.md`](vault-search.md), incluidos el índice ciego por usuario y las vistas guardadas |
 | B7 Importación CSV | S14 | hecho (O2a, 5a55530) | hecho (O2b) |
 
 ## Prerrequisitos
@@ -65,7 +67,7 @@ Las cifras marcadas como **propuesta** son un punto de partida para que el equip
 **Revelar contraseña (M1, ADR 0031).**
 
 - La respuesta lleva `Cache-Control: no-store`, el secreto no aparece en listados, detalle, registros ni en el cuerpo de ninguna respuesta de error.
-- Exige reautenticación vigente (ventana de 5 min) y motivo; sin cualquiera de los dos responde la negación auditada y no se descifra nada.
+- Exige reautenticación vigente (ventana de 5 min) y motivo; sin cualquiera de los dos responde la negación auditada y no se descifra nada. *(El motivo se retiró el 2026-10-31, ADR 0031: hoy solo se exige la reautenticación.)*
 - Límite de **30 revelaciones exitosas por usuario y hora**, contadas desde la auditoría (ADR 0031). La revelación 31 dentro de la misma hora móvil se niega con un código estable y la negación se audita.
 - Desbloqueo: se rige por la ventana móvil, no por un reloj fijo. La persona vuelve a poder revelar en cuanto la revelación exitosa más antigua de la última hora cumple **60 min** (probado con reloj controlado: 30 revelaciones, la 31 negada, avanzar a 60 min + 1 s desde la primera, la siguiente pasa).
 - Con **propuesta** de 20 revelaciones concurrentes de la misma persona cuando le quedan 5 de cupo, exactamente 5 tienen éxito y 15 se niegan (prueba de concurrencia; sin ella el lock por usuario no está probado).
@@ -78,7 +80,7 @@ Las cifras marcadas como **propuesta** son un punto de partida para que el equip
 - Un secreto `pending` no pasa a `verified` sin el código actual confirmado; si lleva **24 h** sin confirmar se genera el aviso (prueba con reloj controlado).
 - El código bajo demanda exige USE y `credential.use_totp`, responde con `expiresIn` y deja auditoría ligera en cada solicitud; el límite por usuario y credencial se fija en la porción (**propuesta**: 10 por minuto).
 - Exportar el secreto exige MANAGE, `credential.export_totp`, reautenticación y motivo, marca el secreto como expuesto y escribe un evento crítico.
-- El token de entrega por celular (N3) es de 256 bits, se guarda solo su hash, sirve **una vez** y caduca a los **5 min**; un segundo uso y un uso tardío responden error y se prueban.
+- El token de entrega por celular (N3) es de 256 bits, se guarda solo su hash, sirve **una vez** y caduca a los **5 min**; un segundo uso y un uso tardío responden error y se prueban. *(Diferido a v1.1, ADR 0017.)*
 
 **Búsqueda e importación (O1, O2).**
 
@@ -91,16 +93,16 @@ Las cifras marcadas como **propuesta** son un punto de partida para que el equip
 ## Decisiones abiertas
 
 - ~~Biblioteca para decodificar códigos QR~~ Resuelta: `jsqr` 1.4.0, aprobada por la persona responsable (B5).
-- Valor por defecto del límite de revelaciones por usuario y hora (el plan dice 30) y qué alerta se emite al superarlo (auditoría crítica; el canal de aviso depende del correo real, pendiente A8).
-- Motivo escrito en revelar: longitud mínima y si es texto libre o lista cerrada (el plan solo dice "motivo").
+- ~~Valor por defecto del límite de revelaciones por usuario y hora (el plan dice 30) y qué alerta se emite al superarlo (auditoría crítica; el canal de aviso depende del correo real, pendiente A8).~~ Resuelta: 30 por hora (ADR 0031), con auditoría crítica y correo a la Raíz por el outbox (R2a, `phase-1b-worker.md`).
+- ~~Motivo escrito en revelar: longitud mínima y si es texto libre o lista cerrada (el plan solo dice "motivo").~~ Resuelta el 2026-10-31: revelar una contraseña no pide motivo; basta la reautenticación y la auditoría (ADR 0031). El motivo sigue al exportar el secreto 2FA.
 - K1a: ¿auditar también la falta de acceso (`NOT_FOUND`) en cuentas y comparticiones? Hoy solo se audita el nivel insuficiente allí; en credenciales, revelar y segundo factor se audita también la falta de acceso. Opción conservadora (vigente): no auditar, porque consultar una cuenta ajena por un enlace viejo es común y añadiría ruido; la señal de abuso sobre secretos ya queda en credenciales.
 - K1a: `listForAccount` (listar credenciales de una cuenta) tampoco audita la falta de acceso, por la misma razón.
 - M2 (RESUELTA en D5, 2026-10-30: permiso propio `credential.restore_version`, ver `odd/tasks/restore-version-permission.md`): ¿el negocio exige un permiso propio para restaurar? `docs/business/vault.md` solo pide EDIT y auditoría, y no lista una fila "Restaurar" en la tabla de acciones. Hoy se reutiliza `credential.update` (el de cambiar la contraseña) para no crear permisos ni migración; si se quiere separar (por ejemplo `credential.restore_version`), requiere catálogo, migración y revisión humana.
 - M2: ¿restaurar el segundo factor (TOTP) y el usuario? Fuera de alcance: el historial solo expone la contraseña, y el segundo factor tiene estados propios (pendiente, confirmado, retirado) y purga a los 30 días (H1b, ADR 0038).
-- M2/C9: la retención de las versiones anteriores de la contraseña (30 días según BO-6, configurable) sigue sin purga ni configuración para contraseñas; mientras no exista, toda versión sigue siendo restaurable. Cuando exista, una versión purgada responderá `NOT_FOUND`.
-- M2: el descifrado de la versión vieja y el cifrado de la nueva ocurren en el caso de uso con las primitivas existentes (`SecretCipher.decrypt` y `encrypt`), igual que al cambiar la contraseña; no existe una operación "recifrar" dentro del módulo de criptografía. Agregarla (ruta protegida) evitaría que el texto en claro pase por el caso de uso; decisión para la revisión humana.
+- ~~M2/C9: la retención de las versiones anteriores de la contraseña (30 días según BO-6, configurable) sigue sin purga ni configuración para contraseñas; mientras no exista, toda versión sigue siendo restaurable. Cuando exista, una versión purgada responderá `NOT_FOUND`.~~ Resuelta el 2026-11-04: `purge-expired` destruye las versiones de contraseña reemplazadas hace 30 días o más (`owner-decisions-2026-11-04.md`, T2).
+- M2: el descifrado de la versión vieja y el cifrado de la nueva ocurren en el caso de uso con las primitivas existentes (`SecretCipher.decrypt` y `encrypt`), igual que al cambiar la contraseña; no existe una operación "recifrar" dentro del módulo de criptografía. Agregarla (ruta protegida) evitaría que el texto en claro pase por el caso de uso; decisión para la revisión humana. Sigue abierta: DEC-9.
 - M2: restaurar en una credencial archivada o de una cuenta archivada responde `NOT_FOUND`, como cambiar la contraseña.
-- M2, brecha de pruebas (decisión abierta): la atomicidad de `restoreVersion` ("descifrar antes de retirar la vigente") no tiene prueba e2e. Los e2e usan el cifrador real y no hay un cifrador falso o inyectable en `apps/api/test/support`; inyectar un fallo exige infraestructura nueva (un puerto de cifrado sustituible en el entorno de pruebas), que no se creó. Decidir si se agrega o si basta una prueba unitaria del caso de uso con un cifrador falso. Tampoco hay ruta HTTP para archivar una credencial suelta (solo la cuenta), así que la rama de credencial archivada se cubre solo por cuenta archivada.
+- M2, brecha de pruebas (decisión abierta): la atomicidad de `restoreVersion` ("descifrar antes de retirar la vigente") no tiene prueba e2e. Los e2e usan el cifrador real y no hay un cifrador falso o inyectable en `apps/api/test/support`; inyectar un fallo exige infraestructura nueva (un puerto de cifrado sustituible en el entorno de pruebas), que no se creó. Decidir si se agrega o si basta una prueba unitaria del caso de uso con un cifrador falso. Tampoco hay ruta HTTP para archivar una credencial suelta (solo la cuenta), así que la rama de credencial archivada se cubre solo por cuenta archivada. Sigue abierta: PRB-5.
 
 ## Log
 

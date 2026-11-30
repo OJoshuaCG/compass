@@ -1,5 +1,7 @@
 # Fase 2: Compass como proveedor OIDC (SSO)
 
+**Estado (2026-11-30):** HECHO: construida y apagada por defecto (`OIDC_ENABLED`). Pendiente: COD-2, COD-11 (con DEC-11), PRB-2 (flujo SSO real), PRB-4, PRB-6 (jueces de T13), REV-1, REV-2, OPS-10 (ver TODO.md).
+
 - **Objetivo**: que Compass sea proveedor de inicio de sesión único por OIDC con `oidc-provider` 9.13.3, con una sola sesión raíz (ADR 0050 y ADR 0051).
 - **Rama**: `main` (autorizado por el CLAUDE.md del proyecto). **Entrega**: commits por unidad, sin push.
 - **Pruebas**: `pnpm --filter @iam/api test:unit` y `test:integration` (Podman); `pnpm e2e` si cambia la interfaz o la API HTTP.
@@ -39,9 +41,9 @@
 | T10 | todas        | inline    | hecho: pruebas de claves de firma, recifrado de `oidc_clients`, prueba HTTP de `sso/clients` y del almacén ambiente, y documentación técnica (L22, L24) | `cc5a5e1`, `002c175`, `478e54d` |
 | T11 | todas        | jueces    | hecho: jueces A y B sobre el alcance congelado; correcciones confirmadas por ambos aplicadas (L23) | `5fd4117` |
 | T12 | S6, S7       | inline + jueces | hecho: comando `signing-keys` (list, rotate, retire) con registro de una línea y runbook (L29); runbook verificado contra el comando el 2026-11-20 (L31) | `cb4ae94` |
-| T13 | S6, S7 | inline + revisiones | hecha (2026-11-23): `platform_audit_events` (migración 0047, solo inserción) y funciones `auth.add/retire_oidc_signing_key` que auditan en la misma sentencia; falta la revisión humana de sus pruebas `SENSIBLE` | |
-| T14 | S1, S11 | inline | **bloqueada**: la validación en navegador real (`pnpm e2e`, Playwright) no puede correrse con `run-tests.sh` (solo vitest); la persona dueña debe ejecutar `pnpm build && pnpm e2e` y revisar a mano `/sso/reauth`, `/sso/consent` y `/sso/clients` a 375, 768, 1024 y 1440 px | |
-| T15 | S8, S9 | frontend-developer | hecha (2026-11-23): `/sso/clients` (listar, registrar, rotar secreto, deshabilitar); pruebas, axe e i18n en verde; falta validación visual (T14) | |
+| T13 | S6, S7 | inline + revisiones | hecha (2026-11-23): `platform_audit_events` (migración 0047, solo inserción) y funciones `auth.add/retire_oidc_signing_key` que auditan en la misma sentencia; falta la revisión humana de sus pruebas `SENSIBLE` (REV-1) y los jueces ciegos, que no se hicieron (L33): PRB-6 | |
+| T14 | S1, S11 | inline | **pendiente** (REV-2 y PRB-4): la validación en navegador real (`pnpm e2e`, Playwright) no puede correrse con `run-tests.sh` (solo vitest); la persona dueña debe ejecutar `pnpm build && pnpm e2e` y revisar a mano `/sso/reauth`, `/sso/consent` y `/sso/clients` a 375, 768, 1024 y 1440 px | |
+| T15 | S8, S9 | frontend-developer | hecha (2026-11-23): `/sso/clients` (listar, registrar, rotar secreto, deshabilitar); pruebas, axe e i18n en verde; falta validación visual (T14, REV-2) | |
 
 - **T1**: decisiones del dueño y ADR complementario (clientes, claves de firma, quién puede entrar, consentimiento).
 - **T2**: añadir `oidc-provider@9.13.3` exacta a `apps/api` (sin excepción de la espera de 7 días: cumple desde 2026-11-05).

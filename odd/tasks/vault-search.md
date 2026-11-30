@@ -1,6 +1,8 @@
 # B6: búsqueda de cuentas, indicador de antigüedad de la contraseña y vistas guardadas
 
-Estado: **hecho** (2026-11-13): T1 a T6 hechas. Ruta protegida (bóveda, índice ciego, migración con aislamiento por filas): el dueño asignó el trabajo ("lleva a cabo todo lo necesario y puedes continuar tarea tras tarea pendiente relacionada a ella"). Requiere jueces ciegos y prueba de mutación. Rama: `main` (sin ramas nuevas). Pruebas: solo por `test-runner`.
+**Estado (2026-11-30):** HECHO (2026-11-13): T1 a T6. Pendiente: PRB-5 (plan de ejecución del índice ciego; vistas guardadas con una segunda organización), PRB-2 (e2e de búsqueda, vistas guardadas y etiquetas), REV-1, DEC-9 (texto de búsqueda de las vistas guardado en claro; filtro «Sin 2FA») (ver TODO.md).
+
+Ruta protegida (bóveda, índice ciego, migración con aislamiento por filas): el dueño asignó el trabajo ("lleva a cabo todo lo necesario y puedes continuar tarea tras tarea pendiente relacionada a ella"). Requiere jueces ciegos y prueba de mutación. Rama: `main` (sin ramas nuevas). Pruebas: solo por `test-runner`.
 
 ## Especificación
 

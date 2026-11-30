@@ -1,10 +1,12 @@
 # Lectura de códigos entrantes por correo y SMS (IC)
 
-Estado: **IC-1, IC-2a, IC-2b e IC-2c hechas y revisadas por dos jueces ciegos (2026-10-30; commits locales, sin push). IC-3a, IC-3b, IC-3c-1 e IC-3c-2 hechas y revisadas (2026-11-02); dependencias IMAP/MIME ya instaladas; IC-3c-3 e IC-3d hechas (2026-11-02). IC-5a, IC-5b, IC-5c e IC-6 (hasta IC-6d-5, a63356f) hechas (2026-11-02 y 2026-11-03). Huecos de IC-3d e IC-5a (e2e HTTP) cerrados el 2026-11-11. Pendiente: IC-8 (bloqueada por decisiones del dueño). Actualizado 2026-11-11.** Ruta protegida (identidad previa a la autenticación, criptografía, auditoría, permisos y migraciones con aislamiento): el dueño delegó el encargo humano para este lote; queda pendiente la revisión humana de las pruebas SENSIBLE (ver la bitácora de cada rebanada).
+**Estado (2026-11-30):** HECHO (camino B, IMAP): IC-1 a IC-6 construidas y revisadas; falta la operación real. IC-7 (SMS) pasó a v1.1. Pendiente: OPS-8 (servidor IMAP real), OPS-9 (SPF, DKIM y DMARC), DEC-10 (revisión legal), DEC-1 (prueba de penetración, cuyo alcance incluye este módulo), REV-1 (ver TODO.md).
 
-Diseño: [ADR 0045](../../docs/adr/0045-inbound-codes-mail-and-sms.md) (**Propuesta**). Negocio: `docs/business/vault.md` sección 14 (propuesta). Seguimiento: `TODO.md` épica T y fila S2.
+Ruta protegida (identidad previa a la autenticación, criptografía, auditoría, permisos y migraciones con aislamiento): el dueño delegó el encargo humano para este lote; queda pendiente la revisión humana de las pruebas SENSIBLE (ver la bitácora de cada rebanada).
 
-Los identificadores de rebanada son **IC-n** (no R1 a R8) para no chocar con las subtareas R1 y R2 de auditoría en `TODO.md`.
+Diseño: [ADR 0045](../../docs/adr/0045-inbound-codes-mail-and-sms.md) (**Aceptada**, 2026-11-13). Negocio: `docs/business/vault.md` sección 14. Seguimiento: `TODO.md` (OPS-8, OPS-9, DEC-10).
+
+Los identificadores de rebanada son **IC-n** (no R1 a R8) para no chocar con las subtareas R1 y R2 de auditoría del backlog anterior.
 
 ## Especificación (textual del encargo del dueño, 2026-10-30)
 
@@ -19,6 +21,8 @@ Los identificadores de rebanada son **IC-n** (no R1 a R8) para no chocar con las
 - Decisiones **abiertas que no se inventan**: subdominio de alias y DNS (nº 4, `TODO.md` C10), SES entrante frente a SMTP propio, proveedor de SMS, retención legal.
 
 ## Estado tras la revisión por jueces (2026-10-30)
+
+> Superado: el camino B (IMAP) sustituyó al A y el ADR 0045 se aceptó el 2026-11-13. El estado vigente es la línea del principio.
 
 - **IC-0 cumplida** por el dueño (camino A elegido el 2026-10-30, "adelante con lo necesario"). El ADR 0045 **sigue en Propuesta**.
 - **Autorizadas y hechas: IC-1 a IC-2c.** IC-3 en adelante esperan la aprobación de dependencias y el proceso trabajador.
@@ -48,12 +52,12 @@ Cada rebanada se entrega con sus pruebas y su documentación, y no depende de un
 
 | ID | Rebanada | Depende de | Estado |
 | --- | --- | --- | --- |
-| IC-0 | Ratificación del encargo y elección del camino A | — | **Cumplida** (dueño, 2026-10-30). El ADR sigue en Propuesta |
+| IC-0 | Ratificación del encargo y elección del camino A | — | **Cumplida** (dueño, 2026-10-30). El ADR 0045 se aceptó el 2026-11-13 |
 | IC-1 | Dominio puro: plantillas y filtros **sin regex de usuario**, compuerta DKIM sobre **resultado estructurado** (puerto con resultados abstractos), extracción de código y de enlace con lista de anfitriones, vigencia, **clasificación fail-closed**. Sin base de datos ni red | IC-0 | Hecha y cerrada 2026-10-30 (jueces y mutación en la bitácora; falta la revisión humana de las pruebas SENSIBLE) |
 | IC-2a | Permisos, techo, plantillas de roles y lista blanca de auditoría ⚠ (molde 0021; la siguiente migración libre es la 0023): `inbound.read_codes`, `inbound.configure`, `inbound.reveal_reset` con política de acción, `permission_rank_ceiling()`, `SYSTEM_ROLES_VERSION`, exclusiones si el techo lo exige, acciones nuevas de auditoría | IC-0 | Hecha 2026-10-30 (ver bitácora) |
 | IC-2b | Tablas con RLS ⚠: fuentes, vistas, referencias a plantillas, elementos extraídos, historial de recepciones (con deduplicación), cuarentena; `mail_view` y `mail_source` en `shares` con **`shares_check_refs` redefinido**; reconciliación con `recovery_email_alias` | IC-2a | Hecha 2026-10-30 (ver bitácora); la conciliación con `recovery_email_alias` se cerró en IC-2c (`0025_inbound_resolution_and_worker_role.sql`) |
 | IC-2c | Función `auth.resolve_inbound_address` y **rol de base de datos del worker** con sus grants ⚠ | IC-2b | Hecha 2026-10-30 (ver bitácora) |
-| IC-3 | **Dividida en IC-3a a IC-3d** (camino B, IMAP; diseño en el ADR 0045, sección "Diseño de IC-3 por IMAP"). Dependencias aprobadas e instaladas (`imapflow` 2.9.1, `postal-mime` 4.1.4) | IC-1, IC-2c | Diseño listo |
+| IC-3 | **Dividida en IC-3a a IC-3d** (camino B, IMAP; diseño en el ADR 0045, sección "Diseño de IC-3 por IMAP"). Dependencias aprobadas e instaladas (`imapflow` 2.9.1, `postal-mime` 4.1.4) | IC-1, IC-2c | **Hecha** (IC-3a a IC-3d, 2026-11-02) |
 | IC-3a | Migración 0029 ⚠: tablas de conexión y de estado de sondeo, grants (API, worker, definidor), función de listado, recifrador de la contraseña, purga de `poll_state` | IC-2c | **Hecha 2026-11-02** (jueces A/B, mutación 1) |
 | IC-3b | Dominio y aplicación ⚠: `acceptedRecipients` y `keyBitsPolicy` en el IC-1, caso de uso de sondeo contra puertos falsos | IC-3a | **Hecha 2026-11-02** (jueces A/B, mutaciones 1 a 3) |
 | IC-3c | Infraestructura ⚠: guardia de red, analizadores de `Authentication-Results` y `DKIM-Signature`, adaptadores de `imapflow` y `postal-mime` (hijo), huella. **Dividida**: 3c-1 piezas puras (guardia de red y verificador); 3c-2 adaptadores `imapflow` y MIME hijo; 3c-3 repositorios `pg` y huella | IC-3b | **3c-1, 3c-2 y 3c-3 hechas 2026-11-02** |
@@ -62,74 +66,74 @@ Cada rebanada se entrega con sus pruebas y su documentación, y no depende de un
 | IC-5b | Configuración ⚠: fuentes, vistas, compartir (caso de uso **nuevo**, no `ManageShares`), revocar y archivar, quién recibe MANAGE al crear, cuenta ligada archivada o revocada | IC-5a | **Hecha**: **IC-5b-1 hecha** (compartir y revocar vistas); **IC-5b-2 hecha** (alta, edición y archivo de fuentes y vistas); **IC-5b-3 hecha** (conexión: contraseña, `acceptedRecipients`, reautenticación) |
 | IC-5c | Enlaces y códigos de restablecimiento críticos ⚠: `inbound.reveal_reset` con reautenticación, motivo, evento crítico y aviso a la Raíz; tarea de rotación al revocar | IC-5b | **Hecha**: **IC-5c-1a hecha** (aviso a la Raíz por outbox); **IC-5c-1b hecha** (revelación con motivo, reautenticación y auditoría crítica); **IC-5c-2 hecha** (tareas de rotación al revocar) |
 | IC-6 | Web: fuentes y filtros, vistas compartidas, códigos con vencimiento visible. Solo componentes y tokens del sistema de diseño, tabla estándar, es-MX y en-US, accesibilidad. El código vive solo en el estado local del componente | IC-5a | **Hecha** (2026-11-03): IC-6a (listados de la API), IC-6b (web de lectura), IC-6c (revelación de restablecimientos), IC-6d-1 (listados para configurar), IC-6d-2 (web de fuentes), IC-6d-3 (conexión IMAP), IC-6d-4 (configuración de vistas) e IC-6d-5 (comparticiones de vistas) hechas |
-| IC-7 | SMS: `SmsProviderPort`, adaptador falso, canal `sms` en el mismo pipeline, aviso de remitente no verificado, límites por número | IC-5a | Se cubre en `odd/tasks/integrations.md` (T5, "completa IC-7"), de otra sesión: no se duplica aquí |
-| IC-8 | Adaptadores reales y operación: recepción de correo, proveedor de SMS, DNS (SPF, DKIM, DMARC), runbook, `docs/threat-model.md`, `docs/database.md` y `docs/backend.md`, alcance de la prueba de intrusión | IC-5c más las decisiones abiertas | **Bloqueada** por decisiones |
+| IC-7 | SMS: `SmsProviderPort`, adaptador falso, canal `sms` en el mismo pipeline, aviso de remitente no verificado, límites por número | IC-5a | **Diferida a v1.1** (SMS, a la espera del proveedor). Antes se cubría en `odd/tasks/integrations.md` T5 |
+| IC-8 | Adaptadores reales y operación: recepción de correo, proveedor de SMS, DNS (SPF, DKIM, DMARC), runbook, `docs/threat-model.md`, `docs/database.md` y `docs/backend.md`, alcance de la prueba de intrusión | IC-5c más las decisiones abiertas | **Pendiente**, ya sin decisiones que la bloqueen: falta el servidor IMAP real (OPS-8), SPF, DKIM y DMARC (OPS-9) y la revisión legal (DEC-10). El SMS pasó a v1.1 |
 
 ## Criterios de aceptación
 
 Propuestos. Las cifras marcadas "propuesta" las confirma el equipo antes de empezar.
 
 **IC-1** (el resultado DKIM llega como estructura abstracta; ninguna prueba hace criptografía)
-- [ ] Un resultado con DKIM válido pero `d=` distinto del dominio del `From` (alineación estricta) nunca coincide con una plantilla.
-- [ ] Rechazo con `l=` presente.
-- [ ] Rechazo si `From` o `Subject` no están sobrefirmados en `h=` (conteo menor al de instancias) o si hay más de un `From` o más de un `Subject`.
-- [ ] Rechazo si `Date` o `To` no están firmados.
-- [ ] Rechazo si el destinatario de la cabecera `To` no es el alias de la fuente.
-- [ ] Rechazo con clave débil (propuesta: menos de 2048 bits) y con `x=` vencido.
-- [ ] Un remitente que contiene el exacto como subcadena (prefijo o sufijo de dominio) no coincide.
-- [ ] Clasificación fail-closed: un mensaje sin plantilla `login_code` explícita nunca produce un elemento visible con USE; una plantilla `reset_code` o `reset_link` produce un elemento sensible.
-- [ ] No existe ninguna ruta que interprete un patrón de usuario como regex; la extracción es de largo fijo y devuelve el código solo si el patrón ancla y el largo coinciden; texto del atacante dentro del mensaje no lo altera.
-- [ ] Un enlace con anfitrión fuera de la lista permitida no se extrae.
-- [ ] Mutaciones deliberadas, cada una hace fallar alguna prueba: invertir la alineación; quitar el rechazo por `l=`; quitar el rechazo por cabecera no sobrefirmada; cambiar la clasificación por defecto de sensible a `login_code`; ignorar el destinatario.
+- [x] Un resultado con DKIM válido pero `d=` distinto del dominio del `From` (alineación estricta) nunca coincide con una plantilla.
+- [x] Rechazo con `l=` presente.
+- [x] Rechazo si `From` o `Subject` no están sobrefirmados en `h=` (conteo menor al de instancias) o si hay más de un `From` o más de un `Subject`.
+- [x] Rechazo si `Date` o `To` no están firmados.
+- [x] Rechazo si el destinatario de la cabecera `To` no es el alias de la fuente. (En el camino B se comprueba contra `acceptedRecipients`, IC-3b.)
+- [x] Rechazo con clave débil (propuesta: menos de 2048 bits) y con `x=` vencido.
+- [x] Un remitente que contiene el exacto como subcadena (prefijo o sufijo de dominio) no coincide.
+- [x] Clasificación fail-closed: un mensaje sin plantilla `login_code` explícita nunca produce un elemento visible con USE; una plantilla `reset_code` o `reset_link` produce un elemento sensible.
+- [x] No existe ninguna ruta que interprete un patrón de usuario como regex; la extracción es de largo fijo y devuelve el código solo si el patrón ancla y el largo coinciden; texto del atacante dentro del mensaje no lo altera.
+- [x] Un enlace con anfitrión fuera de la lista permitida no se extrae.
+- [x] Mutaciones deliberadas, cada una hace fallar alguna prueba: invertir la alineación; quitar el rechazo por `l=`; quitar el rechazo por cabecera no sobrefirmada; cambiar la clasificación por defecto de sensible a `login_code`; ignorar el destinatario.
 
 **IC-2a**
-- [ ] El trigger de techo rechaza los permisos nuevos si la función no los conoce, y la prueba de sincronía compara SQL y código contra la última definición.
-- [ ] `inbound.reveal_reset` solo lo reciben Raíz y Administrador en la migración **y** en `SYSTEM_ROLES` (con exclusión explícita si el techo fuera 2); una prueba compara ambos.
-- [ ] La política de acción de `inbound.reveal_reset` exige reautenticación, motivo y evento crítico.
+- [x] El trigger de techo rechaza los permisos nuevos si la función no los conoce, y la prueba de sincronía compara SQL y código contra la última definición.
+- [x] `inbound.reveal_reset` solo lo reciben Raíz y Administrador en la migración **y** en `SYSTEM_ROLES` (con exclusión explícita si el techo fuera 2); una prueba compara ambos.
+- [x] La política de acción de `inbound.reveal_reset` exige reautenticación, motivo y evento crítico.
 
 **IC-2b**
-- [ ] Toda tabla nueva lleva organización, índice y política de aislamiento en la misma migración; ninguna migración aplicada se editó.
-- [ ] `shares_check_refs` valida existencia y organización de `mail_view` y `mail_source`: una compartición con un recurso de otra organización o inexistente falla.
-- [ ] Una organización no ve fuentes, vistas, elementos ni historial de otra.
+- [x] Toda tabla nueva lleva organización, índice y política de aislamiento en la misma migración; ninguna migración aplicada se editó.
+- [x] `shares_check_refs` valida existencia y organización de `mail_view` y `mail_source`: una compartición con un recurso de otra organización o inexistente falla.
+- [x] Una organización no ve fuentes, vistas, elementos ni historial de otra.
 
 **IC-2c**
-- [ ] `auth.resolve_inbound_address` devuelve solo organización, fuente, canal y estado; igual respuesta para inexistente y archivada; `search_path` fijo; `EXECUTE` solo para `iam_app` y el worker; un rol sin permiso no puede alterarla.
-- [ ] El rol del worker solo tiene los grants de estas tablas.
+- [x] `auth.resolve_inbound_address` devuelve solo organización, fuente, canal y estado; igual respuesta para inexistente y archivada; `search_path` fijo; `EXECUTE` solo para `iam_app` y el worker; un rol sin permiso no puede alterarla.
+- [x] El rol del worker solo tiene los grants de estas tablas.
 
 **IC-3**
-- [ ] Sin firma, con firma inválida, con firma de otra fuente o fuera de tolerancia (propuesta: 5 minutos): misma respuesta y nada persistido.
-- [ ] La firma se verifica antes de cualquier consulta a la base de datos cuando el proveedor lo permite; un alias inexistente tarda un tiempo comparable al de uno válido.
-- [ ] El tráfico de alias inexistentes usa un cubo de límite aparte y el tope global de la ruta se respeta.
-- [ ] El mismo mensaje del proveedor enviado dos veces genera un solo registro; la deduplicación se conserva más que la tolerancia.
-- [ ] Un cuerpo por encima del tope (propuesta: 256 KB) se rechaza antes de procesarlo; el parseo MIME respeta los límites de tamaño, profundidad y tiempo.
-- [ ] El cuerpo no queda en la base de datos ni en el outbox (o, en la alternativa, se purga en minutos); el elemento extraído vencido no se devuelve aunque no se haya purgado.
-- [ ] Un evento fallido que apunta a un mensaje ya purgado no se reintenta.
-- [ ] Reprocesar el mismo evento no duplica elementos. El secreto de firma (si lo hay) se guarda cifrado con el id de la fuente y un `field` nuevo; no aparece en logs.
-- [ ] Mutaciones: omitir la verificación de firma; mover la verificación después de la consulta; quitar la deduplicación.
+- [x] ~~Sin firma, con firma inválida, con firma de otra fuente o fuera de tolerancia (propuesta: 5 minutos): misma respuesta y nada persistido.~~ **Obsoleta:** era del camino A (webhook); el camino B (IMAP) no la usa.
+- [x] ~~La firma se verifica antes de cualquier consulta a la base de datos cuando el proveedor lo permite; un alias inexistente tarda un tiempo comparable al de uno válido.~~ **Obsoleta:** era del camino A (webhook); el camino B (IMAP) no la usa.
+- [x] ~~El tráfico de alias inexistentes usa un cubo de límite aparte y el tope global de la ruta se respeta.~~ **Obsoleta:** era del camino A (webhook); el camino B (IMAP) no la usa.
+- [x] El mismo mensaje del proveedor enviado dos veces genera un solo registro; la deduplicación se conserva más que la tolerancia. (Camino B: el recibo deduplica por huella del mensaje, IC-3b e IC-3c-3; la «tolerancia» era del webhook.)
+- [x] Un cuerpo por encima del tope (propuesta: 256 KB) se rechaza antes de procesarlo; el parseo MIME respeta los límites de tamaño, profundidad y tiempo. (Camino B: `MESSAGE_TOO_LARGE` y análisis MIME en proceso hijo con límites, IC-3b e IC-3c-2.)
+- [x] El cuerpo no queda en la base de datos ni en el outbox (o, en la alternativa, se purga en minutos); el elemento extraído vencido no se devuelve aunque no se haya purgado. (Camino B: el sondeo no guarda el cuerpo; la vista previa a petición es transitoria y cifrada, `inbound-mail-delete.md`.)
+- [x] ~~Un evento fallido que apunta a un mensaje ya purgado no se reintenta.~~ **Obsoleta:** era del camino A (webhook); el camino B (IMAP) no la usa.
+- [x] Reprocesar el mismo evento no duplica elementos. El secreto de firma (si lo hay) se guarda cifrado con el id de la fuente y un `field` nuevo; no aparece en logs. (La parte del secreto de firma es obsoleta: el camino B no tiene webhook.)
+- [x] ~~Mutaciones: omitir la verificación de firma; mover la verificación después de la consulta; quitar la deduplicación.~~ **Obsoleta:** era del camino A (webhook); el camino B (IMAP) no la usa.
 
 **IC-5a**
-- [ ] Matriz permiso × nivel completa del ADR: cada fila con prueba de permitido y de negado; sin nivel responde `NOT_FOUND`; toda negación se audita.
-- [ ] La lectura de un código escribe una auditoría por (persona, elemento); un refresco o un reenvío por SSE no escribe otra.
-- [ ] Quien recibe una vista nunca ve restablecimientos ni cuarentena.
+- [x] Matriz permiso × nivel completa del ADR: cada fila con prueba de permitido y de negado; sin nivel responde `NOT_FOUND`; toda negación se audita.
+- [x] La lectura de un código escribe una auditoría por (persona, elemento); un refresco o un reenvío por SSE no escribe otra.
+- [x] Quien recibe una vista nunca ve restablecimientos ni cuarentena.
 
 **IC-5b**
-- [ ] Revocar corta el acceso de inmediato, incluso con una compartición por grupo y otra directa (vale el nivel más alto de lo que queda).
-- [ ] No se comparte más de lo propio (ADR 0012); compartir una vista de una fuente ligada exige al menos USE en la cuenta.
-- [ ] Archivar la cuenta ligada suspende la fuente; las comparticiones de la vista quedan inertes.
-- [ ] Un mensaje que casa con varias vistas produce un solo elemento; si alguna plantilla coincidente es sensible, el elemento es sensible.
+- [x] Revocar corta el acceso de inmediato, incluso con una compartición por grupo y otra directa (vale el nivel más alto de lo que queda).
+- [x] No se comparte más de lo propio (ADR 0012); compartir una vista de una fuente ligada exige al menos USE en la cuenta.
+- [x] Archivar la cuenta ligada suspende la fuente; las comparticiones de la vista quedan inertes.
+- [x] Un mensaje que casa con varias vistas produce un solo elemento; si alguna plantilla coincidente es sensible, el elemento es sensible.
 
 **IC-5c**
-- [ ] Ver un restablecimiento (código o enlace) exige `inbound.reveal_reset` y MANAGE, reautenticación y motivo; escribe un evento crítico en la misma transacción y avisa a la Raíz.
-- [ ] Revocar a quien vio un restablecimiento crea una tarea de rotación.
-- [ ] Mutación: rebajar el techo a 3 o quitar el nivel MANAGE hace fallar alguna prueba.
+- [x] Ver un restablecimiento (código o enlace) exige `inbound.reveal_reset` y MANAGE, reautenticación y motivo; escribe un evento crítico en la misma transacción y avisa a la Raíz.
+- [x] Revocar a quien vio un restablecimiento crea una tarea de rotación.
+- [x] Mutación: rebajar el techo a 3 o quitar el nivel MANAGE hace fallar alguna prueba.
 
 **IC-6**
-- [ ] Textos en es-MX y en-US con las mismas claves; sin literales; tabla estándar; accesibilidad revisada; ningún secreto en almacenamiento del navegador ni en consola.
+- [x] Textos en es-MX y en-US con las mismas claves; sin literales; tabla estándar; accesibilidad revisada; ningún secreto en almacenamiento del navegador ni en consola.
 
 **IC-7**
-- [ ] El adaptador falso reproduce el mismo contrato que usaría el real (firma, marca de tiempo, identificador único).
-- [ ] La pantalla indica "remitente no verificado" en SMS; todo SMS sin plantilla `login_code` explícita es sensible.
-- [ ] Ningún flujo del propio sistema usa SMS como factor (ADR 0015).
+- [ ] El adaptador falso reproduce el mismo contrato que usaría el real (firma, marca de tiempo, identificador único). (Diferido a v1.1, junto con el SMS.)
+- [ ] La pantalla indica "remitente no verificado" en SMS; todo SMS sin plantilla `login_code` explícita es sensible. (Diferido a v1.1, junto con el SMS.)
+- [ ] Ningún flujo del propio sistema usa SMS como factor (ADR 0015). (Diferido a v1.1, junto con el SMS.)
 
 ## Riesgos (resumen; detalle en el ADR 0045, sección "Amenazas y riesgos")
 
@@ -155,8 +159,8 @@ Decididas:
 
 Siguen abiertas:
 
-- Retención legal (`TODO.md` A10 y C9): la propuesta (elementos 10 min, recibos 30 días, cuarentena 7 días) rige hasta que legal opine.
-- Subdominio de alias y DNS (`TODO.md` C10): diferido, solo hace falta antes de la fase 1b.
+- Retención legal (`TODO.md` A10 y C9): la propuesta (elementos 10 min, recibos 30 días, cuarentena 7 días) rige hasta que legal opine. Hoy es DEC-10.
+- ~~Subdominio de alias y DNS (`TODO.md` C10)~~: no aplica con el camino B (IMAP), que no usa subdominio de alias. El DNS del dominio de correo es OPS-9.
 - Lista de sufijos públicos y RE2, si se necesitan: requieren aprobación aparte.
 
 ## Bitácora

@@ -1,5 +1,7 @@
 # Configuración SMTP desde la web (por organización)
 
+**Estado (2026-11-30):** HECHO. Pendiente: COD-1 (declarar las 7 rutas de `/integrations/smtp` en la matriz de autorización), REV-2 (validar `/alerts` a 375, 768, 1024 y 1440 px), REV-1 (ver TODO.md).
+
 Objetivo: la Raíz configura el servidor SMTP de su organización desde `/alerts`; los correos de la organización salen por él y, si no hay configuración, por el entorno (respaldo). Rama: main. Entrega: commits por unidad, sin push. Ejecutor de pruebas: `~/.claude/scripts/run-tests.sh` vía `test-runner`.
 
 ## Specs
@@ -16,7 +18,7 @@ Objetivo: la Raíz configura el servidor SMTP de su organización desde `/alerts
 
 - T1 (S3,S6): migración 0044 + dominio + casos de uso + contratos + auditoría + controlador + recifrado. Ruta: inline. Commit: 11efebd.
 - T2 (S2,S4,S5,S7): `Mailer` que resuelve la configuración por organización con respaldo de entorno; prueba de envío con guarda. Ruta: inline. Commit: 282d50a.
-- T3 (S1): pantalla web, i18n es-MX/en-US, pruebas, 375 px. Ruta: inline. Commit: 2879613 (sin validación a 375 px ni e2e).
+- T3 (S1): pantalla web, i18n es-MX/en-US, pruebas, 375 px. Ruta: inline. Commit: 2879613 (sin validación a 375 px ni e2e: REV-2).
 - T4: docs (ADR 0047 enmienda, database.md, deployment.md, handoff), revisión adversarial de rutas protegidas. Commit: ver Log (L5).
 
 ## Log

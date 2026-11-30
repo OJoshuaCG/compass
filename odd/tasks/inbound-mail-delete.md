@@ -1,5 +1,7 @@
 # Borrado de correo a petición del buzón real
 
+**Estado (2026-11-30):** HECHO. Pendiente: COD-1 (declarar las 5 rutas de `/inbound/receipts/…` en la matriz de autorización), PRB-2, PRB-3, OPS-8 (UIDPLUS y permiso de borrar en el IMAP real), DEC-10 (supuestos L12 y L13), REV-1, REV-2 (ver TODO.md).
+
 Ruta protegida (acceso, auditoría, migración con aislamiento, revelación): encargada por el dueño. Rama: `main`. Pruebas: solo por `test-runner`, dirigidas. Ver la enmienda «borrado de correo a petición» del ADR 0045.
 
 ## Especificaciones (lo pedido)
@@ -35,7 +37,7 @@ Ruta protegida (acceso, auditoría, migración con aislamiento, revelación): en
 | D6d | Web: ver asunto y cuerpo (solo en el estado del componente) | `frontend-developer` | Hecho (commit al cerrar); 32/32 pruebas del componente + 154 vecinas e i18n; typecheck/lint limpios. Un defecto real corregido en el ciclo 2 (foco no volvía al botón). Sin revisión visual en ambos temas ni e2e |
 | D10 | Caducidad de peticiones a las 24 h (0039, worker, `EXPIRED`) | inline | Hecho (commit al cerrar); 69/69 pruebas dirigidas |
 | D7 | Web: acción de borrar y diálogo | `frontend-developer` | Hecho (commit al cerrar); typecheck/prettier/eslint limpios, pruebas de la función y de catálogo en verde tras 1 ciclo de corrección |
-| D8 | Pruebas, modelo de amenazas, ADR 0045, docs | inline | Docs hechos, `3904869`. Pendiente: pruebas de integración de los adaptadores Pg (necesitan Podman o Docker) |
+| D8 | Pruebas, modelo de amenazas, ADR 0045, docs | inline | Hecho: docs (`3904869`) y pruebas de integración de los adaptadores Pg (`2ddeacf`, `ffa13d6`; L16b) |
 | D9 | Jueces ciegos, mutación deliberada | jueces | Hecho (ver L8) |
 
 ## Bitácora
