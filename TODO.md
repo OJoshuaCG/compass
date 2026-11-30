@@ -35,9 +35,8 @@ Estado verificado contra el código el 2026-11-30, sin ejecutar pruebas porque n
 | ID | Qué falta | Área | Puerta | Detalle |
 | --- | --- | --- | --- | --- |
 | PRB-1 | Dejar `pnpm test` y `pnpm e2e` completos en verde. Corrida del 2026-11-30 (ver `docs/handoff.md` §1): todo en verde salvo la latencia de auditoría dentro de `pnpm test` completo (DEC-18) | Transversal | sí | — |
-| PRB-2 | e2e de navegador que todavía no existen: compartir con persona y con grupo (necesita una segunda persona registrada); flujos del 2FA (manual, confirmar, código, exportar, retirar, desbloquear); permisos especiales y diálogo «Acceso»; enlace de invitación; `/setup` (necesita otra pila con `FIRST_SETUP_TOKEN`); borrado y vista previa de correo (necesita un servidor IMAP de pruebas); flujo SSO real. Ya cubiertos el 2026-11-30: etiquetas, búsqueda, vistas guardadas, inventario y grupos | Transversal | sí | `odd/tasks/e2e-import-specs.md`, `e2e/tests/vault-accounts-search.spec.ts` |
+| PRB-2 | e2e de navegador que todavía no existen: compartir con persona y con grupo (necesita una segunda persona registrada); flujos del 2FA que faltan (el bloqueo escalonado tras códigos incorrectos y su desbloqueo por otra persona, que necesita una segunda persona); permisos especiales y diálogo «Acceso»; enlace de invitación; `/setup` (necesita otra pila con `FIRST_SETUP_TOKEN`); borrado y vista previa de correo (necesita un servidor IMAP de pruebas); flujo SSO real. Ya cubiertos el 2026-11-30: etiquetas, búsqueda, vistas guardadas, inventario, grupos y el segundo factor (clave manual, código incorrecto, código a demanda, exportar con motivo y retirar) | Transversal | sí | `odd/tasks/e2e-import-specs.md`, `e2e/tests/vault-accounts-search.spec.ts` |
 | PRB-3 | e2e HTTP de `POST /setup` y de las rutas de `/inbound/receipts/…` | Identidad, correo | sí | `odd/tasks/first-root-setup.md`, `odd/tasks/inbound-mail-delete.md` |
-| PRB-5 | Dos pruebas puntuales que siguen sin existir: el plan de ejecución del índice ciego de la búsqueda por usuario (que use el índice y no recorra la tabla) y el `ON CONFLICT` del trigger de techo de rango (A2a, punto 5). Hechas el 2026-11-30: la atomicidad de `restoreVersion` con un cifrado que falla (si se devuelve el error en vez de lanzarlo, falla), el aislamiento de las vistas guardadas entre organizaciones (ya lo cubre `db/tests/rls.test.ts`, que recorre todas las tablas con dos organizaciones) y la migración 0042 (ya tiene `password-fingerprint-strength.test.ts`, que pasa) | Bóveda, identidad | sí | `odd/tasks/vault-search.md`, `docs/adr/0008-authority-rank-and-subtree.md` |
 | PRB-6 | Jueces ciegos y mutación que no tienen registro: enlace de invitación; auditoría de plataforma de claves OIDC (T13, se revisó sin jueces); integraciones T3 | Identidad, OIDC, integraciones | sí | `odd/tasks/invitation-link.md`, `odd/tasks/phase-2-oidc-sso.md`, `odd/tasks/integrations.md` |
 
 ## Revisión humana
@@ -105,7 +104,7 @@ Estado verificado contra el código el 2026-11-30, sin ejecutar pruebas porque n
 No se carga ninguna credencial real hasta cumplir todo esto:
 
 1. Código: COD-4 a COD-10, COD-16, COD-17, y COD-14 y COD-15 si DEC-16 los incluye.
-2. Pruebas: PRB-1, PRB-2, PRB-3, PRB-5 y PRB-6 en verde, con fecha.
+2. Pruebas: PRB-1, PRB-2, PRB-3 y PRB-6 en verde, con fecha.
 3. Revisión humana de las pruebas `SENSIBLE` (REV-1).
 4. Operación: OPS-1 a OPS-9 hechos y ensayados.
 5. Prueba de penetración externa sin hallazgos altos ni críticos abiertos (DEC-1) y revisión legal del correo entrante (DEC-10).

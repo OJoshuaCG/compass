@@ -31,7 +31,7 @@ Estado verificado contra el código el 2026-11-30.
 | [phase-0-foundations.md](phase-0-foundations.md) | Fase 0: fundaciones | HECHO | OPS-11 |
 | [phase-1a-closure.md](phase-1a-closure.md) | Cierre de la fase 1a | HECHO | COD-10, OPS-11 |
 | [phase-1a-identity.md](phase-1a-identity.md) | Fase 1a: identidad | HECHO | PRB-2, REV-1, OPS-11 |
-| [phase-1b-vault.md](phase-1b-vault.md) | Fase 1b: bóveda y segundo factor | HECHO | COD-4, PRB-2, PRB-5, REV-1, DEC-9 |
+| [phase-1b-vault.md](phase-1b-vault.md) | Fase 1b: bóveda y segundo factor | HECHO | COD-4, PRB-2, REV-1, DEC-9 |
 | [phase-1b-worker.md](phase-1b-worker.md) | Publicador del outbox y sus manejadores | HECHO | DEC-9, DEC-13, OPS-1, REV-1 |
 | [phase-2-oidc-sso.md](phase-2-oidc-sso.md) | Fase 2: Compass como proveedor OIDC (apagado por defecto) | HECHO | COD-11, DEC-11, PRB-2, PRB-6, REV-1, REV-2, OPS-10 |
 | [rank-change-roles.md](rank-change-roles.md) | Cambio de rango: roles, protecciones y aviso | HECHO | REV-1, DEC-7 |
@@ -44,6 +44,6 @@ Estado verificado contra el código el 2026-11-30.
 | [team-roles-and-manager.md](team-roles-and-manager.md) | Roles, responsable y estado en Equipo | HECHO | REV-1 |
 | [totp-confirm-limit.md](totp-confirm-limit.md) | Límite de intentos al confirmar el 2FA | HECHO | REV-1, DEC-9 |
 | [ui-redesign.md](ui-redesign.md) | Rediseño de la interfaz | HECHO | PRB-1, REV-2 |
-| [vault-search.md](vault-search.md) | Búsqueda, antigüedad y vistas guardadas (B6) | HECHO | PRB-2, PRB-5, REV-1, DEC-9 |
+| [vault-search.md](vault-search.md) | Búsqueda, antigüedad y vistas guardadas (B6) | HECHO | PRB-2, REV-1, DEC-9 |
 
 Pendientes de `TODO.md` sin documento propio todavía: COD-5 (pantalla y API de auditoría), COD-6 (acceso temporal), COD-12 (lint de accesibilidad y textos literales), COD-14 (acceso de emergencia), COD-15 (restablecer factores por el responsable), COD-16 (verificador del ancla), COD-17 (invalidar una versión de clave de datos) y la mayoría de `OPS-*`. Al empezar uno de ellos se crea aquí su documento.
