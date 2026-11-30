@@ -16,7 +16,7 @@ Este archivo y `.claude/` son la configuración del proyecto para cualquier pers
 - Qué hace el producto y sus reglas: `docs/business/`. Léelo antes de cambiar una regla de negocio.
 - Cómo se construye: `docs/backend.md`, `docs/frontend.md`, `docs/database.md`. Decisiones: `docs/adr/`.
 - Estado por fase, orden de trabajo y decisiones vigentes: `docs/handoff.md`. Lo que falta, con ID estable: `TODO.md` (único backlog; solo pendientes). Detalle y bitácora de cada trabajo: `odd/tasks/` (índice en `odd/tasks/README.md`). `docs/business/roadmap-and-status.md` es la lectura de negocio de lo mismo.
-- Al terminar un pendiente: se borra su fila de `TODO.md`, se anota en la bitácora de su documento ODD y, si cambia el estado de una fase, en `docs/handoff.md` §1. Al abrir uno nuevo: fila en `TODO.md` con el siguiente ID libre.
+- Al terminar un pendiente: se borra su fila de `TODO.md`, se anota en la bitácora de su documento ODD y, si cambia el estado de una fase, en `docs/handoff.md` §1, en `docs/business/roadmap-and-status.md`, en la tabla de estado del `README.md` y en la sección «Estado» de `site/index.html` (con su traducción en `site/i18n.js`). Al abrir uno nuevo: fila en `TODO.md` con el siguiente ID libre.
 - Si dos documentos se contradicen: en seguridad manda `plan.md`; en decisiones, el ADR o la decisión del dueño más reciente; en estado, el código y después `docs/handoff.md` §1. Corrige el documento viejo en el mismo cambio.
 - Si una regla no está cubierta, propónla y pregunta como indica «Cómo preguntar». No improvises.
 
@@ -28,7 +28,7 @@ Este archivo y `.claude/` son la configuración del proyecto para cualquier pers
 - Solo el módulo de criptografía cifra, descifra o toca primitivas criptográficas.
 - Nunca registres secretos, tokens, cookies ni cuerpos de rutas sensibles. En el navegador, los secretos viven solo en el estado local del componente que los muestra.
 - Las migraciones aplicadas no se editan: crea una nueva. Toda tabla nueva lleva organización, índice y política de aislamiento en la misma migración.
-- No leas `.env*`, secretos ni datos de producción. No ejecutes comandos de red ni de despliegue sin autorización expresa.
+- No leas archivos de entorno reales (`.env`, `.env.*.local`, `.env.dokploy`…), secretos ni datos de producción; las plantillas `*.example` sí se leen. `.claude/settings.json` bloquea esas lecturas, el `push --force` y `pkill -f`. No ejecutes comandos de red ni de despliegue sin autorización expresa.
 - Las reglas de capas e importaciones las hace cumplir el lint; no las desactives ni agregues excepciones.
 
 ## Rutas protegidas
@@ -93,6 +93,7 @@ Autorización permanente de la persona dueña: equivale a «la persona aceptó»
 - La configuración de la API se valida al arrancar (`apps/api/src/app/config.ts`; plantillas en `.env.example` y `.env.setup.example`, guía en `docs/deployment.md` §1.1) y producción exige `MAIL_TRANSPORT=smtp`. No pidas ni leas valores reales.
 - Los contadores de intentos y el límite por IP viven en memoria: la API opera con una sola instancia.
 - El CI de GitHub (`.github/workflows/ci.yml`) no está activo como control: «en verde» significa corrido en local, y el informe dice qué comandos se corrieron.
+- Prettier no formatea Markdown (`.prettierignore` excluye `**/*.md` y `odd`): las tablas van compactas y se editan a mano. Córrelo siempre desde la raíz; desde una subcarpeta ignora `.prettierignore` y reformatea toda la documentación.
 
 ## Terminado significa
 
