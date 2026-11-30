@@ -92,7 +92,7 @@ describe('security screen: passkeys', () => {
     const workspaceLabel = es.common['nav.group.workspace'];
     // Sin texto esperado, la comprobación pasaría en vacío.
     expect(workspaceLabel).toBeTruthy();
-    expect(title.previousElementSibling).toHaveTextContent(workspaceLabel as string);
+    expect(title.previousElementSibling).toHaveTextContent(workspaceLabel);
   });
 
   it('is the first tab of Settings, before My sessions', async () => {

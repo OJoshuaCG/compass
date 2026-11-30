@@ -55,7 +55,7 @@ El detalle técnico de cada fila está en [`TODO.md`](../../TODO.md).
 | Fase | Qué falta, en lenguaje de negocio | IDs |
 | --- | --- | --- |
 | 0 · Fundaciones | Ejecutar por primera vez la verificación automática en GitHub, si el dueño la mantiene como condición | OPS-11, DEC-3 |
-| 1a · Identidad | Cerrar las sesiones de una persona cuando le cambian los roles (la acción de cambiar roles ya existe); pruebas en navegador de varios flujos; revisión humana | COD-10, PRB-2, PRB-3, REV-1 |
+| 1a · Identidad | Pruebas en navegador de varios flujos; revisión humana | PRB-2, PRB-3, REV-1 |
 | 1b · Bóveda y 2FA | Sacar el generador de códigos de segundo factor a un proceso propio, separado del servidor principal (exigido antes de producción); pruebas en navegador y pruebas puntuales; revisión humana | COD-4, PRB-2, PRB-5, REV-1 |
 | 1c · Gobernanza | Pantalla para consultar la auditoría; acceso temporal con aprobación; alertas críticas que faltan (incluido el canal de seguridad por Telegram); completar las bajas (informe para quien recibe la cuenta y atención de las tareas de rotación); archivo de la auditoría antigua | COD-5 a COD-9 |
 | 2 · Inicio de sesión único | Registrar una aplicación interna real, escribir su análisis de amenazas y activarlo; corregir un caso raro al retirar claves de firma; validar las pantallas en móvil | COD-11, REV-2, OPS-10 |
@@ -132,7 +132,6 @@ Copia en lenguaje sencillo de la tabla «Decisiones del dueño» de `TODO.md`; a
 | DEC-1 | Proveedor y presupuesto de la prueba de intrusión externa | La puerta de producción |
 | DEC-2 | Guardia: en qué orden se avisa y quién recibe cada alerta | Las alertas críticas que faltan |
 | DEC-3 | ¿La verificación automática en GitHub es condición de la puerta o sigue despriorizada? | Su primera ejecución |
-| DEC-5 | ¿Se cierran las sesiones de una persona al cambiarle los roles? | Ese cierre automático |
 | DEC-6 | Avisos de seguridad: qué es un «dispositivo nuevo», si se pueden regenerar los códigos de recuperación, aviso al responsable y aviso a la Raíz cuando se le quita el segundo factor en una recuperación | Esos avisos |
 | DEC-7 | Cambio de rango: qué falta para los grupos ahora que ya se comparte con grupos | — |
 | DEC-8 | Techo de rango: qué pasa con quien ya tiene un rol cuando se edita, y con las bajas de rango | — |

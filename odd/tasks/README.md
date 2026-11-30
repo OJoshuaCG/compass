@@ -29,7 +29,7 @@ Estado verificado contra el código el 2026-11-30.
 | [outbox-hardening.md](outbox-hardening.md) | Endurecimiento del outbox | HECHO | DEC-9, OPS-1 |
 | [owner-decisions-2026-11-04.md](owner-decisions-2026-11-04.md) | Decisiones del dueño del 2026-11-04 | REGISTRO | COD-8, COD-9, OPS-2, DEC-14, REV-3 |
 | [phase-0-foundations.md](phase-0-foundations.md) | Fase 0: fundaciones | HECHO | OPS-11 |
-| [phase-1a-closure.md](phase-1a-closure.md) | Cierre de la fase 1a | HECHO | COD-10, OPS-11 |
+| [phase-1a-closure.md](phase-1a-closure.md) | Cierre de la fase 1a | HECHO | OPS-11 |
 | [phase-1a-identity.md](phase-1a-identity.md) | Fase 1a: identidad | HECHO | PRB-2, REV-1, OPS-11 |
 | [phase-1b-vault.md](phase-1b-vault.md) | Fase 1b: bóveda y segundo factor | HECHO | COD-4, PRB-2, REV-1, DEC-9 |
 | [phase-1b-worker.md](phase-1b-worker.md) | Publicador del outbox y sus manejadores | HECHO | DEC-9, DEC-13, OPS-1, REV-1 |

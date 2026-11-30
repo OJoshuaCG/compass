@@ -21,7 +21,6 @@ Estado verificado contra el código el 2026-11-30, sin ejecutar pruebas porque n
 | COD-7 | Alertas críticas que faltan: cadena de auditoría rota (conectar `verify-audit-chain` a la cola de alertas), fallo de `audit-partitions`, picos de fallos o negaciones, errores del KMS, desfase del reloj y rotaciones vencidas; canal de seguridad por Telegram para Administradores, con su pantalla | Gobernanza | sí | sí (auditoría) | R2, integrations T4 | `odd/tasks/integrations.md`, `docs/business/governance.md` §5 |
 | COD-8 | Huecos de las bajas: informe para quien recibe la cuenta con lo que la persona conocía (hoy va a quien dio la baja y solo con conteos), medición de la duración, y API y pantalla para atender las tareas de rotación | Gobernanza | sí | sí | P1 | `odd/tasks/offboarding.md` |
 | COD-9 | Retiro y archivo de particiones de auditoría (DETACH, rol de archivado, exportación al archivo de 2 años) | Gobernanza | sí | sí | ADR 0024 | `odd/tasks/audit-partitioning.md` |
-| COD-10 | Cerrar las sesiones de una persona al cambiar sus roles o permisos especiales, como ya pasa al suspender, desactivar o cambiar rango. Depende de DEC-5 | Identidad | sí | sí | AU-9 | `apps/api/src/modules/access/application/manage-person-roles.ts` |
 | COD-11 | Carrera al retirar una clave de firma OIDC. Necesita una migración de criptografía; depende de DEC-11 | OIDC | no (OIDC apagado) | sí | phase-2 L30 | `odd/tasks/phase-2-oidc-sso.md` |
 | COD-12 | Reglas de lint `jsx-a11y` y contra textos literales. Requiere una dependencia nueva (DEC-12) | Interfaz | no | no | A7c | `docs/frontend.md` §13 |
 | COD-13 | Lo que falta del diálogo «Acceso»: resumen de permisos por rol, descripciones de unos 50 permisos en el catálogo (texto en los dos idiomas) y una pestaña en la URL (no está definido a qué pestaña se refería la nota original). Ya hechos el 2026-11-30: confirmar al cerrar con cambios y refrescar la gestión de equipo al guardar roles | Identidad | no | no | A6b | `docs/frontend.md` §18 |
@@ -71,7 +70,6 @@ Estado verificado contra el código el 2026-11-30, sin ejecutar pruebas porque n
 | DEC-1 | Proveedor y presupuesto de la prueba de penetración externa. Se iba a retomar el 2026-11-09 y no hay registro | Puerta | Su alcance incluye los códigos entrantes |
 | DEC-2 | Guardia: orden de aviso y quién recibe cada alerta | COD-7 | — |
 | DEC-3 | ¿El CI es condición de la puerta (decisión del 2026-11-04) o sigue despriorizado? | OPS-11 | — |
-| DEC-5 | ¿Se cierran las sesiones al cambiar los roles de una persona? | COD-10 | — |
 | DEC-6 | Avisos de seguridad pendientes: qué es un «dispositivo nuevo», acción para regenerar códigos de recuperación, aviso al responsable y aviso a la Raíz cuando `recover-root` le quita el TOTP | — | `odd/tasks/security-notices.md` |
 | DEC-7 | Cambio de rango: qué falta para los grupos ahora que ya se comparte con grupos | — | `odd/tasks/rank-change-roles.md` |
 | DEC-8 | Techo de rango: revalidar a quienes ya tienen un rol cuando se edita, democión y quién actúa en la base | — | `docs/adr/0008-authority-rank-and-subtree.md` |
@@ -102,7 +100,7 @@ Estado verificado contra el código el 2026-11-30, sin ejecutar pruebas porque n
 
 No se carga ninguna credencial real hasta cumplir todo esto:
 
-1. Código: COD-4 a COD-10, COD-16, COD-17, y COD-14 y COD-15 si DEC-16 los incluye.
+1. Código: COD-4 a COD-9, COD-16, COD-17, y COD-14 y COD-15 si DEC-16 los incluye.
 2. Pruebas: PRB-1, PRB-2, PRB-3 y PRB-6 en verde, con fecha.
 3. Revisión humana de las pruebas `SENSIBLE` (REV-1).
 4. Operación: OPS-1 a OPS-9 hechos y ensayados.
