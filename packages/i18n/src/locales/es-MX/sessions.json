@@ -5,6 +5,7 @@
   "panel.title": "Sesiones activas",
   "item.lastSeen": "última actividad: {{date}}",
   "item.expires": "caduca: {{date}}",
+  "item.ip": "Dirección IP:",
   "badge.current": "Esta sesión",
   "device.unknown": "Dispositivo desconocido",
   "ip.unknown": "Desconocida",

@@ -248,6 +248,10 @@ export function CredentialsPage({ accountId }: CredentialsPageProps) {
           fallback={platform?.name ?? account.displayName}
         />
         <div className="flex min-w-0 flex-1 flex-col gap-2">
+          {/* Mismo eyebrow que `PageHeader`: la sección del menú a la que pertenece la pantalla. */}
+          <p className="font-mono text-xs font-medium tracking-widest text-text-muted uppercase">
+            {t('nav.group.vault', { ns: 'common' })}
+          </p>
           <h1 className="text-2xl text-text">{account.displayName}</h1>
           <div className="flex flex-wrap items-center gap-2 text-sm text-text-secondary">
             {subtitle !== '' ? <span>{subtitle}</span> : null}
