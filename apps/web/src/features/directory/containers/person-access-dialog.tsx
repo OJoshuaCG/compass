@@ -5,9 +5,9 @@ import {
   type PersonRoles,
   type Role,
 } from '@iam/contracts';
-import { Button, Dialog, Spinner } from '@iam/ui';
+import { Button, ConfirmDialog, Dialog, Spinner } from '@iam/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState, type SubmitEvent } from 'react';
+import { useEffect, useState, type SubmitEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useAsyncAction, useRateLimitCooldown } from '../../../shared/api';
@@ -41,6 +41,8 @@ type PersonAccessFormProps = {
   allowedPermissions: readonly Permission[] | undefined;
   /** El catálogo del rango falló: se avisa que la validación queda del lado del servidor. */
   catalogFailed: boolean;
+  /** Avisa si hay cambios sin guardar, para que el diálogo pida confirmar antes de cerrar. */
+  onDirtyChange: (dirty: boolean) => void;
 };
 
 /** Compara como conjuntos: el orden de marcado no cuenta como un cambio. */
@@ -73,6 +75,7 @@ function PersonAccessForm({
   allRoles,
   allowedPermissions,
   catalogFailed,
+  onDirtyChange,
 }: PersonAccessFormProps) {
   const { t } = useTranslation(['directory', 'roles', 'common']);
   const toast = useToast();
@@ -89,6 +92,14 @@ function PersonAccessForm({
   ]);
   const rolesChanged = !sameSet(roleIds, savedRoleIds);
   const specialChanged = !sameSet(special, savedSpecial);
+  const isDirty = rolesChanged || specialChanged;
+  useEffect(() => {
+    onDirtyChange(isDirty);
+    // Al desmontarse no queda nada pendiente que proteger.
+    return () => {
+      onDirtyChange(false);
+    };
+  }, [isDirty, onDirtyChange]);
 
   // La reautenticación la gestiona el cliente HTTP: abre su diálogo y reintenta UNA vez.
   const rolesAction = useAsyncAction((ids: string[]) => setPersonRoles(person.id, ids));
@@ -118,6 +129,11 @@ function PersonAccessForm({
     void queryClient.invalidateQueries({ queryKey: directoryKeys.personRoles(person.id) });
   }
 
+  // La gestión del equipo muestra los roles de cada persona: sin esto seguiría con los de antes.
+  function refreshTeam() {
+    void queryClient.invalidateQueries({ queryKey: directoryKeys.managed() });
+  }
+
   async function submitRoles(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     if (rolesCooldown.secondsLeft > 0) return;
@@ -126,6 +142,7 @@ function PersonAccessForm({
       setSavedRoleIds(roleIds);
       toast.show(t('access.roles.toast', { ns: 'directory', name: person.displayName }), 'success');
       refresh();
+      refreshTeam();
     }
   }
 
@@ -228,6 +245,14 @@ export function PersonAccessDialog({ person, onClose }: PersonAccessDialogProps)
   // Los textos de permisos y áreas viven en el catálogo diferido de `roles`.
   const rolesCatalogReady = useLazyCatalog('roles');
   const me = useMe();
+  // Cambios sin guardar: cerrar (X, Escape o el botón) pide confirmar antes de perderlos.
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+  const [confirmingDiscard, setConfirmingDiscard] = useState(false);
+
+  function requestClose() {
+    if (hasUnsavedChanges) setConfirmingDiscard(true);
+    else onClose();
+  }
 
   const personQuery = useQuery({
     queryKey: directoryKeys.personRoles(person.id),
@@ -291,26 +316,42 @@ export function PersonAccessDialog({ person, onClose }: PersonAccessDialogProps)
         allRoles={rolesQuery.data}
         allowedPermissions={allowedPermissions}
         catalogFailed={catalogQuery.isError}
+        onDirtyChange={setHasUnsavedChanges}
       />
     );
   }
 
   return (
-    <Dialog
-      open
-      onOpenChange={(open) => {
-        if (!open) onClose();
-      }}
-      title={t('access.title', { ns: 'directory', name: person.displayName })}
-      description={t('access.description', { ns: 'directory' })}
-      closeLabel={t('dialog.close', { ns: 'common' })}
-    >
-      {renderBody()}
-      <div className="mt-6 flex justify-end">
-        <Button type="button" variant="secondary" onClick={onClose}>
-          {t('dialog.close', { ns: 'common' })}
-        </Button>
-      </div>
-    </Dialog>
+    <>
+      <Dialog
+        open
+        onOpenChange={(open) => {
+          if (!open) requestClose();
+        }}
+        title={t('access.title', { ns: 'directory', name: person.displayName })}
+        description={t('access.description', { ns: 'directory' })}
+        closeLabel={t('dialog.close', { ns: 'common' })}
+      >
+        {renderBody()}
+        <div className="mt-6 flex justify-end">
+          <Button type="button" variant="secondary" onClick={requestClose}>
+            {t('dialog.close', { ns: 'common' })}
+          </Button>
+        </div>
+      </Dialog>
+      <ConfirmDialog
+        open={confirmingDiscard}
+        onOpenChange={setConfirmingDiscard}
+        title={t('access.discard.title', { ns: 'directory' })}
+        description={t('access.discard.description', {
+          ns: 'directory',
+          name: person.displayName,
+        })}
+        confirmLabel={t('access.discard.confirm', { ns: 'directory' })}
+        cancelLabel={t('access.discard.keep', { ns: 'directory' })}
+        tone="danger"
+        onConfirm={onClose}
+      />
+    </>
   );
 }
