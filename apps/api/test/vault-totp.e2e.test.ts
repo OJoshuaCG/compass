@@ -419,7 +419,12 @@ describe('issuing codes on demand', () => {
     const other = await verifiedCredential('Other credential');
     expect((await requestCode(useOnly, other.id)).status).toBe(200);
 
-    env.clock.advance(CODE_WINDOW_MS);
+    // Los eventos de auditoría se sellan con la hora REAL de la base, y el reloj de la prueba arranca
+    // en la hora real pero solo avanza cuando la prueba lo adelanta. Adelantar solo la ventana
+    // dejaba los eventos dentro de ella si había pasado más tiempo real que ventaja acumulada (bajo
+    // carga, 1 de cada 2 corridas de la suite completa). Se iguala primero con la hora real.
+    const lagMs = Math.max(0, Date.now() - env.clock.now().getTime());
+    env.clock.advance(lagMs + CODE_WINDOW_MS);
     expect((await requestCode(useOnly, credential.id)).status).toBe(200);
   });
 
