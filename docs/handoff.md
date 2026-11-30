@@ -6,7 +6,7 @@ Documento de continuidad. Responde a tres preguntas: **dónde estamos**, **cómo
 
 | Fase | Estado | Evidencia |
 | --- | --- | --- |
-| 0 · Fundaciones | Hecha | Monorepo, base de datos con aislamiento por organización, criptografía, auditoría, esqueleto de interfaz oscura bilingüe, ADR 0001 a 0024 al cierre de la fase 0 (hoy el índice llega al 0047; el 0023 se aceptó el 2026-10-27 y el 0024 se aceptó el 2026-11-13 y se implementó con la migración 0046) |
+| 0 · Fundaciones | Hecha | Monorepo, base de datos con aislamiento por organización, criptografía, auditoría, esqueleto de interfaz oscura bilingüe, ADR 0001 a 0024 al cierre de la fase 0 (hoy el índice llega al 0052; el 0023 se aceptó el 2026-10-27 y el 0024 se aceptó el 2026-11-13 y se implementó con la migración 0046) |
 | 1a · Identidad | **Cerrada en lo funcional (dueño, 2026-11-04); las piezas de cierre de la sección 4, pasos 2 a 6, quedan como condiciones de la puerta de producción** | Invitación → contraseña → segundo factor obligatorio (TOTP en el alta; passkey opcional después) → sesión → reautenticación; matriz de jerarquía y permisos (34 en el catálogo al 2026-11-03); directorio; pantallas; pruebas de punta a punta incluso en navegador real. Cerradas en el bloque A: A1 (gestión de personas), A2 (passkeys), A3 (alta de organizaciones y códigos de emergencia de la Raíz), A4 (cambio obligatorio de la contraseña inicial de la Raíz), A5 (sesiones), A6 (roles e invitaciones), A7 (idempotencia) y A10 (reautenticación en navegador real). A8 hecha en lo decidido (correo SMTP del dominio propio hecho; Redis descartado el 2026-11-17 por operar con una sola instancia). A9 (CI en GitHub) despriorizada por el dueño |
 | 1b · Bóveda y 2FA | **En curso: B1 a B5 implementadas** (la última subida al remoto es 570f301); B7 (importación por CSV) hecha el 2026-10-29; B6 hecha (búsqueda de texto, filtros, índice ciego por usuario y vistas guardadas); los pendientes de B4 (aviso de 24 h y límite de intentos) quedaron cerrados. Plan en `odd/tasks/phase-1b-vault.md` | Hecho en backend y pantalla: cuentas (7998e76, feb19f7), credenciales y revelado (b3fa673, b7a5186), compartición (44fb5c2, 495c6cb) y segundo factor por clave manual e imagen del QR (9f5f573, 568a3d1, 570f301). Alerta de revelaciones a la Raíz implementada (R2a, pruebas en verde el 2026-11-11; requiere `OUTBOX_WORKER_ENABLED=true`). Importación de Google Authenticator hecha (N3b, 2026-10-29). Falta: entrega por celular (pasó a v1.1), pruebas e2e de navegador y revisión humana de las pruebas de autorización, aislamiento y criptografía |
 | 1c · Gobernanza | En curso | La auditoría en cadena, las bajas con rotación y la transferencia de la Raíz (API y pantalla web; ADR 0048) ya existen, y la salud de credenciales está hecha (T1 a T3c, 2026-11-14); faltan acceso temporal y alertas |
@@ -21,9 +21,10 @@ Calidad: los conteos de pruebas por paquete se retiraron de este documento porqu
 
 | Elemento | Situación | Qué hacer |
 | --- | --- | --- |
-| **Remoto de git** | **Ya existe** (`origin`, en GitHub; 2026-10-27). Subir cambios sigue siendo una decisión del equipo | No subir nada sin esa decisión. Además, se puede generar una copia portátil: un archivo `compass.bundle` (ver sección 3) |
+| **Remoto de git** | **Ya existe** (`origin`, en GitHub; 2026-10-27). Subir cambios lo decide la persona dueña | Se sube solo cuando la persona dueña lo pide en ese momento, sin `--force` y a la misma rama (regla en `CLAUDE.md`). Además, se puede generar una copia portátil: un archivo `compass.bundle` (ver sección 3) |
 | Documento original del plan en Word | Sin versionar, solo en la máquina original | La versión viva es `plan.md`; el Word es la fuente del usuario |
 | Reglas personales del autor (commits convencionales sin atribución de IA, respuestas breves, verificar antes de afirmar) | Viven en la configuración personal del autor, no en el repositorio | Están resumidas en `CLAUDE.md` y en la sección 6 de este documento |
+| Agentes de IA del proyecto (`jd-judge-a`, `jd-judge-b`, `frontend-developer`) | Versionados en `.claude/agents/` desde el 2026-11-30 (antes vivían solo en la máquina original) | Nada: se cargan al abrir Claude Code en la raíz del repositorio |
 | Registro de habilidades de las herramientas de IA | Generado automáticamente y ya excluido del repositorio | Se regenera solo; no importa |
 | Clave local de pruebas del servicio de claves | Se crea sola al arrancar y está excluida del repositorio | No hay datos persistentes que recuperar: el entorno local es efímero |
 | Secretos, contraseñas reales, datos de producción | **No existen.** Las únicas contraseñas son de prueba y están a la vista | Nada que migrar |
@@ -135,7 +136,7 @@ Fases 2, 3, 5, 6 y 7 según `plan.md` (proveedor de inicio de sesión único, SA
 | Versiones de contraseña (C9) | 30 días. Construido en `purge-expired` (ADR 0038, ampliación C9); el plazo es una constante hasta que exista la tabla de ajustes |
 | Respaldos (C2, L2) | `pg_dump` cada hora a Wasabi: RPO de 1 h y RTO de 4 h |
 | Prueba de penetración (C7) | Su alcance incluye los códigos entrantes; se retoma el 2026-11-09 |
-| Fase 1a (J6) | Cerrada en lo funcional. La revisión humana de las pruebas `SENSIBLE`, Redis y el CI pasan a ser condiciones de la puerta de producción |
+| Fase 1a (J6) | Cerrada en lo funcional. La revisión humana de las pruebas `SENSIBLE` y el CI pasan a ser condiciones de la puerta de producción (Redis se descartó el 2026-11-17: una sola instancia de la API) |
 
 **Decisiones del dueño (2026-10-27):**
 

@@ -67,7 +67,8 @@ Plantilla: [`template.md`](template.md).
 | [0048](0048-root-transfer-and-emergency-code-reissue.md) | Transferencia de la Raíz con espera de 72 horas y reemisión de los códigos de emergencia | Aceptada |
 | [0049](0049-compass-visual-system.md) | Sistema visual de Compass: acento latón, dos temas (oscuro y claro) y cristal solo en capas flotantes (encargo del dueño, 2026-11-04) | Aceptada | Al crear o cambiar cualquier pantalla o componente |
 | [0050](0050-sso-libraries-evidence-and-saml-conditions.md) | Evidencia sobre `oidc-provider` y `samlify` y condiciones para usar SAML (complementa al 0018) | Aceptada (2026-11-17; pendientes la consulta a Meta, las versiones vigentes y el spike) | Antes de abrir la fase 2 (SSO) y antes de escribir código SAML en la fase 3 |
-| [0051](0051-single-session-across-sso-protocols.md) | Una sola sesión de Compass para OIDC y SAML: revocación en cascada y vidas de token acotadas (decisiones D1 a D4 aceptadas) | Aceptada (2026-11-17; sin implementar) | Antes de abrir la fase 2 (SSO) |
+| [0051](0051-single-session-across-sso-protocols.md) | Una sola sesión de Compass para OIDC y SAML: revocación en cascada y vidas de token acotadas (decisiones D1 a D4 aceptadas) | Aceptada (2026-11-17; implementada en la fase 2) | Antes de abrir la fase 2 (SSO) |
+| [0052](0052-oidc-provider-storage-clients-and-signing-keys.md) | Almacenamiento, clientes y claves de firma del proveedor OIDC (decisiones 1A a 4A) | Aceptada (2026-11-18; implementada en la fase 2) | Al cambiar clientes OIDC o rotar claves de firma |
 
 Las fases indicadas son una recomendación de este registro, no una decisión del plan.
 

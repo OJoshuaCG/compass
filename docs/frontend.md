@@ -452,7 +452,7 @@ Todo lo del plan, convertido en reglas verificables:
 
 ## 16. Trabajo con agentes de frontend
 
-Se puede apoyar el desarrollo del frontend en los agentes de Claude Code disponibles a nivel global. Son una ayuda para ejecutar, no una excepción a las reglas: **todo lo que produzcan debe cumplir esta guía**, y un humano revisa y se responsabiliza del resultado.
+Se puede apoyar el desarrollo del frontend en agentes de Claude Code. `frontend-developer` está versionado en `.claude/agents/`; los demás de esta tabla son globales y pueden no existir en tu máquina: si falta uno, no se sustituye en silencio. Son una ayuda para ejecutar, no una excepción a las reglas: **todo lo que produzcan debe cumplir esta guía**, y un humano revisa y se responsabiliza del resultado.
 
 ### Agentes y para qué sirven
 
