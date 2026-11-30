@@ -2,7 +2,7 @@
 
 - **Estado**: Aceptada por **encargo del dueño (2026-11-03)**: los dos canales, el SMS por consulta, el proveedor genérico y el nivel de detalle de los avisos de seguridad. Implementación en `odd/tasks/integrations.md`.
 - **Fecha**: 2026-11-03
-- **Referencias**: [ADR 0045](0045-inbound-codes-mail-and-sms.md) §8 (`SmsProviderPort`, SMS sin proveedor elegido), [ADR 0015](0015-mandatory-mfa-passkeys-preferred.md) (el SMS no es un factor dentro del sistema), [ADR 0035](0035-transactional-outbox-for-events.md) (cola transaccional), [ADR 0040](0040-dek-rotation-and-cache-coherence.md) (versiones de DEK), `docs/observability.md` (tabla de alertas), `TODO.md` (R2, C11, IC-7).
+- **Referencias**: [ADR 0045](0045-inbound-codes-mail-and-sms.md) §8 (`SmsProviderPort`, SMS sin proveedor elegido), [ADR 0015](0015-mandatory-mfa-passkeys-preferred.md) (el SMS no es un factor dentro del sistema), [ADR 0035](0035-transactional-outbox-for-events.md) (cola transaccional), [ADR 0040](0040-dek-rotation-and-cache-coherence.md) (versiones de DEK), `docs/observability.md` (tabla de alertas), `TODO.md` (antes R2, C11 e IC-7; hoy COD-7 y DEC-2; el SMS pasó a v1.1).
 
 ## Contexto
 
@@ -111,7 +111,7 @@ Esta enmienda no reemplaza lo decidido arriba: lo amplía. Hasta aquí la alerta
 - **Entrega:** el manejador del evento `integration.infra_alert` (`NotifyInfrastructureAlert`, por el outbox) manda un correo a cada Raíz activa, en el idioma de cada una, y/o el aviso por Telegram, según la configuración. Cada destino lleva su propio acuse, así que un reintento no repite lo que ya llegó.
 - **Sin destino real:** si la alerta no tiene a quién llegar (por ejemplo, solo Telegram sin un chat activo), el evento va a cuarentena con el error interno `INTEGRATIONS.ALERT_CONFIG_INVALID`, sin reintentos, en vez de perderse en silencio. Si un canal falla de forma permanente pero el otro ya la entregó, el evento no va a cuarentena: solo va si no llegó a nadie.
 - **Primer productor:** el comando diario `anchor-audit` ([ADR 0042](0042-audit-chain-external-anchoring.md)) encola la alerta con código `job_failed` cuando una organización queda sin ancla. Como viaja por el outbox, solo sale si la API corre con `OUTBOX_WORKER_ENABLED=true`.
-- **Pendiente:** la pantalla del panel en la web. Hoy la configuración solo se cambia por la API.
+- **Pendiente:** la pantalla del panel en la web. Hoy la configuración solo se cambia por la API. **Actualización 2026-11-30:** la pantalla `/alerts` ya existe (correo, Telegram de infraestructura y SMTP por organización); faltan la del canal de seguridad por Telegram (`TODO.md` COD-7) y la del SMS (diferido a v1.1).
 
 ## Enmienda (2026-11-17): servidor SMTP por organización, configurado desde la web
 

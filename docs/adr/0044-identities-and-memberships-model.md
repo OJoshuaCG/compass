@@ -1,8 +1,8 @@
 # ADR 0044: Modelo de identidades y pertenencias (`identities` y `memberships`)
 
-- **Estado**: Aceptada (2026-11-13): una persona pertenece a una sola organización. Borrador de Ingeniería para `TODO.md` C5; el dueño decidió «no puede haber una persona en varias organizaciones». Rige el [ADR 0041](0041-global-unique-email-across-organizations.md).
+- **Estado**: Aceptada (2026-11-13): una persona pertenece a una sola organización. Borrador de Ingeniería para la tarea C5 (antes `TODO.md` C5, hecho); el dueño decidió «no puede haber una persona en varias organizaciones». Rige el [ADR 0041](0041-global-unique-email-across-organizations.md).
 - **Fecha**: 2026-10-29
-- **Referencias**: [`plan.md`](../../plan.md) sección "Identidad y organizaciones" (línea 192); [ADR 0006](0006-multitenancy-ready-rls.md); [ADR 0021](0021-pre-authentication-access-with-rls.md); [ADR 0004](0004-server-side-encryption-kms-per-org-dek.md); [ADR 0041](0041-global-unique-email-across-organizations.md); [`docs/database.md`](../database.md) §9; `db/migrations/0002_organizations_identity.sql` y `0008_auth_functions.sql`; `apps/api/src/modules/identity/application/login.ts`; `TODO.md` C5.
+- **Referencias**: [`plan.md`](../../plan.md) sección "Identidad y organizaciones" (línea 192); [ADR 0006](0006-multitenancy-ready-rls.md); [ADR 0021](0021-pre-authentication-access-with-rls.md); [ADR 0004](0004-server-side-encryption-kms-per-org-dek.md); [ADR 0041](0041-global-unique-email-across-organizations.md); [`docs/database.md`](../database.md) §9; `db/migrations/0002_organizations_identity.sql` y `0008_auth_functions.sql`; `apps/api/src/modules/identity/application/login.ts`; antes `TODO.md` C5.
 
 ## Resumen
 
@@ -10,7 +10,7 @@
 
 ## Contexto
 
-El plan fija que en la v1 cada usuario pertenece a una organización y el correo es único global, y deja `identities` y `memberships` como "ADR futuro" (`plan.md` línea 192). `TODO.md` C5 pide ese ADR; su referencia a `docs/adr/README.md:55` estaba desactualizada (el aviso está hoy en la sección "ADR futuro ya anunciado en el plan" del índice y en el plan).
+El plan fija que en la v1 cada usuario pertenece a una organización y el correo es único global, y deja `identities` y `memberships` como "ADR futuro" (`plan.md` línea 192). La tarea C5 del `TODO.md` de entonces pedía ese ADR; su referencia a `docs/adr/README.md:55` estaba desactualizada (el aviso está hoy en la sección "ADR futuro ya anunciado en el plan" del índice y en el plan).
 
 Estado actual verificado:
 

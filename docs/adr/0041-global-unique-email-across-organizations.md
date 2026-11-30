@@ -1,8 +1,8 @@
 # ADR 0041: El correo es único en toda la plataforma mientras una persona pertenezca a una sola organización
 
-- **Estado**: Aceptada (2026-10-28). Redactada por Ingeniería para cerrar `TODO.md` C4; el dueño la aceptó el mismo día.
+- **Estado**: Aceptada (2026-10-28). Redactada por Ingeniería para cerrar la tarea C4 (antes `TODO.md` C4, hecho); el dueño la aceptó el mismo día.
 - **Fecha**: 2026-10-28
-- **Referencias**: [`plan.md`](../../plan.md) ("Identidad y organizaciones"); [ADR 0006](0006-multitenancy-ready-rls.md) (aislamiento por filas) y [ADR 0021](0021-pre-authentication-access-with-rls.md) (consultas previas al ingreso); [`docs/database.md`](../database.md); `TODO.md` C4.
+- **Referencias**: [`plan.md`](../../plan.md) ("Identidad y organizaciones"); [ADR 0006](0006-multitenancy-ready-rls.md) (aislamiento por filas) y [ADR 0021](0021-pre-authentication-access-with-rls.md) (consultas previas al ingreso); [`docs/database.md`](../database.md); antes `TODO.md` C4.
 
 ## Contexto
 
@@ -33,4 +33,4 @@ Se mantiene la unicidad global del correo y **no se revela a quien invita** que 
 
 - **Positivas**: no hay filtración entre organizaciones ni consultas que salten el aislamiento; no se cambia el modelo.
 - **Negativas o costos**: quien invita ve una invitación pendiente que nunca se completa y no sabe por qué; hay que explicárselo en la guía de operación y, si el caso se repite, decidir la alternativa del aviso por correo.
-- **Verificación**: prueba de integración que invita desde la organización A a un correo de la B y comprueba que la invitación se crea, la aceptación devuelve conflicto y no queda ningún usuario nuevo. La prueba está escrita en `apps/api/test/invitation-cross-org-email.e2e.test.ts` (TODO.md C4a); falta confirmarla en verde.
+- **Verificación**: prueba de integración que invita desde la organización A a un correo de la B y comprueba que la invitación se crea, la aceptación devuelve conflicto y no queda ningún usuario nuevo. La prueba está escrita en `apps/api/test/invitation-cross-org-email.e2e.test.ts` (antes `TODO.md` C4a); falta confirmarla en verde con la corrida completa (`TODO.md` PRB-1).

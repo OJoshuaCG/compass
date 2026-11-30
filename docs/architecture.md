@@ -27,7 +27,8 @@ Un repositorio, una imagen de contenedor y varios puntos de entrada en `apps/api
 | API | `main.http.ts` | Existe | Sirve `/api/v1` (REST) y, si se le indica la carpeta de la SPA compilada, el frontend en el mismo origen. SSE está planeado |
 | Migraciones | `main.migrate.ts` | Existe | Aplica `db/migrations` con el rol de migraciones, como paso previo al despliegue |
 | Alta de organizaciones | `main.provision.ts` | Existe | Comando de operaciones, con conexión de administración; nunca desde una petición HTTP (ver el [runbook](runbooks/provision-organization.md)) |
-| Worker | `main.worker.ts` | Planeado, no existe | Procesará colas BullMQ y publicará el outbox (`outbox_events`); rotaciones, expiraciones, recifrado y purga de datos temporales |
+| Outbox | Dentro de `main.http.ts` | Existe | El publicador del outbox (`outbox_events`) corre dentro de la API con `OUTBOX_WORKER_ENABLED`. No hay `main.worker.ts`; si se da por cerrado así es la decisión abierta `TODO.md` DEC-13 |
+| Comandos de operación | Los demás `main.*.ts` | Existen | Trabajos periódicos y de una vez: `purge-expired`, `anchor-audit`, `audit-partitions`, `verify-audit-chain`, `complete-root-transfers`, `check-quarantined-events`, `inbound-poll` (proceso propio del sondeo IMAP), `sync-system-roles`, `reencrypt`, `recover-root`, `reissue-emergency-codes` y `signing-keys`. El cron del anfitrión aún no se programa (`TODO.md` OPS-1) |
 
 El plan habla de "dos procesos (API y worker)" más las migraciones como paso previo de despliegue. La misma imagen sirve a todos con comandos de arranque distintos. El dueño descartó Redis (2026-11-17): el sistema opera con una sola instancia de la API ([runbook](runbooks/single-instance-operation.md)). Los módulos solo se hablan por fachadas públicas o eventos, lo que permite separar uno en su propio servicio más adelante sin reescribirlo.
 
@@ -45,7 +46,7 @@ flowchart LR
     web["apps/web<br/>SPA React"]
     handoff["apps/mobile-handoff<br/>página de cámara (planeada)"]
     api["apps/api: proceso API<br/>NestJS + Fastify"]
-    worker["apps/api: proceso worker<br/>BullMQ, outbox"]
+    worker["apps/api: outbox dentro de la API<br/>y comandos periódicos main.*.ts"]
     migrate["apps/api: proceso migrate<br/>migraciones SQL"]
   end
 

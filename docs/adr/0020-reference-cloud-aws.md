@@ -1,6 +1,6 @@
 # ADR 0020: Nube de referencia AWS, adaptadores intercambiables
 
-- **Estado**: Aceptada (2026-10-28, `TODO.md` C1)
+- **Estado**: Aceptada (2026-10-28, antes `TODO.md` C1)
 - **Fecha**: 2026-10-26
 - **Referencias**: [`plan.md`](../../plan.md) secciones "Infraestructura, despliegue y operación" y "Decisiones pendientes del equipo" (proveedor de nube); [`docs/backend.md`](../backend.md) §6.3.
 

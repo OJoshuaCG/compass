@@ -2,7 +2,7 @@
 
 - **Estado**: Aceptada (2026-11-13): el dueño ratificó el documento completo el 2026-11-13 (camino B por IMAP, borrado por quien dio de alta la fuente o por un Administrador). La revisión de privacidad con legal (A10) y la revisión humana de las pruebas `SENSIBLE` siguen como tareas aparte.
 - **Fecha**: 2026-10-30
-- **Referencias**: [`plan.md`](../../plan.md) "Preparación para lectura de correos y SMS" (líneas 773 a 801); [ADR 0004](0004-server-side-encryption-kms-per-org-dek.md) (AAD); [ADR 0015](0015-mandatory-mfa-passkeys-preferred.md) (sin SMS ni correo como segundo factor del sistema); [ADR 0021](0021-pre-authentication-access-with-rls.md); [ADR 0035](0035-transactional-outbox-for-events.md); [ADR 0038](0038-purge-expired-ephemeral-rows.md); [ADR 0036](0036-effective-access-computed-on-the-fly.md); [ADR 0039](0039-single-instance-until-redis.md); [`docs/database.md`](../database.md) líneas 656 y 680 a 682 (tablas y función previstas); migraciones `0005_vault.sql` (`shares`, trigger `shares_check_refs`) y `0021_credential_restore_version_permission.sql` (molde de permisos); `odd/tasks/inbound-codes.md`; `TODO.md` filas T y S2.
+- **Referencias**: [`plan.md`](../../plan.md) "Preparación para lectura de correos y SMS" (líneas 773 a 801); [ADR 0004](0004-server-side-encryption-kms-per-org-dek.md) (AAD); [ADR 0015](0015-mandatory-mfa-passkeys-preferred.md) (sin SMS ni correo como segundo factor del sistema); [ADR 0021](0021-pre-authentication-access-with-rls.md); [ADR 0035](0035-transactional-outbox-for-events.md); [ADR 0038](0038-purge-expired-ephemeral-rows.md); [ADR 0036](0036-effective-access-computed-on-the-fly.md); [ADR 0039](0039-single-instance-until-redis.md); [`docs/database.md`](../database.md) líneas 656 y 680 a 682 (tablas y función previstas); migraciones `0005_vault.sql` (`shares`, trigger `shares_check_refs`) y `0021_credential_restore_version_permission.sql` (molde de permisos); `odd/tasks/inbound-codes.md`; antes `TODO.md` filas T y S2.
 
 ## Resumen
 
@@ -42,7 +42,7 @@ Hechos verificados en el repositorio:
 
 ### 2. Correo: camino A, sin credenciales de buzones
 
-1. Subdominio dedicado y alias por cuenta, como ya fija el plan. **El nombre del subdominio y el DNS siguen abiertos** (decisión nº 4, `TODO.md` C10). El subdominio de alias se **reserva**: ninguna dirección de usuario (invitaciones, `users.email`) puede pertenecer a él.
+1. Subdominio dedicado y alias por cuenta, como ya fija el plan. **El nombre del subdominio y el DNS siguen abiertos** (decisión nº 4, antes `TODO.md` C10; no aplica con el camino B). El subdominio de alias se **reserva**: ninguna dirección de usuario (invitaciones, `users.email`) puede pertenecer a él.
 2. Recepción programable. **Vía abierta**: SES entrante o SMTP propio. El contrato interno es un puerto de recepción cuyo resultado de autenticación del correo es **abstracto** (ver punto 3).
 3. **Compuerta DKIM sobre un resultado estructurado.** El dominio puro **no** verifica criptografía: recibe un resultado con la firma que validó, `d=`, la lista `h=` con el conteo de instancias de cada cabecera, si hay `l=`, `t=` y `x=`, el tipo y el tamaño de la clave, y las cabeceras `From`, `To`, `Subject` y `Date` ya extraídas. El correo se **rechaza a cuarentena** si ocurre cualquiera de:
    - la firma que validó trae `l=` (permite añadir contenido sin invalidarla);
@@ -180,10 +180,10 @@ Acciones nuevas en la lista blanca de `audit-actions.ts` (nombres propuestos): a
 
 ## Decisiones abiertas (no se inventan aquí)
 
-1. **Subdominio de alias y DNS** (decisión nº 4, `TODO.md` C10).
+1. **Subdominio de alias y DNS** (decisión nº 4, antes `TODO.md` C10; no aplica con el camino B).
 2. **Vía de recepción y dónde corre la verificación DKIM** (SES con S3 o SMTP propio). Es **prerrequisito de IC-3**. SES entrante añade AWS a la ruta de los datos; SMTP propio exige verificar DKIM en casa (dependencia nueva, requiere aprobación) y operar un servidor expuesto.
 3. **Proveedor de SMS** (formato de firma, secreto por organización, costo, números no VoIP).
-4. **Retención legal** (`TODO.md` A10 y C9).
+4. **Retención legal** (antes `TODO.md` A10 y C9; hoy DEC-10).
 5. **Dependencias nuevas que requieren aprobación**: parser MIME, lista de sufijos públicos (solo si se quiere alineación relajada), RE2 (solo si hiciera falta una regex).
 6. **Desvío de ACL** (sección 4): vista decide, o vista y cuenta a la vez; y el segundo tipo de recurso `mail_source`.
 7. Techo de `inbound.reveal_reset` (1 recomendado, o 2 con exclusión explícita).
@@ -324,9 +324,9 @@ El seguimiento detallado, con jueces y mutaciones por rebanada, está en [`odd/t
 | Revelación de restablecimientos con motivo, reautenticación, auditoría crítica, aviso a la Raíz y tareas de rotación al revocar (IC-5c) | Hecha | API de `inbound-codes` y outbox |
 | Web: lectura, revelación, fuentes, conexión, configuración y comparticiones de vistas (IC-6a a IC-6d-5) | Hecha | `apps/web/src/features/inbound-codes/` |
 | SMS (IC-7) | En otra épica | [`odd/tasks/integrations.md`](../../odd/tasks/integrations.md) |
-| Adaptadores reales y operación: recepción en producción, DNS, prueba de intrusión (IC-8) | Bloqueada | decisiones abiertas de este ADR |
+| Adaptadores reales y operación: recepción en producción, DNS, prueba de intrusión (IC-8) | Pendiente (ya no la bloquean decisiones de este ADR) | servidor IMAP real (`TODO.md` OPS-8) y revisión legal (DEC-10) |
 
-Sigue pendiente: la ratificación de este ADR, la retención legal, el subdominio de alias, la revisión humana de las pruebas marcadas como sensibles y el e2e HTTP del módulo.
+Sigue pendiente: la ratificación de este ADR, la retención legal, el subdominio de alias, la revisión humana de las pruebas marcadas como sensibles y el e2e HTTP del módulo. **Actualización 2026-11-30:** el ADR se aceptó el 2026-11-13 y el subdominio no aplica con el camino B (enmienda 2026-11-04); siguen la revisión legal (`TODO.md` DEC-10), la revisión humana de las pruebas (REV-1) y el e2e HTTP de `/inbound/receipts/…` (PRB-3).
 
 ## Enmienda 2026-11-04: decisiones del dueño sobre los pendientes
 
@@ -336,7 +336,7 @@ El dueño respondió los pendientes de la sección «Decisiones abiertas»; esa 
 - **Autenticidad del correo**: se mantiene la fase 1 de la enmienda (2): se confía en `Authentication-Results` del servidor propio y **no** se verifica DKIM en el worker. Lo que el remitente firma lo comprueba el servidor al recibir; el sistema solo lee el veredicto. Pendiente de **comprobación**, no de decisión: confirmar con un buzón real que el servidor antepone esa cabecera con el `authserv-id` configurado.
 - **SMS**: genérico, sin proveedor por defecto y configurable por organización. El costo no es criterio y se admite cualquier tipo de número, VoIP incluido (que algunas plataformas no envíen códigos a números VoIP es una limitación de ellas, no una regla nuestra). Hasta que haya una necesidad real, solo existe el adaptador simulado de pruebas; el primer conector real se elige cuando se necesite.
 - **Cifras ratificadas**: vigencia de 10 minutos, tolerancia de 5 minutos, historial de 30 días, cuarentena de 7 días y tope de tamaño de 256 KB. Si correos reales caen en cuarentena por `MESSAGE_TOO_LARGE`, se sube el tope. El mínimo de 2048 bits queda escrito pero sin efecto con el camino B, porque el servidor propio no informa el tamaño de la clave (`keyBitsPolicy: 'not_available'`).
-- **Sigue pendiente**: la revisión de privacidad con el área legal (TODO A10). Por eso el estado no cambia a «Aceptada».
+- **Sigue pendiente**: la revisión de privacidad con el área legal (antes `TODO.md` A10; hoy DEC-10). Por eso, en esa fecha, el estado no cambió a «Aceptada». **Actualización 2026-11-30:** el dueño aceptó el ADR el 2026-11-13; la revisión legal sigue como tarea aparte.
 
 ## No verificado
 

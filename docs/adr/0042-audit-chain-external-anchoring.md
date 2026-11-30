@@ -2,7 +2,7 @@
 
 - **Estado**: Aceptada (2026-11-13): opción B decidida por el dueño e implementada (2026-11-04); el dueño aceptó el ADR el 2026-11-13. La verificación de Ops del bucket real (puntos de [`docs/runbooks/anchor-audit.md`](../runbooks/anchor-audit.md)) sigue pendiente como tarea de operación, no como condición de la decisión.
 - **Fecha**: 2026-10-29
-- **Referencias**: [ADR 0016](0016-append-only-audit-hash-chain.md) (cadena de hashes); [ADR 0023](0023-audit-advisory-lock-and-long-transactions.md) (lock y tiempos); [ADR 0024](0024-audit-retention-vs-revoke-delete.md) (retención y archivo inmutable); [ADR 0020](0020-reference-cloud-aws.md) (AWS solo para el KMS); [ADR 0038](0038-purge-expired-ephemeral-rows.md) (trabajos programados); [ADR 0039](0039-single-instance-until-redis.md) (instancia única); [`docs/database.md`](../database.md) §8.2 y §8.5; [`docs/threat-model.md`](../threat-model.md) (fila "Reescritura de la historia"); `TODO.md` F2, H1 y R1.
+- **Referencias**: [ADR 0016](0016-append-only-audit-hash-chain.md) (cadena de hashes); [ADR 0023](0023-audit-advisory-lock-and-long-transactions.md) (lock y tiempos); [ADR 0024](0024-audit-retention-vs-revoke-delete.md) (retención y archivo inmutable); [ADR 0020](0020-reference-cloud-aws.md) (AWS solo para el KMS); [ADR 0038](0038-purge-expired-ephemeral-rows.md) (trabajos programados); [ADR 0039](0039-single-instance-until-redis.md) (instancia única); [`docs/database.md`](../database.md) §8.2 y §8.5; [`docs/threat-model.md`](../threat-model.md) (fila "Reescritura de la historia"); antes `TODO.md` F2, H1 y R1 (la pantalla de auditoría es hoy `TODO.md` COD-5).
 
 ## Resumen
 
@@ -14,8 +14,8 @@ Lo que protege hoy la cadena, verificado en el código:
 
 - `audit_events` guarda `prev_hash` y `hash`. El `hash` es un SHA-256 **sin clave** de una lista JSON de catorce campos (`audit_event_hash`, `db/migrations/0006_governance_audit.sql` líneas 134 a 152). Lo calcula el disparador `audit_events_chain`, que toma el advisory lock de la organización (línea 162) y sobrescribe lo que envíe el cliente (líneas 154 a 183).
 - La aplicación (`iam_app`) solo puede insertar y leer: `UPDATE`, `DELETE` y `TRUNCATE` están revocados y además hay disparadores que los rechazan (líneas 185 a 197 y 235 a 239). Así que **un fallo de la aplicación no reescribe la historia**.
-- Quien sí puede: una persona con rol de dueño de la tabla o superusuario en el servidor de PostgreSQL. Puede desactivar los disparadores, modificar eventos y **recalcular toda la cadena**, porque el algoritmo es público y no hay secreto. `audit_verify_chain()` (líneas 203 a 224) diría "íntegra". Esta es la premisa de `TODO.md` F2 y se confirma.
-- La propia migración lo reconoce: borrar los eventos **más recientes** no se detecta, y lo que ancla la cola es una "exportación externa inmutable (S3 Object Lock)" (líneas 199 a 202; `docs/database.md` §8.2). Esa exportación **no existe**: tampoco existe la verificación diaria (`docs/observability.md` línea 20, `TODO.md` H1).
+- Quien sí puede: una persona con rol de dueño de la tabla o superusuario en el servidor de PostgreSQL. Puede desactivar los disparadores, modificar eventos y **recalcular toda la cadena**, porque el algoritmo es público y no hay secreto. `audit_verify_chain()` (líneas 203 a 224) diría "íntegra". Esta es la premisa de la tarea F2 (antes `TODO.md` F2) y se confirma.
+- La propia migración lo reconoce: borrar los eventos **más recientes** no se detecta, y lo que ancla la cola es una "exportación externa inmutable (S3 Object Lock)" (líneas 199 a 202; `docs/database.md` §8.2). Esa exportación **no existe**: tampoco existe la verificación diaria (`docs/observability.md` línea 20, antes `TODO.md` H1).
 - Hoy hay una sola instancia de la API (ADR 0039) y los trabajos programados son procesos de un solo disparo con cron del anfitrión, como `purge-expired` (cada hora, minuto 17, `docs/runbooks/purge-expired.md`; `apps/api/src/main.purge-expired.ts`).
 - AWS se usa solo para el KMS; PostgreSQL y la API corren en un servidor dedicado con Dokploy (adenda del ADR 0020). Cualquier destino en S3 es un servicio y una identidad nuevos.
 
@@ -82,7 +82,7 @@ Reglas que se derivan si se acepta:
 
 ## Decisión del dueño (2026-11-04)
 
-- **Opción B.** Destino: un bucket **aparte en Wasabi** (el proveedor que ya guarda los respaldos, TODO L2), con Object Lock en modo de cumplimiento y una credencial que solo puede escribir objetos nuevos, distinta de la de los respaldos, de la base y del KMS. Antes de implementar hay que verificar que Wasabi ofrece el modo de cumplimiento con la retención de 2 años.
+- **Opción B.** Destino: un bucket **aparte en Wasabi** (el proveedor que ya guarda los respaldos, antes `TODO.md` L2; hoy OPS-3), con Object Lock en modo de cumplimiento y una credencial que solo puede escribir objetos nuevos, distinta de la de los respaldos, de la base y del KMS. Antes de implementar hay que verificar que Wasabi ofrece el modo de cumplimiento con la retención de 2 años.
 - **Frecuencia: una vez al día** (no cada hora). Consecuencia aceptada: una manipulación puede tardar hasta un día en notarse.
 - **Alertas configurables por la Raíz**: un panel donde la Raíz elige cómo recibir estas alertas, por correo, por Telegram o por ambos. Telegram es una integración nueva (comando de red y un token de bot que es un secreto, a cifrar con el módulo de criptografía): se trata como tarea aparte.
 - La opción C (firma del manifiesto con el KMS) no se pidió; queda como mejora posterior.
@@ -99,7 +99,7 @@ Reglas que se derivan si se acepta:
 - **Espera acotada**: el registro local fija `lock_timeout` de 5 s antes de insertar; si otra ancla de la misma organización tiene el turno, esa organización falla en vez de colgar el trabajo.
 - **Wasabi**: su documentación (`docs.wasabi.com`, «Object Locking») confirma el modo de cumplimiento, que no se puede revertir «por ningún motivo ni por ningún usuario», y que el bloqueo se habilita al crear el bucket y exige versionado. No confirma de forma explícita la retención de 2 años ni una política de solo `PutObject`: el runbook las deja como verificación obligatoria antes de cargar datos reales.
 - **Alerta**: si una organización queda sin ancla, el comando encola para ella una alerta de infraestructura (`integration.infra_alert`, código `job_failed`) en una transacción aparte de la del ancla, y la API la entrega a la Raíz por correo, por Telegram o por ambos, según lo que ella elija ([ADR 0047](0047-user-configured-integrations.md), enmienda del 2026-11-04). No se agrupan: se encola una por organización con fallo y por ejecución, y la entrega exige el publicador del outbox (`OUTBOX_WORKER_ENABLED=true`). Siguen sin cubrirse el cron que no corre y la alerta que no se puede encolar: para eso queda el código de salida y la ausencia de registro (más de 26 horas). La pantalla del panel donde la Raíz elige los canales todavía no existe.
-- **Pendiente**: el verificador diario (TODO H1) que compara el bucket con la base; la opción C (firma con KMS) sigue sin pedirse.
+- **Pendiente**: el verificador diario (antes `TODO.md` H1) que compara el bucket con la base; `verify-audit-chain` verifica la cadena dentro de la base, pero no la compara con el bucket; la opción C (firma con KMS) sigue sin pedirse.
 
 ## No verificado
 

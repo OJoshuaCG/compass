@@ -1,6 +1,6 @@
 # Inventario de datos personales (borrador para revisión legal)
 
-Responde a la tarea A10 del `TODO.md`: qué datos de personas guarda el sistema, dónde, cómo se protegen y cuánto viven. Es un inventario técnico para que el área legal lo valide; no es una opinión jurídica. Se levantó leyendo las 30 migraciones (`db/migrations/`), `docs/database.md`, `docs/backend.md`, `docs/observability.md`, el registro de auditoría y el registrador de eventos. No se leyó ningún `.env*`, secreto ni dato real.
+Responde a la revisión legal de privacidad (`TODO.md` DEC-10, antes A10): qué datos de personas guarda el sistema, dónde, cómo se protegen y cuánto viven. Es un inventario técnico para que el área legal lo valide; no es una opinión jurídica. Se levantó leyendo las 30 migraciones (`db/migrations/`), `docs/database.md`, `docs/backend.md`, `docs/observability.md`, el registro de auditoría y el registrador de eventos. No se leyó ningún `.env*`, secreto ni dato real.
 
 ## Lo esencial
 
@@ -18,7 +18,7 @@ Todas las tablas tienen aislamiento por organización a nivel de fila. "En claro
 | `users` | Correo, nombre visible, idioma, zona horaria, último ingreso | En claro | Sin borrado. La aplicación no tiene permiso de `DELETE` sobre esta tabla |
 | `invitations` | Correo de la persona invitada | En claro (el token va con hash) | Documentada como temporal; **ningún proceso la borra** |
 | `sessions` | Dirección IP y agente de usuario | En claro (el token va con hash) | Caduca a los 30 minutos de inactividad; **ningún proceso borra las filas** |
-| `audit_events` | IP, identificadores de quien actuó y del objetivo, metadatos | En claro; la cadena de hashes protege la integridad, no la privacidad | Retención propuesta de 6 meses en línea y 2 años archivados; **no implementada** (ADR 0024, propuesto) |
+| `audit_events` | IP, identificadores de quien actuó y del objetivo, metadatos | En claro; la cadena de hashes protege la integridad, no la privacidad | Retención de 6 meses en línea y 2 años archivados (ADR 0024, aceptado el 2026-11-13). Particionado mensual implementado (migración `0046`); el retiro y archivo de particiones **no está implementado** (`TODO.md` COD-9) |
 | `outbox_events` y `outbox_deliveries` | Identificadores de destinatarios (se infiere; no se leyó cada payload) | En claro | Los publicados se borran a los 7 días; los en cuarentena o sin publicar **no se borran nunca** |
 | `idempotency_keys` | Copia de respuestas de la API (puede incluir datos personales; se infiere) | En claro | 24 h más 1 h de gracia; se purgan |
 | `webauthn_credentials` | Nombre del dispositivo que escribe la persona (hasta 100 caracteres) | En claro | Sin borrado |

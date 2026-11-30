@@ -1,6 +1,6 @@
 # ADR 0051: Una sola sesión de Compass para OIDC y SAML
 
-- **Estado**: Aceptada por la persona dueña del proyecto el 2026-11-17 («Acepto tus recomendaciones, sin problema»), incluidas las recomendaciones D1 a D4. El diseño sigue sujeto a las pruebas del spike (ADR 0050); nada de esto está implementado.
+- **Estado**: Aceptada por la persona dueña del proyecto el 2026-11-17 («Acepto tus recomendaciones, sin problema»), incluidas las recomendaciones D1 a D4. El diseño sigue sujeto a las pruebas del spike (ADR 0050); nada de esto está implementado. **Actualización 2026-11-30:** implementada en la fase 2 (`apps/api/src/modules/federation`, migración `0045`), apagada por defecto con `OIDC_ENABLED`; el spike se hizo el 2026-11-18.
 - **Fecha**: 2026-11-17
 - **Referencias**: [ADR 0018](0018-sso-provider-oidc-provider-and-samlify.md); [ADR 0025](0025-session-time-single-clock-source.md) (reloj único para la sesión); [ADR 0050](0050-sso-libraries-evidence-and-saml-conditions.md); [`docs/business/authentication.md`](../business/authentication.md) §4 (sesiones); [`docs/database.md`](../database.md) (`sessions`, §9.2 `oidc_grants`); [`docs/backend.md`](../backend.md) (guard de sesión); [`plan.md`](../../plan.md) (reautenticación y fase 2).
 

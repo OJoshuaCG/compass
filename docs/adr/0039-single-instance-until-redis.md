@@ -1,6 +1,6 @@
 # ADR 0039: Instancia única de la API, con Redis solo cuando haga falta escalar
 
-- **Estado**: Aceptada (2026-10-28). La decisión es del dueño (`TODO.md` F3): declaró que la plataforma corre en una sola instancia, sin copias, y que incorporar Redis no le supone ningún problema si se considera necesario
+- **Estado**: Aceptada (2026-10-28). La decisión es del dueño (antes `TODO.md` F3): declaró que la plataforma corre en una sola instancia, sin copias, y que incorporar Redis no le supone ningún problema si se considera necesario
 - **Fecha**: 2026-10-28
 - **Referencias**: [ADR 0026](0026-atomic-failed-attempt-counting.md); [ADR 0005](0005-in-memory-dek-cache.md); [`docs/backend.md`](../backend.md) §10 y §16; [runbook](../runbooks/single-instance-operation.md); [`docs/threat-model.md`](../threat-model.md) §4.1.
 

@@ -36,7 +36,7 @@ Este runbook cubre dos escenarios con pasos distintos. Elige la sección que apl
 
 1. **Aislar** la instancia o tarea afectada y detener nuevas conexiones al KMS y a la base de datos desde ella. Comando: por definir.
 2. **Rotar la DEK** (inmediata) con [rotar DEK](rotate-dek.md); la DEK en memoria del proceso comprometido debe considerarse expuesta.
-3. **Rotar las credenciales de infraestructura**: base de datos, Redis y proveedores, desde el gestor de secretos. Comando: por definir.
+3. **Rotar las credenciales de infraestructura**: base de datos y proveedores (no hay Redis: descartado el 2026-11-17), desde el gestor de secretos. Comando: por definir.
 4. **Revisar el uso del KMS** en los registros del proveedor: qué claves se usaron, desde qué rol y cuándo. Consultas: por definir.
 5. **Revisar políticas de IAM** del servicio (solo el rol del servicio puede usar `Decrypt` y `GenerateDataKey`) y cerrar el vector de entrada (imagen, dependencia, configuración).
 6. **Evaluar rotación masiva de credenciales de plataformas**: si hubo ejecución de código con acceso al KMS, los secretos descifrados deben considerarse expuestos. Priorizar las plataformas críticas; usar las tareas de rotación y los sobres sellados de recuperación si hay bloqueos.

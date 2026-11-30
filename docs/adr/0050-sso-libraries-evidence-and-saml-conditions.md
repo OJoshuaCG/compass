@@ -1,6 +1,6 @@
 # ADR 0050: Evidencia sobre `oidc-provider` y `samlify` y condiciones para usar SAML
 
-- **Estado**: Aceptada por la persona dueña del proyecto el 2026-11-17 («Acepto tus recomendaciones, sin problema»), con los plazos propuestos que contiene. Quedan pendientes las verificaciones que el propio ADR lista (consulta a Meta, versiones vigentes y spike). Complementa al [ADR 0018](0018-sso-provider-oidc-provider-and-samlify.md), que sigue vigente y no se reemplaza.
+- **Estado**: Aceptada por la persona dueña del proyecto el 2026-11-17 («Acepto tus recomendaciones, sin problema»), con los plazos propuestos que contiene. Quedan pendientes las verificaciones que el propio ADR lista (consulta a Meta, versiones vigentes y spike). Complementa al [ADR 0018](0018-sso-provider-oidc-provider-and-samlify.md), que sigue vigente y no se reemplaza. **Actualización 2026-11-30:** el spike está hecho (2026-11-18, aab87ee; ver «Resultado del spike») y la fase 2 está construida; solo queda la consulta a Meta, que pertenece a la fase 3.
 - **Fecha**: 2026-11-17
 - **Referencias**: [ADR 0018](0018-sso-provider-oidc-provider-and-samlify.md); [ADR 0051](0051-single-session-across-sso-protocols.md) (sesión única); [`plan.md`](../../plan.md) secciones «Seguridad (no se reimplementan)» y «Hoja de ruta SSO y preparación del broker tipo Cerby»; [`docs/backend.md`](../backend.md) §16 (spike de `oidc-provider` sobre Fastify).
 
@@ -104,7 +104,7 @@ Las fallas de 2025 en `samlify`, `node-saml` y `xml-crypto` se corrigieron con r
 ## Consecuencias
 
 - **Positivas**: OIDC avanza sin cambios. El riesgo de SAML queda acotado por condiciones explícitas en lugar de asumirse; se puede ahorrar toda la superficie de ataque SAML si Meta no es elegible.
-- **Negativas o costos**: `oidc-provider` depende de un solo mantenedor y cada versión mayor exige revisar cambios incompatibles; está basado en Koa y sigue pendiente el spike sobre Fastify del ADR 0018. Un puente con Keycloak agrega un servicio Java por operar. Una sesión única para OIDC y SAML la construye Compass; ninguna biblioteca la resuelve.
+- **Negativas o costos**: `oidc-provider` depende de un solo mantenedor y cada versión mayor exige revisar cambios incompatibles; está basado en Koa; el spike sobre Fastify del ADR 0018 se hizo el 2026-11-18 (ver «Resultado del spike»). Un puente con Keycloak agrega un servicio Java por operar. Una sesión única para OIDC y SAML la construye Compass; ninguna biblioteca la resuelve.
 - **Verificación**:
   - Elegibilidad con Meta: comprobar si el Admin Center del Business Portfolio muestra la opción de conectar un proveedor de identidad, verificar el dominio de correo y preguntar por escrito a Meta si el portfolio es elegible para cuentas administradas con SSO SAML y aprovisionamiento SCIM.
   - Confirmar versión vigente, licencia y mantenimiento de ambas bibliotecas en su repositorio oficial y en npm antes de adoptarlas.

@@ -1,8 +1,8 @@
 # ADR 0043: Contexto de cifrado del KMS ligado a la organización y control de usos anómalos
 
-- **Estado**: Aceptada (2026-11-13). Borrador de Ingeniería para `TODO.md` F5; el dueño ratificó el uso de AWS KMS y la opción A («0043, utilizar aws para kms, es correcto»). Sin lista cerrada de organizaciones y sin trabajo de CloudTrail por ahora (ver «Decisión»).
+- **Estado**: Aceptada (2026-11-13). Borrador de Ingeniería para la tarea F5 (antes `TODO.md` F5, hecho); el dueño ratificó el uso de AWS KMS y la opción A («0043, utilizar aws para kms, es correcto»). Sin lista cerrada de organizaciones y sin trabajo de CloudTrail por ahora (ver «Decisión»).
 - **Fecha**: 2026-10-29
-- **Referencias**: [ADR 0004](0004-server-side-encryption-kms-per-org-dek.md); [ADR 0005](0005-in-memory-dek-cache.md) (caché de DEK); [ADR 0020](0020-reference-cloud-aws.md) (adenda del adaptador de AWS); [ADR 0040](0040-dek-rotation-and-cache-coherence.md) (rotación); `apps/api/src/modules/crypto/infrastructure/aws-key-management.ts`; `apps/api/src/modules/crypto/application/ports/key-management-port.ts`; `db/migrations/0003_crypto_infra.sql`; `TODO.md` F5 y L1.
+- **Referencias**: [ADR 0004](0004-server-side-encryption-kms-per-org-dek.md); [ADR 0005](0005-in-memory-dek-cache.md) (caché de DEK); [ADR 0020](0020-reference-cloud-aws.md) (adenda del adaptador de AWS); [ADR 0040](0040-dek-rotation-and-cache-coherence.md) (rotación); `apps/api/src/modules/crypto/infrastructure/aws-key-management.ts`; `apps/api/src/modules/crypto/application/ports/key-management-port.ts`; `db/migrations/0003_crypto_infra.sql`; antes `TODO.md` F5 y L1 (la prueba contra AWS real es hoy `TODO.md` OPS-4).
 
 ## Resumen
 

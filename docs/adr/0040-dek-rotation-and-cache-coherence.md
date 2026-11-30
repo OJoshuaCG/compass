@@ -1,6 +1,6 @@
 # ADR 0040: Rotación de la clave de datos, recifrado e índices ciegos
 
-- **Estado**: Aceptada (2026-10-28) por el dueño (`TODO.md` F4)
+- **Estado**: Aceptada (2026-10-28) por el dueño (antes `TODO.md` F4)
 - **Fecha**: 2026-10-28
 - **Referencias**: [ADR 0004](0004-server-side-encryption-kms-per-org-dek.md); [ADR 0005](0005-in-memory-dek-cache.md); [ADR 0032](0032-blind-index-derived-from-dek.md); [ADR 0039](0039-single-instance-until-redis.md); [runbook de rotación](../runbooks/rotate-dek.md); `apps/api/src/modules/crypto/application/data-key-resolver.ts`; migraciones `0002`, `0005` y `0006`.
 
@@ -44,7 +44,7 @@ Faltaba decidir quién dispara la rotación, cómo se recifra sin parar el servi
 
 ## Enmienda de implementación (2026-10-28)
 
-Al implementar (TODO F4a) se verificó el código y varias premisas del contexto no coinciden. La decisión no cambia; esto corrige los hechos y fija cómo se aplicó:
+Al implementar (antes `TODO.md` F4a, hecho) se verificó el código y varias premisas del contexto no coinciden. La decisión no cambia; esto corrige los hechos y fija cómo se aplicó:
 
 - **No hay índice ciego ni huella guardados todavía.** `SecretCipher.blindIndex()` existe, pero ninguna tabla lo persiste salvo la columna `credential_secrets.blind_index`, que ningún código escribe (la bóveda está vacía). El recálculo del punto 2 y la búsqueda sobre ambas versiones del punto 3 se implementan cuando exista el primer uso (K1/O1): el recifrador de `credential_secrets` los recalculará en el mismo paso.
 - **Dónde está cada versión.** `payload_dek_version` pertenece a `totp_handoffs`, no a la auditoría, y solo `credential_secrets` tiene clave foránea a `data_keys`; `user_totp_factors` y `totp_handoffs` guardan el número sin esa garantía, por lo que la verificación de "nada referencia la versión vieja" debe contar filas en las tres tablas, no apoyarse en la clave foránea.

@@ -1,6 +1,6 @@
 # ADR 0024: Retención de auditoría frente a `REVOKE DELETE`
 
-- **Estado**: Aceptada (2026-11-13): particionado mensual con retiro de particiones (opción 1). El dueño aceptó el ADR el 2026-11-13; el camino de migración y la aceptación de que `seq` deje de ser único en la base se resolvieron el 2026-11-20 con la migración `0046` (ver «Implementación del particionado»); queda la revisión humana de las pruebas y el retiro de particiones.
+- **Estado**: Aceptada (2026-11-13): particionado mensual con retiro de particiones (opción 1). El dueño aceptó el ADR el 2026-11-13; el camino de migración y la aceptación de que `seq` deje de ser único en la base se resolvieron el 2026-11-20 con la migración `0046` (ver «Implementación del particionado»); queda la revisión humana de las pruebas y el retiro de particiones. **Actualización 2026-11-30:** el retiro y archivo de particiones es `TODO.md` COD-9 y la revisión humana de las pruebas es REV-1.
 - **Fecha**: 2026-10-26
 - **Referencias**: [`plan.md`](../../plan.md) sección "Auditoría" (append-only, retención de 2 años en línea, exportación a almacenamiento inmutable) y "Decisiones pendientes del equipo" (política de retención); [`docs/backend.md`](../backend.md) §6.1 y §16; [ADR 0016](0016-append-only-audit-hash-chain.md).
 
@@ -24,7 +24,7 @@ Esta es una recomendación para decidir, no una decisión.
 
 - **Retención en línea: 6 meses** (en lugar de los 2 años que traía el plan, que eran un valor de partida sin razón documentada). Con unas 100 personas usuarias el volumen es bajo, así que el plazo no se fija por espacio sino por lo que hace falta para investigar un incidente descubierto tarde.
 - **Archivo exportado e inmutable: al menos 2 años**, pendiente de validar con el área legal antes de producción.
-- **Sigue abierto**: la elección de la opción de expiración (la recomendada es el particionado, opción 1), la granularidad de partición, el formato del hash de cierre y dónde vive el archivo inmutable. Por eso el estado se mantiene en "Propuesta".
+- **Sigue abierto**: la elección de la opción de expiración (la recomendada es el particionado, opción 1), la granularidad de partición, el formato del hash de cierre y dónde vive el archivo inmutable. Por eso el estado se mantuvo en "Propuesta" hasta la aceptación del 2026-11-13.
 
 ## Decisión del dueño (2026-11-04)
 
@@ -45,7 +45,7 @@ Esta es una recomendación para decidir, no una decisión.
 
 ## Opciones pendientes (borrador 2026-10-29)
 
-Borrador de Ingeniería para `TODO.md` F1. **No cambia el estado (sigue en Propuesta) ni sustituye la ratificación humana**: auditoría es ruta protegida. Todo lo marcado "verificado" se leyó en `db/migrations/0006_governance_audit.sql`, `db/migrations/0017_audit_actor_action_index.sql`, `db/tests/rls.test.ts` y `docs/database.md` §8; nada se ejecutó contra una base de datos.
+Borrador de Ingeniería para la tarea F1 (antes `TODO.md` F1, hecho). **Cuando se escribió no cambiaba el estado (entonces en Propuesta; el ADR se aceptó el 2026-11-13) ni sustituía la ratificación humana**: auditoría es ruta protegida. Todo lo marcado "verificado" se leyó en `db/migrations/0006_governance_audit.sql`, `db/migrations/0017_audit_actor_action_index.sql`, `db/tests/rls.test.ts` y `docs/database.md` §8; nada se ejecutó contra una base de datos.
 
 ### Resumen
 

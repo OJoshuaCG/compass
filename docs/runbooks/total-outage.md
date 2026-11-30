@@ -23,7 +23,7 @@ Volver a tener el sistema operando tras la pérdida de toda la plataforma (servi
 ## Precondiciones
 
 - Alguien con autoridad declaró la caída total y abrió el registro del incidente (hora, quién, alcance).
-- **Equipo de guardia identificado** (por definir: C11 del `TODO.md`).
+- **Equipo de guardia identificado** (por definir: `TODO.md` DEC-2, antes C11).
 - Acceso al respaldo más reciente y a la **KEK** o a su clave en el KMS (ver [Pérdida o borrado de la KEK](kek-loss.md)). Sin ella, los secretos restaurados no se pueden abrir.
 - Los sobres sellados accesibles físicamente y quienes pueden abrirlos (**por definir**: la política de quién los guarda, dónde y cada cuánto se revisan no existe; tampoco la lista de cuentas críticas).
 - Los custodios A y B de la Raíz localizables, si se prevé recuperar a la Raíz (paso 6).

@@ -20,5 +20,5 @@ Cada intento se cuenta y se decide en una sola operación indivisible, antes de 
 ## Consecuencias
 
 - **Positivas**: una ráfaga de intentos paralelos no puede superar el límite; la prueba de punta a punta comprueba que, de una ráfaga de códigos erróneos, se evalúan como máximo diez.
-- **Negativas o costos**: el contador vive hoy en la memoria de cada instancia del servidor. Con varias instancias, cada una cuenta por separado, y un reinicio borra los contadores. Se sustituirá por un contador atómico en Redis (decisión pendiente, ver [`docs/backend.md`](../backend.md) §16), que lo hará global y duradero. El límite por dirección de red tiene la misma limitación.
+- **Negativas o costos**: el contador vive hoy en la memoria de cada instancia del servidor. Con varias instancias, cada una cuenta por separado, y un reinicio borra los contadores. Se sustituirá por un contador atómico en Redis (decisión pendiente, ver [`docs/backend.md`](../backend.md) §16), que lo hará global y duradero. **Actualización 2026-11-30:** Redis se descartó el 2026-11-17 y la API opera con una sola instancia ([ADR 0039](0039-single-instance-until-redis.md)); se reabre solo si se escala. El límite por dirección de red tiene la misma limitación.
 - **Verificación**: pruebas del dominio de la política y prueba de punta a punta de la ráfaga paralela contra PostgreSQL real.
