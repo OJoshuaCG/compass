@@ -62,7 +62,7 @@ Decisión que se toma desde el primer día aunque la lectura de correos llegue d
 3. Mientras no se ponga en operación la lectura de correos (construida, ver sección 14), el subdominio reenvía a un buzón operativo controlado por el equipo.
 4. Desde el inicio se configuran las protecciones estándar de autenticidad del correo (SPF, DKIM y DMARC).
 
-**Por qué.** Así las cuentas se crean desde el primer día con el correo definitivo que usarán siempre y no habrá que cambiarlo después en cada plataforma. El nombre y la configuración de este subdominio siguen como decisión pendiente (ver [`roadmap-and-status.md`](roadmap-and-status.md)).
+**Por qué.** Así las cuentas se crean desde el primer día con el correo definitivo que usarán siempre y no habrá que cambiarlo después en cada plataforma. Con la lectura de correos por el servidor de correo propio (decisión del 2026-11-04, ADR 0045) este subdominio ya no hace falta: cada cuenta usa un buzón dedicado de ese servidor. Solo volvería si se reabre la recepción directa en Compass.
 
 ## 4. Qué se protege y qué se ve en claro
 
@@ -138,7 +138,7 @@ La alerta llega por correo a la persona con rol Raíz de la organización, en su
 
 Sofía tiene VIEW sobre una cuenta y el permiso de revelar contraseñas. Necesita la contraseña para recuperar un acceso.
 
-1. Pulsa "Revelar". El sistema le pide reautenticarse: escribe el código de su aplicación autenticadora (la reautenticación con passkey todavía no está disponible).
+1. Pulsa "Revelar". El sistema le pide reautenticarse: escribe el código de su aplicación autenticadora (o usa su passkey).
 2. La contraseña se muestra 30 segundos y se vuelve a ocultar.
 3. La auditoría registra quién, qué cuenta y cuándo.
 4. Más tarde, la cuenta se revoca para Sofía. Como ella reveló la contraseña, el sistema crea una tarea de rotación para esa credencial.
@@ -204,7 +204,7 @@ Está integrado en la interfaz y en la API.
 
 ## 14. Códigos que llegan por correo y SMS
 
-**Estado: el correo está construido, salvo la operación real; el SMS sigue pendiente.** El dueño decidió el 2026-10-30 adelantar esta capacidad, que el plan tenía después de la prueba de intrusión. El diseño técnico está en el ADR 0045, que sigue en estado de propuesta hasta que el dueño lo ratifique. Falta ensayarlo con un servidor de correo real y ponerlo en operación, lo que depende de las decisiones abiertas de la sección 14.8. Las cifras y las reglas marcadas como propuesta las confirma una persona.
+**Estado: el correo está construido, salvo la operación real; el SMS sigue pendiente.** El dueño decidió el 2026-10-30 adelantar esta capacidad, que el plan tenía después de la prueba de intrusión. El diseño técnico está en el ADR 0045, que el dueño ratificó completo el 2026-11-13, con sus cifras. Falta ensayarlo con el servidor de correo real y pasar la revisión legal de privacidad (sección 14.8). El SMS se difirió a la versión 1.1.
 
 ### 14.1 Qué es cada cosa
 
@@ -215,14 +215,14 @@ Está integrado en la interfaz y en la API.
 | Vista compartida | Un conjunto de filtros de un buzón que se comparte con personas o grupos | "Códigos de acceso de Facebook" |
 | Cuarentena | Lo que llegó pero no cumple ningún filtro o no pudo comprobarse que viene de quien dice | Un correo que dice ser de Facebook pero no está firmado por Facebook |
 
-El sistema **entra al buzón dedicado** con la contraseña del buzón, que guarda cifrada. Es la vía que el dueño eligió el 2026-10-30, con el servidor de correo propio de la organización, y sustituye a la de recibir el correo directamente en una dirección propia de Compass, que queda como opción futura. Por eso el buzón debe ser **dedicado** a la plataforma: la contraseña da acceso a todo el buzón, así que nunca se usa uno personal. La conexión es de solo lectura (no marca ni borra mensajes).
+El sistema **entra al buzón dedicado** con la contraseña del buzón, que guarda cifrada. Es la vía que el dueño eligió el 2026-10-30, con el servidor de correo propio de la organización, y sustituye a la de recibir el correo directamente en una dirección propia de Compass, que queda como opción futura. Por eso el buzón debe ser **dedicado** a la plataforma: la contraseña da acceso a todo el buzón, así que nunca se usa uno personal. La conexión solo lee: no marca mensajes, y un mensaje solo se borra cuando una persona autorizada lo pide (BO-21).
 
 ### 14.2 Cómo se decide qué se muestra
 
 1. El sistema consulta el buzón de forma periódica y encuentra un mensaje nuevo.
 2. Si es correo, el sistema comprueba que de verdad lo envió el dominio que declara (la firma del correo). Por ahora confía en el resultado de esa comprobación que registra el servidor de correo propio; con lecturas reales, el dueño decide si el sistema debe verificar la firma por su cuenta. **Sin esa comprobación el filtro no se aplica**, porque el remitente de un correo se puede falsificar.
 3. Si el mensaje coincide con una plantilla de código de acceso, se extrae solo el código y se guarda cifrado. **Ante la duda, se trata como sensible**: lo que no coincide con una plantilla explícita de código de acceso nunca se muestra a quien solo recibe la compartición y va a cuarentena. Las plantillas (quién envía, cómo empieza el asunto, qué tipo de mensaje es) las mantiene quien administra el catálogo de plataformas; quien configura un buzón solo elige cuáles usar, no puede cambiarles el tipo.
-4. El código vence a los **10 minutos**. La propuesta es **no guardar el mensaje completo en absoluto**: se lee, se extrae el código y se descarta. Si el proveedor obligara a guardarlo un instante, se guardaría cifrado y se borraría en minutos (aun así, copias técnicas de la base de datos podrían retenerlo un tiempo, por lo que es la segunda opción).
+4. El código vence a los **10 minutos**. La regla es **no guardar el mensaje completo en absoluto**: se lee, se extrae el código y se descarta. Si el proveedor obligara a guardarlo un instante, se guardaría cifrado y se borraría en minutos (aun así, copias técnicas de la base de datos podrían retenerlo un tiempo, por lo que es la segunda opción).
 
 ### 14.3 Qué ve cada nivel de la vista
 
@@ -243,7 +243,7 @@ El rango más bajo que puede tener cada permiso nuevo es:
 | Configurar buzones y vistas | Hasta los Líderes |
 | Ver restablecimientos de contraseña | Solo la Raíz y los Administradores |
 
-**Desvío del plan, por confirmar:** el plan entrega los códigos a quien tiene USE sobre la cuenta; esta propuesta los entrega según el acceso a la **vista**. Si se archiva la cuenta ligada, el buzón deja de recibir y las vistas dejan de mostrar; si se le quita a alguien el acceso a la cuenta, **hay que quitárselo también en la vista**. Para compartir una vista de un buzón ligado a una cuenta, quien comparte debe tener al menos USE sobre esa cuenta. El dueño decide si prefiere exigir ambos accesos a la vez.
+**Desvío del plan, ratificado con el ADR 0045 (2026-11-13):** el plan entrega los códigos a quien tiene USE sobre la cuenta; Compass los entrega según el acceso a la **vista**. Si se archiva la cuenta ligada, el buzón deja de recibir y las vistas dejan de mostrar; si se le quita a alguien el acceso a la cuenta, **hay que quitárselo también en la vista**. Para compartir una vista de un buzón ligado a una cuenta, quien comparte debe tener al menos USE sobre esa cuenta.
 
 ### 14.4 Enlaces y códigos de restablecimiento
 
@@ -251,7 +251,7 @@ Un enlace de "restablece tu contraseña" equivale a poder tomar la cuenta, así 
 
 - Solo lo ve quien tiene **MANAGE** sobre la vista y el permiso específico, que se concede únicamente a la Raíz y a los Administradores (aprobado por el dueño el 2026-10-30).
 - Pide reautenticación y un **motivo escrito**; verlo es un **evento crítico**: queda auditado y se avisa a la Raíz.
-- Los **códigos** de restablecimiento (distintos de los de inicio de sesión) plantean el mismo riesgo y se tratan igual que el enlace, con el mismo permiso. Así está construido; queda pendiente que el dueño ratifique el documento técnico.
+- Los **códigos** de restablecimiento (distintos de los de inicio de sesión) plantean el mismo riesgo y se tratan igual que el enlace, con el mismo permiso. Así está construido y ratificado (ADR 0045, 2026-11-13).
 
 ### 14.5 Qué pasa al revocar
 
@@ -265,33 +265,33 @@ Un enlace de "restablece tu contraseña" equivale a poder tomar la cuenta, así 
 - El SMS es el factor más débil (intercambio de SIM, intercepción). Se sigue prefiriendo el código de la aplicación autenticadora y el SMS solo se usa cuando la plataforma no ofrece otra cosa.
 - **El SMS no se usa como segundo factor de este sistema**, solo para leer códigos de plataformas externas.
 - A diferencia del correo, **el remitente de un SMS no se puede comprobar**: el filtro por remitente ayuda a ordenar pero no es una garantía, y la pantalla lo indicará.
-- El proveedor de números todavía no está elegido; mientras tanto se desarrolla con un proveedor de prueba. La lectura de SMS aún no está construida.
+- La lectura de SMS está diferida a la versión 1.1. No hay proveedor por defecto: se elegirá cuando haya una necesidad real; mientras tanto solo existe uno simulado para pruebas.
 
 ### 14.7 Reglas
 
-Las marcadas como propuesta esperan la ratificación del ADR 0045.
+Todas están ratificadas con el ADR 0045 (2026-11-13).
 
 | N.º | Regla |
 | --- | --- |
-| BO-15 (propuesta) | Un correo solo coincide con una plantilla si su firma está verificada y alineada con el dominio del remitente; si no, va a cuarentena. Lo que no coincide con una plantilla explícita de código de acceso se trata como sensible |
-| BO-16 (propuesta) | Se comparte la vista filtrada, nunca el buzón completo ni la cuarentena |
-| BO-17 (propuesta) | Se guarda solo el código extraído, cifrado, con vigencia de 10 minutos; el mensaje completo no se guarda (o, si el proveedor lo obliga, solo cifrado y minutos) |
+| BO-15 | Un correo solo coincide con una plantilla si su firma está verificada y alineada con el dominio del remitente; si no, va a cuarentena. Lo que no coincide con una plantilla explícita de código de acceso se trata como sensible |
+| BO-16 | Se comparte la vista filtrada, nunca el buzón completo ni la cuarentena |
+| BO-17 | Se guarda solo el código extraído, cifrado, con vigencia de 10 minutos; el mensaje completo no se guarda (o, si el proveedor lo obliga, solo cifrado y minutos) |
 | BO-18 | Ver un restablecimiento (enlace o código) exige MANAGE, permiso específico, reautenticación y motivo, y es un evento crítico |
-| BO-19 (propuesta) | Revocar o archivar corta el acceso de inmediato |
-| BO-20 (propuesta) | El SMS no es segundo factor del sistema y su remitente se muestra como no verificado |
+| BO-19 | Revocar o archivar corta el acceso de inmediato |
+| BO-20 | El SMS no es segundo factor del sistema y su remitente se muestra como no verificado |
 | BO-21 | Un correo del buzón real solo se borra cuando una persona lo pide, nunca de forma automática. Solo puede pedirlo un Administrador de la organización o quien dio de alta la fuente, con permiso propio y reautenticación reciente; la petición y cada negación quedan auditadas. Si el buzón cambió desde que llegó el correo, o el servidor de correo no ofrece el borrado preciso de un solo mensaje, no se borra nada. La plataforma no guarda el correo para poder borrarlo: solo la posición que ocupaba en el buzón |
 
 ### 14.8 Lo que sigue abierto
 
 | N.º | Pregunta | Por qué importa |
 | --- | --- | --- |
-| 1 | Ratificar el documento técnico (ADR 0045), que sigue en propuesta | Mientras no se ratifique, las reglas marcadas como propuesta no son definitivas |
-| 2 | Subdominio de los alias y su configuración de DNS | Sin él no hay direcciones reales (decisión 4 de la hoja de ruta). Se difiere: solo hace falta antes de cargar credenciales reales |
-| 3 | Proveedor de SMS | Define costo, si entrega números no virtuales y cómo se autentican sus avisos |
-| 4 | Cuánto tiempo se puede conservar lo que llega, según el área legal | Los mensajes pueden traer datos personales. Mientras el área legal opina rige la propuesta: 10 minutos para los códigos, 30 días para el historial y 7 días para la cuarentena |
-| 5 | Si VIEW ve el historial y si EDIT ve la cuarentena | Define cuánto se expone a quien no administra |
-| 6 | Si el acceso a la vista basta o se exige también acceso a la cuenta ligada | Es un desvío del plan; afecta qué pasa al quitar a alguien de la cuenta |
+| 1 | Ratificar el documento técnico (ADR 0045) | **Resuelta el 2026-11-13:** el dueño lo ratificó completo |
+| 2 | Subdominio de los alias y su configuración de DNS | **Ya no aplica (2026-11-04):** con la lectura por el servidor de correo propio no hace falta subdominio |
+| 3 | Proveedor de SMS | **Resuelta (2026-11-04):** sin proveedor por defecto, configurable por organización y elegido cuando haga falta. El SMS pasó a la versión 1.1 |
+| 4 | Cuánto tiempo se puede conservar lo que llega, según el área legal | Los mensajes pueden traer datos personales. Las cifras están ratificadas (10 minutos para los códigos, 30 días para el historial y 7 días para la cuarentena); falta la revisión legal de privacidad (DEC-10 en [`TODO.md`](../../TODO.md)), que es condición de la puerta de producción |
+| 5 | Si VIEW ve el historial y si EDIT ve la cuarentena | **Resuelta el 2026-11-13** con la ratificación del ADR 0045: como describe la sección 14.3 |
+| 6 | Si el acceso a la vista basta o se exige también acceso a la cuenta ligada | **Resuelta el 2026-11-13** con la ratificación del ADR 0045: decide el acceso a la vista (sección 14.3) |
 | 7 | Hasta la prueba de intrusión, ¿solo buzones de prueba? (recomendación: sí) | Aun sin credenciales guardadas, lo que llega son códigos reales |
-| 8 | Comprobar con el servidor de correo real que ofrece el borrado preciso de un solo mensaje, y que la cuenta del buzón tiene permiso de borrar | Sin eso el borrado falla cerrado: no se borra nada y la petición queda como fallida. Está construido y probado solo con simulaciones |
+| 8 | Comprobar con el servidor de correo real que ofrece el borrado preciso de un solo mensaje, y que la cuenta del buzón tiene permiso de borrar | Sin eso el borrado falla cerrado: no se borra nada y la petición queda como fallida. Está construido y probado solo con simulaciones; el ensayo real es OPS-8 en [`TODO.md`](../../TODO.md) |
 
 Ya está decidido que el correo se recibe por sondeo del servidor de correo propio (decisión del dueño, 2026-10-30), por lo que ya no figura como pregunta abierta.

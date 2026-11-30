@@ -51,7 +51,7 @@ La interfaz ofrece una línea de tiempo por persona, por cuenta y por credencial
 
 ### 1.4 Retención
 
-**6 meses en línea** (decidido el 2026-10-28), más al menos 2 años en el archivo externo. El plazo del archivo se debe ajustar a los requisitos legales y sigue pendiente de validar con el área legal.
+**6 meses en línea** (decidido el 2026-10-28), más al menos 2 años en el archivo externo. El dueño fijó el plazo del archivo el 2026-11-10 y ya no se espera validación del área legal.
 
 ### 1.5 Eventos críticos
 
@@ -70,7 +70,7 @@ Cuando alguien deja la organización, no basta con cerrarle el acceso: conoce co
 
 ### 2.1 Qué ocurre al desactivar a una persona
 
-> **Estado hoy:** el sistema cierra las sesiones, reasigna a los subordinados y registra el evento (pasos 1, 2 y 6, este sin el resumen de cuentas). Los pasos 3, 4 y 5 son lo que se construye en T3 (`odd/tasks/owner-decisions-2026-11-04.md`); el paso 5 sigue la regla de la sección 2.4, que reemplaza «los últimos 180 días» y «asignada al gestor de la cuenta».
+> **Estado hoy:** el sistema cierra las sesiones, reasigna a los subordinados y registra el evento (pasos 1, 2 y 6, este sin el resumen de cuentas). Los pasos 3, 4 y 5 ya están construidos; el paso 5 sigue la regla de la sección 2.4, que reemplaza «los últimos 180 días» y «asignada al gestor de la cuenta». Lo que falta de las bajas está en [`TODO.md`](../../TODO.md) (COD-8).
 
 | Paso | Qué hace el sistema |
 | --- | --- |

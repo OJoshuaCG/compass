@@ -6,7 +6,8 @@
 
 | Si quieres... | Lee |
 | --- | --- |
-| **Retomar el proyecto en otro equipo** (estado, plan ordenado, decisiones abiertas, trampas) | [`handoff.md`](handoff.md) |
+| **Saber dónde está el proyecto y retomarlo en otro equipo** (estado por fase, orden de trabajo, decisiones vigentes, trampas) | [`handoff.md`](handoff.md) |
+| Ver **qué falta**: único backlog de pendientes, con IDs estables y decisiones abiertas del dueño | [`../TODO.md`](../TODO.md) |
 | Entender qué hace el sistema y por qué, sin tecnicismos | [`business/`](business/README.md) |
 | Entender el plan técnico completo | [`../plan.md`](../plan.md) |
 | Ver cómo encajan las piezas | [`architecture.md`](architecture.md) |
@@ -18,7 +19,7 @@
 | Correrlo en local o desplegarlo con Dokploy | [`deployment.md`](deployment.md) |
 | Correrlo en local contra una base de datos de pruebas en otro servidor (datos que no se borran) | [`deployment.md` §1.1](deployment.md#11-correr-la-api-local-contra-una-base-de-pruebas-externa) |
 | Operar el sistema (alta de organizaciones, correo, una sola instancia) o responder a un incidente | [`runbooks/`](runbooks/README.md) |
-| Seguir el avance de una funcionalidad | [`../odd/tasks/`](../odd/tasks/phase-0-foundations.md) |
+| Ver el detalle de un trabajo (especificaciones, tareas y bitácora) | [`../odd/tasks/`](../odd/tasks/README.md) |
 | Instalar y ejecutar el proyecto | [`../README.md`](../README.md) |
 
 ## Catálogo
@@ -31,10 +32,12 @@
 | [`frontend.md`](frontend.md) | Referencia y guía | Sistema de diseño, componentes, `DataTable`, i18n, seguridad en el navegador |
 | [`database.md`](database.md) | Referencia | Diseño de la base de datos y RLS ("cómo quedará al final") |
 | [`architecture.md`](architecture.md) | Explicación | Monolito modular, procesos, módulos, capas, multitenancy, estructura del repositorio y flujo de un caso de uso sensible |
-| [`adr/`](adr/README.md) | Explicación | ADR 0001 a 0023 y 0025 a 0030 (aceptadas); 0024 (propuesta) |
+| [`adr/`](adr/README.md) | Explicación | ADR 0001 a 0052; el estado de cada uno está en su índice |
 | [`threat-model.md`](threat-model.md) | Referencia | STRIDE por módulo; borrador de la fase 0, actualizado con la fase 1a en `identity`, `access` y `notification` |
 | [`runbooks/`](runbooks/README.md) | How-to | Rotar DEK, restaurar respaldo, fuga de base de datos, usuario o servidor comprometido, transferir Raíz, dar de alta una organización, usar un código de emergencia, configurar el correo y operar con una sola instancia; borradores pendientes de ensayo |
-| [`../odd/tasks/`](../odd/tasks/phase-0-foundations.md) | Seguimiento | Especificaciones numeradas (`S#`), tareas y bitácora por funcionalidad: [fase 0](../odd/tasks/phase-0-foundations.md), [identidad](../odd/tasks/phase-1a-identity.md), [cierre de la fase 1a](../odd/tasks/phase-1a-closure.md) y [bóveda, fase 1b (planificada, no iniciada)](../odd/tasks/phase-1b-vault.md) |
+| [`handoff.md`](handoff.md) | Estado | Fuente del estado por fase (§1), orden de trabajo, decisiones vigentes y cómo retomar el proyecto |
+| [`../TODO.md`](../TODO.md) | Seguimiento | Único backlog: lo que falta, con IDs estables (`COD-*`, `PRB-*`, `REV-*`, `OPS-*`, `DEC-*`) y la lista de la puerta de producción |
+| [`../odd/tasks/`](../odd/tasks/README.md) | Seguimiento | Detalle de cada trabajo grande: especificaciones numeradas (`S#`), tareas y bitácora. Índice en [`odd/tasks/README.md`](../odd/tasks/README.md); no se usa como fuente del estado |
 | [`../CLAUDE.md`](../CLAUDE.md) | Referencia | Reglas no negociables para el desarrollo con agentes |
 
 ## Mantenimiento

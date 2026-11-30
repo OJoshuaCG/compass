@@ -100,7 +100,7 @@ Un sistema "zero-knowledge" es aquel donde el servidor jamás puede leer los sec
 
 | No incluye | Motivo o momento previsto |
 | --- | --- |
-| Servir como proveedor de inicio de sesión único para otras aplicaciones | Fases 2 y 3 |
+| Servir como proveedor de inicio de sesión único para otras aplicaciones | Fase 2: ya está construida y apagada hasta registrar una aplicación interna real. SAML llega en la fase 3 |
 | Poner en operación real la lectura de códigos que llegan por correo | Fase 4: ya está construida; falta la operación con correo real, que depende de decisiones del dueño (ver [`roadmap-and-status.md`](roadmap-and-status.md)) |
 | Leer códigos que llegan por SMS | Fase 5 |
 | Autocompletar desde una extensión de navegador | Fase 6 |
@@ -137,9 +137,8 @@ Resumen de los riesgos del plan que más afectan a quien usa el producto. La tab
 
 ## 8. Preguntas abiertas
 
+El proveedor de nube, la escala del primer año y la disponibilidad ya están decididos (ver [`roadmap-and-status.md`](roadmap-and-status.md) sección 8). Las decisiones abiertas del dueño están en esa misma hoja de ruta.
+
 | Pregunta | Detalle | Dónde se decide |
 | --- | --- | --- |
-| Proveedor de nube definitivo | El plan toma AWS como referencia y pide confirmar o elegir otro antes de cerrar la fase 0 | Decisiones pendientes del equipo |
-| Escala esperada el primer año | Usuarios, cuentas de plataforma y revelaciones diarias aproximadas; ajusta límites y capacidad | Decisiones pendientes del equipo |
-| Disponibilidad requerida | Horario de operación y tolerancia a caídas; valida el objetivo de pérdida máxima de datos de 5 minutos y de recuperación de 4 horas | Decisiones pendientes del equipo |
 | Requisitos legales de datos personales | Los correos de recuperación, nombres y registros de actividad son datos personales; el plan pide aviso de privacidad interno y validación con el área legal antes de producción | Sección "Cumplimiento" del plan |

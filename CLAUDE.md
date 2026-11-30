@@ -15,8 +15,9 @@ Este archivo y `.claude/` son la configuración del proyecto para cualquier pers
 
 - Qué hace el producto y sus reglas: `docs/business/`. Léelo antes de cambiar una regla de negocio.
 - Cómo se construye: `docs/backend.md`, `docs/frontend.md`, `docs/database.md`. Decisiones: `docs/adr/`.
-- Estado, plan ordenado y decisiones abiertas: `docs/handoff.md`. Seguimiento de cada trabajo grande: `odd/tasks/`.
-- Si dos documentos se contradicen: en seguridad manda `plan.md`; en decisiones, el ADR o la decisión del dueño más reciente; en estado, `docs/handoff.md` §1 y después `odd/tasks/`. `TODO.md` y `docs/business/roadmap-and-status.md` son resúmenes, no fuente de estado. Corrige el documento viejo en el mismo cambio.
+- Estado por fase, orden de trabajo y decisiones vigentes: `docs/handoff.md`. Lo que falta, con ID estable: `TODO.md` (único backlog; solo pendientes). Detalle y bitácora de cada trabajo: `odd/tasks/` (índice en `odd/tasks/README.md`). `docs/business/roadmap-and-status.md` es la lectura de negocio de lo mismo.
+- Al terminar un pendiente: se borra su fila de `TODO.md`, se anota en la bitácora de su documento ODD y, si cambia el estado de una fase, en `docs/handoff.md` §1. Al abrir uno nuevo: fila en `TODO.md` con el siguiente ID libre.
+- Si dos documentos se contradicen: en seguridad manda `plan.md`; en decisiones, el ADR o la decisión del dueño más reciente; en estado, el código y después `docs/handoff.md` §1. Corrige el documento viejo en el mismo cambio.
 - Si una regla no está cubierta, propónla y pregunta como indica «Cómo preguntar». No improvises.
 
 ## Seguridad (no negociable)
