@@ -24,6 +24,13 @@ const OTHER_VIEWPORTS = [
   { name: 'phone landscape 812', width: 812, height: 375 },
 ];
 
+// Escritorio: sin scroll horizontal de la página (docs/frontend.md §4.4 pide validar 1024 y 1440 px).
+// No se les exigen controles de 40 px: esa regla es de móvil y tableta.
+const DESKTOP_VIEWPORTS = [
+  { name: 'laptop 1024', width: 1024, height: 768 },
+  { name: 'desktop 1440', width: 1440, height: 900 },
+];
+
 const SIGNED_IN_ROUTES = [
   '/',
   '/users',
@@ -35,6 +42,7 @@ const SIGNED_IN_ROUTES = [
   '/alerts',
   '/credential-health',
   '/inbound',
+  '/sso/clients',
 ];
 
 /** El ancho desplazable de la página no puede superar el de la ventana: eso sería scroll horizontal. */
@@ -182,9 +190,9 @@ test.describe.serial('Responsive at phone width (signed in as Root)', () => {
     expect(violations).toEqual([]);
   });
 
-  test('every screen fits without horizontal page scroll at tablet and landscape widths', async () => {
-    test.setTimeout(240_000);
-    for (const viewport of OTHER_VIEWPORTS) {
+  test('every screen fits without horizontal page scroll at tablet, landscape and desktop widths', async () => {
+    test.setTimeout(360_000);
+    for (const viewport of [...OTHER_VIEWPORTS, ...DESKTOP_VIEWPORTS]) {
       await page.setViewportSize({ width: viewport.width, height: viewport.height });
       for (const route of SIGNED_IN_ROUTES) {
         await page.goto(route);

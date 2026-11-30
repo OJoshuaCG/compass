@@ -4,6 +4,7 @@ const ORIGIN = 'http://localhost:3100';
 
 export default defineConfig({
   testDir: 'tests',
+  globalSetup: './tests/support/global-setup.ts',
   // Una sola organización compartida: las pruebas de un archivo se ejecutan en orden.
   workers: 1,
   fullyParallel: false,
