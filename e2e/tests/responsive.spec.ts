@@ -133,7 +133,7 @@ test.describe('Responsive at phone width (anonymous)', () => {
     await expectNoHorizontalPageScroll(page, 'Sign in (en-US)');
     await expectTextFieldsAtLeastSixteenPixels(page, 'Sign in (en-US)');
 
-    await page.getByRole('button', { name: /Switch to Español \(México\)/ }).click();
+    await page.getByRole('button', { name: 'Español (México)' }).click();
     await expect(page.getByRole('heading', { name: 'Iniciar sesión', exact: true })).toBeVisible();
     await expectNoHorizontalPageScroll(page, 'Iniciar sesión (es-MX)');
   });
@@ -238,7 +238,7 @@ test.describe.serial('Responsive at phone width (signed in as Root)', () => {
 
     // Elegir una sección navega y cierra el panel.
     await page.getByRole('button', { name: 'Show menu' }).click();
-    await drawer.getByRole('link', { name: 'Accounts', exact: true }).click();
+    await drawer.getByRole('link', { name: 'Vault', exact: true }).click();
     await expect(page).toHaveURL(/\/accounts$/);
     await expect(page.getByRole('dialog')).toHaveCount(0);
     expect(violations).toEqual([]);

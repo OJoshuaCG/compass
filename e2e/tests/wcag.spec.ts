@@ -121,11 +121,11 @@ test.describe.serial('WCAG 2.2 A/AA scan with axe in a real browser (signed in a
     await waitForScreen(page, 'Usuarios');
     await expectNoWcagViolations(page, 'Usuarios (es-MX)');
 
-    await page.getByRole('link', { name: 'Cuentas', exact: true }).click();
+    await page.getByRole('link', { name: 'Bóveda', exact: true }).click();
     await waitForScreen(page, 'Cuentas');
     await expectNoWcagViolations(page, 'Cuentas (es-MX)');
 
-    await page.getByRole('link', { name: 'Seguridad', exact: true }).click();
+    await page.getByRole('link', { name: 'Configuración', exact: true }).click();
     await waitForScreen(page, 'Seguridad');
     await expectNoWcagViolations(page, 'Seguridad (es-MX)');
 
