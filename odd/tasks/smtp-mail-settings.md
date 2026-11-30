@@ -1,6 +1,6 @@
 # Configuración SMTP desde la web (por organización)
 
-**Estado (2026-11-30):** HECHO. Pendiente: COD-1 (declarar las 7 rutas de `/integrations/smtp` en la matriz de autorización), REV-2 (validar `/alerts` a 375, 768, 1024 y 1440 px), REV-1 (ver TODO.md).
+**Estado (2026-11-30):** HECHO. Las 6 rutas de `/integrations/smtp` ya están en la matriz de autorización (2026-11-30; la nota anterior decía 7). Pendiente: REV-2 (validar `/alerts` a 375, 768, 1024 y 1440 px), REV-1 (ver TODO.md).
 
 Objetivo: la Raíz configura el servidor SMTP de su organización desde `/alerts`; los correos de la organización salen por él y, si no hay configuración, por el entorno (respaldo). Rama: main. Entrega: commits por unidad, sin push. Ejecutor de pruebas: `~/.claude/scripts/run-tests.sh` vía `test-runner`.
 

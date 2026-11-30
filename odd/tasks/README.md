@@ -11,8 +11,8 @@ Estado verificado contra el código el 2026-11-30.
 | Documento | Trabajo | Estado | Pendiente (IDs de `TODO.md`) |
 | --- | --- | --- | --- |
 | [account-tags.md](account-tags.md) | Etiquetas de cuentas: verlas, filtrar y sugerirlas | HECHO | PRB-1, PRB-2, REV-1 |
-| [adopt-main-ui.md](adopt-main-ui.md) | Llevar a `dev` la interfaz de `main` | EN CURSO | COD-3 |
-| [merge-ui-recovery.md](merge-ui-recovery.md) | Recuperar la interfaz perdida en la unión de `dev` con `main` | HECHO | COD-3 (solo `/security`) |
+| [adopt-main-ui.md](adopt-main-ui.md) | Llevar a `dev` la interfaz de `main` | HECHO | — |
+| [merge-ui-recovery.md](merge-ui-recovery.md) | Recuperar la interfaz perdida en la unión de `dev` con `main` | HECHO | — |
 | [e2e-after-merge.md](e2e-after-merge.md) | Pruebas de navegador rotas tras la unión | HECHO | PRB-7 |
 | [agent-rules-alignment.md](agent-rules-alignment.md) | Reglas de agentes y precedencia entre documentos | REGISTRO | Fijar por SHA las acciones de `pages.yml` (OPS-12) |
 | [audit-partitioning.md](audit-partitioning.md) | Particionado mensual de la auditoría | HECHO | COD-9, OPS-1, OPS-7, REV-1 |
@@ -22,7 +22,7 @@ Estado verificado contra el código el 2026-11-30.
 | [first-root-setup.md](first-root-setup.md) | Alta de la primera Raíz por enlace único | HECHO | PRB-2, PRB-3, OPS-7, REV-1 |
 | [groups.md](groups.md) | Grupos y compartir con grupos | HECHO | PRB-2, REV-1 |
 | [inbound-codes.md](inbound-codes.md) | Códigos entrantes por correo (IMAP) | HECHO | OPS-8, OPS-9, DEC-1, DEC-10, REV-1. SMS diferido a v1.1 |
-| [inbound-mail-delete.md](inbound-mail-delete.md) | Borrado y vista previa del correo a petición | HECHO | COD-1, PRB-2, PRB-3, OPS-8, DEC-10, REV-1, REV-2 |
+| [inbound-mail-delete.md](inbound-mail-delete.md) | Borrado y vista previa del correo a petición | HECHO | PRB-2, PRB-3, OPS-8, DEC-10, REV-1, REV-2 |
 | [integrations.md](integrations.md) | Integraciones: Telegram y SMS | EN CURSO | COD-7, PRB-6, REV-2, REV-3. SMS diferido a v1.1 |
 | [invitation-link.md](invitation-link.md) | Enlace de invitación visible para quien invita | HECHO | PRB-2, PRB-6, REV-1 |
 | [offboarding.md](offboarding.md) | Bajas: qué pasa con las cuentas de quien se va | EN CURSO | COD-8, PRB-2, REV-1, DEC-14 |
@@ -39,11 +39,11 @@ Estado verificado contra el código el 2026-11-30.
 | [roles-and-special-permissions.md](roles-and-special-permissions.md) | Roles y permisos especiales por persona | HECHO | PRB-1, PRB-2, COD-13, REV-1 |
 | [root-recovery.md](root-recovery.md) | Recuperación de la Raíz por dos custodios | HECHO | OPS-6, REV-1 |
 | [security-notices.md](security-notices.md) | Avisos de seguridad a la persona | EN CURSO | DEC-6, REV-1 |
-| [smtp-mail-settings.md](smtp-mail-settings.md) | SMTP por organización desde la web | HECHO | COD-1, REV-1, REV-2 |
+| [smtp-mail-settings.md](smtp-mail-settings.md) | SMTP por organización desde la web | HECHO | REV-1, REV-2 |
 | [system-settings.md](system-settings.md) | Ajustes del sistema en la base de datos | DIFERIDO | — |
 | [team-roles-and-manager.md](team-roles-and-manager.md) | Roles, responsable y estado en Equipo | HECHO | REV-1 |
 | [totp-confirm-limit.md](totp-confirm-limit.md) | Límite de intentos al confirmar el 2FA | HECHO | REV-1, DEC-9 |
-| [ui-redesign.md](ui-redesign.md) | Rediseño de la interfaz | EN CURSO | COD-3, PRB-1, REV-2 |
+| [ui-redesign.md](ui-redesign.md) | Rediseño de la interfaz | HECHO | PRB-1, REV-2 |
 | [vault-search.md](vault-search.md) | Búsqueda, antigüedad y vistas guardadas (B6) | HECHO | PRB-2, PRB-5, REV-1, DEC-9 |
 
 Pendientes de `TODO.md` sin documento propio todavía: COD-5 (pantalla y API de auditoría), COD-6 (acceso temporal), COD-12 (lint de accesibilidad y textos literales), COD-14 (acceso de emergencia), COD-15 (restablecer factores por el responsable), COD-16 (verificador del ancla), COD-17 (invalidar una versión de clave de datos) y la mayoría de `OPS-*`. Al empezar uno de ellos se crea aquí su documento.

@@ -46,7 +46,7 @@ Los identificadores entre paréntesis (por ejemplo, DEC-1 u OPS-3) son filas de 
 | Puerta de producción | Prueba de intrusión, respaldos y procedimientos ensayados | **No iniciada** |
 | 3, 5, 6 y 7 | SAML y SCIM, SMS, extensión de navegador, broker de sesiones | No iniciadas |
 
-**Calidad.** El 2026-11-30 se corrieron todas las pruebas: las que recorren la aplicación en el navegador pasan completas; fallan solo una revisión de permisos de rutas que falta completar (COD-1) y, a veces, una medición de rendimiento de la bitácora que está justo en su límite (DEC-18). Ninguna prueba sensible tiene todavía revisión humana registrada (REV-1). Por eso «hecha en lo funcional» no significa «lista para producción».
+**Calidad.** El 2026-11-30 se corrieron todas las pruebas: las que recorren la aplicación en el navegador pasan completas; todas pasan; solo una medición de rendimiento de la bitácora falla cuando corre junto con el resto de la suite y está pendiente de tu decisión (DEC-18). Ninguna prueba sensible tiene todavía revisión humana registrada (REV-1). Por eso «hecha en lo funcional» no significa «lista para producción».
 
 ## 3. Qué falta en cada fase construida
 
@@ -59,8 +59,8 @@ El detalle técnico de cada fila está en [`TODO.md`](../../TODO.md).
 | 1b · Bóveda y 2FA | Sacar el generador de códigos de segundo factor a un proceso propio, separado del servidor principal (exigido antes de producción); pruebas en navegador y pruebas puntuales; revisión humana | COD-4, PRB-2, PRB-5, REV-1 |
 | 1c · Gobernanza | Pantalla para consultar la auditoría; acceso temporal con aprobación; alertas críticas que faltan (incluido el canal de seguridad por Telegram); completar las bajas (informe para quien recibe la cuenta y atención de las tareas de rotación); archivo de la auditoría antigua | COD-5 a COD-9 |
 | 2 · Inicio de sesión único | Registrar una aplicación interna real, escribir su análisis de amenazas y activarlo; corregir un caso raro al retirar claves de firma; validar las pantallas en móvil | COD-11, REV-2, OPS-10 |
-| 4 · Códigos por correo | Declarar sus acciones en la matriz de permisos, probarlo de punta a punta, ensayarlo con el servidor de correo real y pasar la revisión legal de privacidad | COD-1, PRB-3, OPS-8, DEC-10 |
-| Interfaz en general | Recuperado el 2026-11-30 el diseño que se perdió al unir ramas; falta solo la pantalla de Seguridad | COD-3 |
+| 4 · Códigos por correo | Probarlo de punta a punta, ensayarlo con el servidor de correo real y pasar la revisión legal de privacidad | PRB-3, OPS-8, DEC-10 |
+| Interfaz en general | Recuperado el 2026-11-30 el diseño que se perdió al unir ramas | — |
 
 ## 4. Puerta de producción
 

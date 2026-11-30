@@ -15,8 +15,6 @@ Estado verificado contra el código el 2026-11-30, sin ejecutar pruebas porque n
 
 | ID | Qué falta | Área | Puerta | Protegida | Antes | Detalle |
 | --- | --- | --- | --- | --- | --- | --- |
-| COD-1 | Declarar en la matriz de autorización las 14 rutas que faltan: 5 de `/inbound/receipts/…` (borrado y vista previa de correo), 6 de `/integrations/smtp` y 3 de salud de credenciales (`/accounts/:accountId/health`, `/credential-health/groups/:groupId`, `/credential-health/organization`). **Las dos pruebas de la matriz fallan hoy** (verificado el 2026-11-30; es lo único que falla en `@iam/api`, 3021 de 3023) | Transversal | sí | sí (prueba de autorización) | — | `apps/api/test/authorization-matrix.e2e.test.ts`; `odd/tasks/inbound-mail-delete.md`, `odd/tasks/smtp-mail-settings.md`, `odd/tasks/credential-health.md` |
-| COD-3 | Agregar el `eyebrow` del encabezado en Seguridad (`/security`), lo único que quedó pendiente de recuperar del diseño perdido al unir `dev` en `main`. Es ruta protegida (`features/security`) y no entró en el encargo del 2026-11-30 | Interfaz | no | sí | adopt-main-ui T4 | `odd/tasks/merge-ui-recovery.md` |
 | COD-4 | Aislar el generador de TOTP en su propio proceso; hoy corre dentro de la API (`container.ts`). El ADR 0034 lo exige antes de producción | Bóveda | sí | sí | N4 | `docs/adr/0034-totp-generator-in-api-process.md` |
 | COD-5 | API de lectura de auditoría con alcance (toda la organización o subárbol) y pantalla real. `/audit` hoy es una maqueta con datos ficticios, solo en desarrollo | Gobernanza | sí | sí | R1 | `docs/business/governance.md` |
 | COD-6 | Acceso temporal (solicitud, aprobación, vencimiento, auditoría y pantalla). Solo existe la tabla `access_requests` | Gobernanza | sí | sí | P3 | `docs/business/governance.md` |
@@ -36,7 +34,7 @@ Estado verificado contra el código el 2026-11-30, sin ejecutar pruebas porque n
 
 | ID | Qué falta | Área | Puerta | Detalle |
 | --- | --- | --- | --- | --- |
-| PRB-1 | Dejar `pnpm test` y `pnpm e2e` completos en verde. Corrida del 2026-11-30 (ver `docs/handoff.md` §1): `pnpm e2e` 32 de 32; falla solo la matriz (COD-1) y, de forma intermitente, la latencia mixta (DEC-18) | Transversal | sí | — |
+| PRB-1 | Dejar `pnpm test` y `pnpm e2e` completos en verde. Corrida del 2026-11-30 (ver `docs/handoff.md` §1): todo en verde salvo la latencia de auditoría dentro de `pnpm test` completo (DEC-18) | Transversal | sí | — |
 | PRB-2 | e2e de navegador que todavía no existen: compartir con persona y con grupo (necesita una segunda persona registrada); flujos del 2FA (manual, confirmar, código, exportar, retirar, desbloquear); permisos especiales y diálogo «Acceso»; enlace de invitación; `/setup` (necesita otra pila con `FIRST_SETUP_TOKEN`); borrado y vista previa de correo (necesita un servidor IMAP de pruebas); flujo SSO real. Ya cubiertos el 2026-11-30: etiquetas, búsqueda, vistas guardadas, inventario y grupos | Transversal | sí | `odd/tasks/e2e-import-specs.md`, `e2e/tests/vault-accounts-search.spec.ts` |
 | PRB-3 | e2e HTTP de `POST /setup` y de las rutas de `/inbound/receipts/…` | Identidad, correo | sí | `odd/tasks/first-root-setup.md`, `odd/tasks/inbound-mail-delete.md` |
 | PRB-5 | Dos pruebas puntuales que siguen sin existir: el plan de ejecución del índice ciego de la búsqueda por usuario (que use el índice y no recorra la tabla) y el `ON CONFLICT` del trigger de techo de rango (A2a, punto 5). Hechas el 2026-11-30: la atomicidad de `restoreVersion` con un cifrado que falla (si se devuelve el error en vez de lanzarlo, falla), el aislamiento de las vistas guardadas entre organizaciones (ya lo cubre `db/tests/rls.test.ts`, que recorre todas las tablas con dos organizaciones) y la migración 0042 (ya tiene `password-fingerprint-strength.test.ts`, que pasa) | Bóveda, identidad | sí | `odd/tasks/vault-search.md`, `docs/adr/0008-authority-rank-and-subtree.md` |
@@ -87,7 +85,7 @@ Estado verificado contra el código el 2026-11-30, sin ejecutar pruebas porque n
 | DEC-15 | Reevaluar las fases 3 y 7 después de la prueba de penetración | — | `plan.md` |
 | DEC-16 | ¿El acceso de emergencia (COD-14) y el restablecimiento de factores por el responsable (COD-15) entran antes de producción o se difieren? Hoy una persona sin factores ni códigos no tiene recuperación dentro del sistema | COD-14, COD-15 | `docs/business/permissions-and-sharing.md` §9, `docs/business/authentication.md` |
 | DEC-17 | Canal seguro para entregar la contraseña inicial regenerada de la Raíz (hoy no hay comando propio para regenerarla) | OPS-5 | `docs/runbooks/regenerate-root-initial-password.md` |
-| DEC-18 | La prueba de latencia mixta de la auditoría (ADR 0023: 40 escritores cortos y 10 bajas simultáneas en una organización) pasa 8 de 8 en un equipo limpio, con p95 de 844 ms contra el umbral de 1000 ms, pero es sensible a la carga de la máquina: falla cuando corre junto con otra carga pesada (por ejemplo, en paralelo con la API dentro de `pnpm test` en un equipo saturado). Ese margen estrecho es real: las bajas comparten el bloqueo de jerarquía de la organización y se encolan. ¿Se acepta la carga como irreal para el tamaño previsto (menos de 20 clientes de unas 3 personas) y se ajusta la carga o el umbral, se ejecuta esa prueba aparte de la suite general, o se revisa el diseño? | PRB-1 | `db/tests/audit-latency-mixed.test.ts`, `docs/adr/0023-audit-advisory-lock-and-long-transactions.md`, `odd/tasks/e2e-after-merge.md` |
+| DEC-18 | La prueba de latencia mixta de la auditoría (ADR 0023: 40 escritores cortos y 10 bajas simultáneas en una organización) pasa 8 de 8 sola en un equipo limpio (p95 de 844 ms contra 1000 ms), pero **falla dentro de `pnpm test` completo aun en un equipo limpio** (2 de 2 pruebas de latencia, con la API corriendo en paralelo): mide la saturación de la máquina y no solo la auditoría. Las bajas comparten el bloqueo de jerarquía de la organización y se encolan, así que el margen es real. ¿Se ejecutan esas dos pruebas aparte de la suite general (un script propio, después de las demás), se ajusta la carga o el umbral, o se revisa el diseño? Cambia lo que verifica `pnpm test`, por eso lo decides tú | PRB-1 | `db/tests/audit-latency-mixed.test.ts`, `docs/adr/0023-audit-advisory-lock-and-long-transactions.md`, `odd/tasks/e2e-after-merge.md` |
 
 ## Diferido o descartado (no se trabaja)
 
@@ -105,7 +103,7 @@ Estado verificado contra el código el 2026-11-30, sin ejecutar pruebas porque n
 
 No se carga ninguna credencial real hasta cumplir todo esto:
 
-1. Código: COD-1, COD-4 a COD-10, COD-16, COD-17, y COD-14 y COD-15 si DEC-16 los incluye.
+1. Código: COD-4 a COD-10, COD-16, COD-17, y COD-14 y COD-15 si DEC-16 los incluye.
 2. Pruebas: PRB-1, PRB-2, PRB-3, PRB-5 y PRB-6 en verde, con fecha.
 3. Revisión humana de las pruebas `SENSIBLE` (REV-1).
 4. Operación: OPS-1 a OPS-9 hechos y ensayados.

@@ -1,6 +1,6 @@
 # Recuperar la interfaz perdida en la unión de `dev` con `main`
 
-**Estado (2026-11-30):** HECHO. Pendiente: COD-3 (solo el `eyebrow` de `/security`, ruta protegida fuera del encargo) y COD-18 (pruebas de navegador rotas desde la unión, ajenas a este trabajo) (ver TODO.md).
+**Estado (2026-11-30):** HECHO. El `eyebrow` de `/security` (que quedó fuera por ser ruta protegida) se agregó después, con encargo de la persona dueña; las pruebas de navegador se arreglaron en `e2e-after-merge.md`.
 
 ClickUp: [Recuperar las pantallas y detalles que se perdieron al juntar el nuevo diseño con la versión principal](https://app.clickup.com/t/1dfm34y97t1).
 
