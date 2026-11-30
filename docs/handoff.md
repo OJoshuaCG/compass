@@ -22,7 +22,7 @@ Se actualiza cuando cambia el estado de una fase. Última verificación contra e
 ## 2. Qué sigue, en orden
 
 1. **Dejar la suite en verde:** COD-1, COD-2 y PRB-1. Sin esto, nada de lo demás se puede dar por terminado.
-2. **Decisiones del dueño que destraban trabajo:** DEC-1 (prueba de penetración), DEC-3 (CI), DEC-16 (acceso de emergencia y restablecimiento de factores), DEC-4 (diseño perdido en la unión), DEC-5 (sesiones al cambiar roles) y DEC-2 (guardia, antes de COD-7).
+2. **Decisiones del dueño que destraban trabajo:** DEC-1 (prueba de penetración), DEC-3 (CI), DEC-16 (acceso de emergencia y restablecimiento de factores) (diseño perdido en la unión), DEC-5 (sesiones al cambiar roles) y DEC-2 (guardia, antes de COD-7).
 3. **Cerrar la fase 1c:** COD-5, COD-6, COD-7, COD-8 y COD-9 (todas en rutas protegidas: piden el encargo una sola vez para el lote).
 4. **COD-4**, aislar el generador de TOTP.
 5. **Pruebas y revisión:** PRB-2, PRB-3, PRB-5, PRB-6 y REV-1.

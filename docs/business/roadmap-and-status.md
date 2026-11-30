@@ -60,7 +60,7 @@ El detalle técnico de cada fila está en [`TODO.md`](../../TODO.md).
 | 1c · Gobernanza | Pantalla para consultar la auditoría; acceso temporal con aprobación; alertas críticas que faltan (incluido el canal de seguridad por Telegram); completar las bajas (informe para quien recibe la cuenta y atención de las tareas de rotación); archivo de la auditoría antigua | COD-5 a COD-9 |
 | 2 · Inicio de sesión único | Registrar una aplicación interna real, escribir su análisis de amenazas y activarlo; corregir un caso raro al retirar claves de firma; validar las pantallas en móvil | COD-2, COD-11, PRB-4, REV-2, OPS-10 |
 | 4 · Códigos por correo | Declarar sus acciones en la matriz de permisos, probarlo de punta a punta, ensayarlo con el servidor de correo real y pasar la revisión legal de privacidad | COD-1, PRB-3, OPS-8, DEC-10 |
-| Interfaz en general | Recuperar el diseño por pantalla que se perdió al unir ramas, si fue una regresión | COD-3, DEC-4 |
+| Interfaz en general | Recuperado el 2026-11-30 el diseño que se perdió al unir ramas; falta solo la pantalla de Seguridad | COD-3 |
 
 ## 4. Puerta de producción
 
@@ -132,7 +132,6 @@ Copia en lenguaje sencillo de la tabla «Decisiones del dueño» de `TODO.md`; a
 | DEC-1 | Proveedor y presupuesto de la prueba de intrusión externa | La puerta de producción |
 | DEC-2 | Guardia: en qué orden se avisa y quién recibe cada alerta | Las alertas críticas que faltan |
 | DEC-3 | ¿La verificación automática en GitHub es condición de la puerta o sigue despriorizada? | Su primera ejecución |
-| DEC-4 | ¿El diseño por pantalla que se perdió al unir ramas fue intencional o es un error? | Recuperar ese diseño |
 | DEC-5 | ¿Se cierran las sesiones de una persona al cambiarle los roles? | Ese cierre automático |
 | DEC-6 | Avisos de seguridad: qué es un «dispositivo nuevo», si se pueden regenerar los códigos de recuperación, aviso al responsable y aviso a la Raíz cuando se le quita el segundo factor en una recuperación | Esos avisos |
 | DEC-7 | Cambio de rango: qué falta para los grupos ahora que ya se comparte con grupos | — |

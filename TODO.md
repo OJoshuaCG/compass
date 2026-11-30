@@ -17,7 +17,7 @@ Estado verificado contra el código el 2026-11-30, sin ejecutar pruebas porque n
 | --- | --- | --- | --- | --- | --- | --- |
 | COD-1 | Declarar en la matriz de autorización las 5 rutas de `/inbound/receipts/…` (borrado y vista previa de correo) y las 7 de `/integrations/smtp`. **La prueba «every route classified» falla hoy** | Transversal | sí | sí (prueba de autorización) | — | `apps/api/test/authorization-matrix.e2e.test.ts`; `odd/tasks/inbound-mail-delete.md`, `odd/tasks/smtp-mail-settings.md` |
 | COD-2 | Integrar en `main` el commit a4bd724 de `origin/dev`: `sso-login-return.test.tsx` no pasa por el paso «Continuar» del inicio de sesión | OIDC | sí | no | — | `odd/tasks/adopt-main-ui.md` |
-| COD-3 | Volver a aplicar el diseño por pantalla (eyebrow, tarjetas, `font-mono`) que se perdió al unir `dev` en `main` (5f4354f); hoy solo 4 pantallas lo tienen. Depende de DEC-4 | Interfaz | no | no | adopt-main-ui T4 | `odd/tasks/ui-redesign.md`, `odd/tasks/adopt-main-ui.md` |
+| COD-3 | Agregar el `eyebrow` del encabezado en Seguridad (`/security`), lo único que quedó pendiente de recuperar del diseño perdido al unir `dev` en `main`. Es ruta protegida (`features/security`) y no entró en el encargo del 2026-11-30 | Interfaz | no | sí | adopt-main-ui T4 | `odd/tasks/merge-ui-recovery.md` |
 | COD-4 | Aislar el generador de TOTP en su propio proceso; hoy corre dentro de la API (`container.ts`). El ADR 0034 lo exige antes de producción | Bóveda | sí | sí | N4 | `docs/adr/0034-totp-generator-in-api-process.md` |
 | COD-5 | API de lectura de auditoría con alcance (toda la organización o subárbol) y pantalla real. `/audit` hoy es una maqueta con datos ficticios, solo en desarrollo | Gobernanza | sí | sí | R1 | `docs/business/governance.md` |
 | COD-6 | Acceso temporal (solicitud, aprobación, vencimiento, auditoría y pantalla). Solo existe la tabla `access_requests` | Gobernanza | sí | sí | P3 | `docs/business/governance.md` |
@@ -32,6 +32,7 @@ Estado verificado contra el código el 2026-11-30, sin ejecutar pruebas porque n
 | COD-15 | Restablecer los factores de una persona que perdió TOTP, passkeys y códigos: lo hace su responsable (o la Raíz) con reautenticación y motivo, conservando sus comparticiones. Depende de DEC-16 | Identidad | según DEC-16 | sí | AU-13 | `docs/business/authentication.md` |
 | COD-16 | Verificador diario del ancla: comparar el bucket con la base (el evento anclado sigue existiendo con ese hash y la cadena no retrocede). `verify-audit-chain` solo revisa la cadena dentro de la base | Gobernanza | sí | sí (auditoría) | H1 (verificador) | `docs/runbooks/anchor-audit.md` |
 | COD-17 | Invalidar una versión de clave de datos recién creada si su rotación sale mal (hoy no hay vuelta atrás y las versiones son inmutables). Necesita ADR | Criptografía | sí | sí | F4a | `docs/ops-commands/rotate-dek.md`, `docs/adr/0040-dek-rotation-and-cache-coherence.md` |
+| COD-18 | Las pruebas de navegador (`pnpm e2e`) fallan en 8 casos y 21 no llegan a correr desde la unión de `dev` en `main`. Verificado el 2026-11-30 sobre el código previo a la recuperación de la interfaz: mismo resultado. Fallan los recorridos de entrada, salida, reautenticación con passkey, bóveda, importación y responsive; el inicio de sesión en dos pasos funciona a mano, así que la causa está en las pruebas o en sus esperas | Transversal | sí | no | — | `e2e/tests/`, `odd/tasks/merge-ui-recovery.md` |
 
 ## Pruebas
 
@@ -76,7 +77,6 @@ Estado verificado contra el código el 2026-11-30, sin ejecutar pruebas porque n
 | DEC-1 | Proveedor y presupuesto de la prueba de penetración externa. Se iba a retomar el 2026-11-09 y no hay registro | Puerta | Su alcance incluye los códigos entrantes |
 | DEC-2 | Guardia: orden de aviso y quién recibe cada alerta | COD-7 | — |
 | DEC-3 | ¿El CI es condición de la puerta (decisión del 2026-11-04) o sigue despriorizado? | OPS-11 | — |
-| DEC-4 | ¿El diseño por pantalla que se perdió al unir `dev` (5f4354f) fue intencional o es una regresión? | COD-3 | — |
 | DEC-5 | ¿Se cierran las sesiones al cambiar los roles de una persona? | COD-10 | — |
 | DEC-6 | Avisos de seguridad pendientes: qué es un «dispositivo nuevo», acción para regenerar códigos de recuperación, aviso al responsable y aviso a la Raíz cuando `recover-root` le quita el TOTP | — | `odd/tasks/security-notices.md` |
 | DEC-7 | Cambio de rango: qué falta para los grupos ahora que ya se comparte con grupos | — | `odd/tasks/rank-change-roles.md` |
@@ -107,7 +107,7 @@ Estado verificado contra el código el 2026-11-30, sin ejecutar pruebas porque n
 
 No se carga ninguna credencial real hasta cumplir todo esto:
 
-1. Código: COD-1, COD-2, COD-4 a COD-10, COD-16 y COD-17, y COD-14 y COD-15 si DEC-16 los incluye.
+1. Código: COD-1, COD-2, COD-4 a COD-10, COD-16 a COD-18, y COD-14 y COD-15 si DEC-16 los incluye.
 2. Pruebas: PRB-1, PRB-2, PRB-3, PRB-5 y PRB-6 en verde, con fecha.
 3. Revisión humana de las pruebas `SENSIBLE` (REV-1).
 4. Operación: OPS-1 a OPS-9 hechos y ensayados.

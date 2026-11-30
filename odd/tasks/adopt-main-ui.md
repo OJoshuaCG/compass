@@ -1,6 +1,6 @@
 # Adoptar en dev la interfaz de main (ADR 0049) sin perder lo propio de dev
 
-**Estado (2026-11-30):** EN CURSO. T1 a T3 hechas; `dev` se unió a `main` el 2026-11-23 (5f4354f). Pendiente: COD-2 (integrar a4bd724, que sigue solo en `origin/dev`), COD-3 (T4, depende de DEC-4) (ver TODO.md).
+**Estado (2026-11-30):** EN CURSO. T1 a T3 hechas; `dev` se unió a `main` el 2026-11-23 (5f4354f). Pendiente: COD-2 (integrar a4bd724, que sigue solo en `origin/dev`), COD-3 (T4: solo queda `/security`; lo demás se recuperó en `merge-ui-recovery.md`) (ver TODO.md).
 
 Objetivo: llevar a `dev` el sistema visual de `main` (latón, temas oscuro y claro, barra superior de cristal) por capas, conservando las funciones que solo tiene `dev`: editor de roles a pantalla completa, etiquetas de cuentas, logotipos de plataformas, vista previa de auditoría, pantalla de credenciales y menú ocultable. Rama: `dev`. Un commit por paso.
 
@@ -18,7 +18,7 @@ Objetivo: llevar a `dev` el sistema visual de `main` (latón, temas oscuro y cla
 | T1 Colores y temas: `tokens.css` y `tokens.test.ts` de main, módulo de tema y selector, fuente Space Grotesk, pantallas de acceso con el tema activo | S2 | inline | hecho: 953 pruebas web y 78 de ui verdes, tipos y lint limpios; capturas de la pantalla de acceso en los dos temas revisadas | ver `git log` |
 | T2 Marco: barra superior de cristal con marca, idioma, tema y menú de usuario; menú lateral por grupos; pestañas por sección sobre el contenido | S2 | inline | hecho: 957 pruebas web y 90 de ui verdes (barra superior, menú de usuario, grupos, AppShell), tipos y lint limpios; captura de acceso revisada; la pantalla autenticada no se pudo capturar (la Raíz local tiene TOTP propio) | ver `git log` |
 | T3 Componentes compartidos de main: insignia (punto, tono info), insignia de estado, botón, campo, selector, aviso, diálogo y confirmación con cristal, estado vacío, aviso emergente, tabla, paginación, encabezado ordenable, medidor, `PageHeader` con `eyebrow`, `Card` | S4 | inline | hecho: 94 pruebas de ui y 960 web verdes, tipos y lint limpios; captura de acceso revisada | ver `git log` |
-| T4 Pantallas una por una; Inicio con resumen de main arriba y pendientes de dev abajo | S3, S4 | inline | pendiente: COD-3 (depende de DEC-4) | — |
+| T4 Pantallas una por una; Inicio con resumen de main arriba y pendientes de dev abajo | S3, S4 | inline | pendiente: COD-3 | — |
 
 Fuera de la tabla: el commit a4bd724 de `origin/dev` (arreglo de `sso-login-return.test.tsx`) no llegó a `main` con la unión 5f4354f: COD-2.
 

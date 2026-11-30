@@ -11,7 +11,8 @@ Estado verificado contra el código el 2026-11-30.
 | Documento | Trabajo | Estado | Pendiente (IDs de `TODO.md`) |
 | --- | --- | --- | --- |
 | [account-tags.md](account-tags.md) | Etiquetas de cuentas: verlas, filtrar y sugerirlas | HECHO | PRB-1, PRB-2, REV-1 |
-| [adopt-main-ui.md](adopt-main-ui.md) | Llevar a `dev` la interfaz de `main` | EN CURSO | COD-2, COD-3 (depende de DEC-4) |
+| [adopt-main-ui.md](adopt-main-ui.md) | Llevar a `dev` la interfaz de `main` | EN CURSO | COD-2, COD-3 |
+| [merge-ui-recovery.md](merge-ui-recovery.md) | Recuperar la interfaz perdida en la unión de `dev` con `main` | HECHO | COD-3 (solo `/security`), COD-18 |
 | [agent-rules-alignment.md](agent-rules-alignment.md) | Reglas de agentes y precedencia entre documentos | REGISTRO | Fijar por SHA las acciones de `pages.yml` (OPS-12) |
 | [audit-partitioning.md](audit-partitioning.md) | Particionado mensual de la auditoría | HECHO | COD-9, OPS-1, OPS-7, REV-1 |
 | [credential-health.md](credential-health.md) | Salud de credenciales | HECHO | PRB-5, REV-1 |
@@ -41,7 +42,7 @@ Estado verificado contra el código el 2026-11-30.
 | [system-settings.md](system-settings.md) | Ajustes del sistema en la base de datos | DIFERIDO | — |
 | [team-roles-and-manager.md](team-roles-and-manager.md) | Roles, responsable y estado en Equipo | HECHO | REV-1 |
 | [totp-confirm-limit.md](totp-confirm-limit.md) | Límite de intentos al confirmar el 2FA | HECHO | REV-1, DEC-9 |
-| [ui-redesign.md](ui-redesign.md) | Rediseño de la interfaz | EN CURSO | COD-3 (depende de DEC-4), PRB-1, REV-2 |
+| [ui-redesign.md](ui-redesign.md) | Rediseño de la interfaz | EN CURSO | COD-3, PRB-1, REV-2 |
 | [vault-search.md](vault-search.md) | Búsqueda, antigüedad y vistas guardadas (B6) | HECHO | PRB-2, PRB-5, REV-1, DEC-9 |
 
 Pendientes de `TODO.md` sin documento propio todavía: COD-5 (pantalla y API de auditoría), COD-6 (acceso temporal), COD-12 (lint de accesibilidad y textos literales), COD-14 (acceso de emergencia), COD-15 (restablecer factores por el responsable), COD-16 (verificador del ancla), COD-17 (invalidar una versión de clave de datos) y la mayoría de `OPS-*`. Al empezar uno de ellos se crea aquí su documento.
