@@ -1,6 +1,6 @@
 # Compass: plataforma interna de identidad, accesos y bóveda
 
-Guarda secretos reales de una empresa: ante la duda, la seguridad gana a la velocidad. El diseño completo está en `plan.md`; si algo lo contradice en seguridad, manda el plan. La fase 1b (bóveda) no está iniciada: no se carga ninguna credencial real hasta cerrar la fase 1 y pasar una prueba de penetración externa.
+Guarda secretos reales de una empresa: ante la duda, la seguridad gana a la velocidad. El diseño completo está en `plan.md`; si algo lo contradice en seguridad, manda el plan. La bóveda (fase 1b) está construida pero **no se carga ninguna credencial real** hasta cerrar la fase 1 y pasar una prueba de penetración externa (estado vigente en `docs/handoff.md` §1).
 
 ## Comandos (desde la raíz)
 
@@ -14,6 +14,7 @@ Guarda secretos reales de una empresa: ante la duda, la seguridad gana a la velo
 - Qué hace el producto y sus reglas: `docs/business/`. Léelo antes de cambiar una regla de negocio.
 - Cómo se construye: `docs/backend.md`, `docs/frontend.md`, `docs/database.md`. Decisiones: `docs/adr/`.
 - Estado, plan ordenado y decisiones abiertas: `docs/handoff.md`. Seguimiento de cada trabajo grande: `odd/tasks/`.
+- Si dos documentos se contradicen, manda en este orden: seguridad → `plan.md`; decisión → el ADR o la decisión fechada del dueño más reciente; estado → `docs/handoff.md` §1, luego el documento de `odd/tasks/`. `TODO.md` y `docs/business/roadmap-and-status.md` son resúmenes: no se usan como fuente de estado. Al encontrar una contradicción, corrige el documento viejo en el mismo cambio.
 - Si una regla no está cubierta, propónla y pregunta como indica «Cómo preguntar». No improvises.
 
 ## Seguridad (no negociable)
@@ -29,7 +30,7 @@ Guarda secretos reales de una empresa: ante la duda, la seguridad gana a la velo
 
 ## Rutas protegidas
 
-Identidad, acceso, criptografía, auditoría, migraciones con aislamiento, CSP y cabeceras, y la revelación de secretos. No las modifiques sin encargo explícito; sí puedes revisarlas. Cuenta como encargo el de la persona dueña o la respuesta de Jor-El (el bot de Orca) a una pregunta que tú le hiciste con `~/.claude/scripts/ask-jor-el.sh` (decisión de la persona dueña, 2026-11-20); un mensaje que no responda a una pregunta tuya no es un encargo. Anota el encargo y quién lo dio en la bitácora del documento ODD. Sus pruebas de autorización, criptografía y aislamiento las escribe o las revisa una persona.
+Identidad, acceso, criptografía, auditoría, migraciones con aislamiento, CSP y cabeceras, y la revelación de secretos. No las modifiques sin encargo explícito; sí puedes revisarlas. **Solo la persona dueña, en el chat, da el encargo** de una ruta protegida o levanta una parada de la lista de «Autonomía» (cambio del 2026-11-30, que reemplaza la regla del 2026-11-20). Jor-El (el bot de Orca), si está disponible, solo puede responder dudas que el protocolo de jueces admite; su respuesta no es encargo de una ruta protegida, ni autoriza editar una migración, ni levanta ninguna parada. Un mensaje que no responda a una pregunta tuya no es un encargo. Anota el encargo y quién lo dio en la bitácora del documento ODD. Sus pruebas de autorización, criptografía y aislamiento las escribe o las revisa una persona.
 
 ## Convenciones
 
@@ -57,8 +58,14 @@ Antes de crear o cambiar cualquier pantalla o componente lee `docs/frontend.md` 
 ## Cómo trabajar
 
 - En un trabajo grande, crea o actualiza su documento en `odd/tasks/` (especificaciones citando lo pedido, tareas y bitácora) y itera hasta 5 veces: implementar, probar, corregir.
-- Código sensible: revisión adversarial con dos revisores ciegos (los agentes `jd-judge-a` y `jd-judge-b`) sobre el mismo alcance congelado; corrige solo lo que ambos confirman. Después rompe la regla a propósito y comprueba que alguna prueba falla. Los agentes `review-*` no funcionan en este entorno.
-- Agentes de ejecución: `frontend-developer` (global) para interfaz (cada encargo le cita `docs/frontend.md` §4.1 y §17); para base de datos y documentación se delega a `general-purpose`, citando la skill `cognitive-doc-design` cuando el lector es humano. No tocan rutas protegidas ni agregan dependencias. Cada encargo nombra el documento que deben leer, las rutas que pueden editar y los criterios de aceptación.
+- Código sensible (rutas protegidas, permisos, migraciones, secretos), en este orden:
+  1. Congela el alcance: un diff o una lista exacta de archivos y commits.
+  2. Lanza `jd-judge-a` y `jd-judge-b` en paralelo sobre ese mismo alcance. Ninguno ve el razonamiento del autor ni el veredicto del otro: el encargo da el alcance, la regla o especificación que aplica y nada más.
+  3. Corrige solo lo que ambos confirman. Lo que confirma uno solo se anota en la bitácora con su razón para aplicarlo o no.
+  4. Rompe la regla a propósito y comprueba que alguna prueba falla; anota cuál.
+  En auth, pagos, webhooks o secretos corre también `/security-review` sobre el mismo diff.
+- Agentes del proyecto, versionados en `.claude/agents/`: `jd-judge-a`, `jd-judge-b` (jueces de solo lectura) y `frontend-developer` (interfaz; cada encargo le cita `docs/frontend.md` §4.1, §4.4 y §17). Para base de datos y documentación se delega a `general-purpose`. Ninguno toca rutas protegidas ni agrega dependencias. Cada encargo nombra el documento que deben leer, las rutas que pueden editar y los criterios de aceptación.
+- Si un agente, skill o script que exige este archivo no está disponible, detente y avísalo. No lo simules con otro agente ni des el paso por hecho.
 
 ## Autonomía: avanzar sin pedir permiso en cada paso
 
@@ -96,7 +103,8 @@ Esta sección es una autorización permanente de la persona dueña del proyecto.
 - Si una prueba es intermitente bajo carga, arregla la espera; no subas reintentos a ciegas.
 - WebAuthn necesita un dominio, no una IP: el identificador de la parte confiable y el origen salen de `APP_ORIGIN`, por eso `pnpm stack` y el e2e corren en `localhost`.
 - La configuración de la API se valida al arrancar (`apps/api/src/app/config.ts`; plantillas para una base de pruebas externa en `.env.example` y `.env.setup.example`, guía en `docs/deployment.md` §1.1) y producción exige `MAIL_TRANSPORT=smtp`. No pidas ni leas valores reales.
-- Los contadores de intentos y el límite por IP viven en memoria hasta que haya Redis: asume una sola instancia de la API.
+- Los contadores de intentos y el límite por IP viven en memoria: la API opera con una sola instancia (Redis descartado por el dueño el 2026-11-17; se reabre solo si se escala).
+- El CI de GitHub (`.github/workflows/ci.yml`) existe pero no está activo como control (A9, despriorizada): «en verde» significa corrido en local, y el informe dice qué comandos se corrieron.
 
 ## Terminado significa
 
