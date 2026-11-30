@@ -21,10 +21,9 @@ Calidad: los conteos de pruebas por paquete se retiraron de este documento porqu
 
 | Elemento | Situación | Qué hacer |
 | --- | --- | --- |
-| **Remoto de git** | **Ya existe** (`origin`, en GitHub; 2026-10-27). Subir cambios lo decide la persona dueña | Se sube solo cuando la persona dueña lo pide en ese momento, sin `--force` y a la misma rama (regla en `CLAUDE.md`). Además, se puede generar una copia portátil: un archivo `compass.bundle` (ver sección 3) |
+| **Remoto de git** | **Ya existe** (`origin`, en GitHub) | `git push` solo cuando una persona lo pide, sin `--force` y a la misma rama (regla en `CLAUDE.md`). Además, se puede generar una copia portátil: un archivo `compass.bundle` (ver sección 3) |
 | Documento original del plan en Word | Sin versionar, solo en la máquina original | La versión viva es `plan.md`; el Word es la fuente del usuario |
-| Reglas personales del autor (commits convencionales sin atribución de IA, respuestas breves, verificar antes de afirmar) | Viven en la configuración personal del autor, no en el repositorio | Están resumidas en `CLAUDE.md` y en la sección 6 de este documento |
-| Agentes de IA del proyecto (`jd-judge-a`, `jd-judge-b`, `frontend-developer`) | Versionados en `.claude/agents/` desde el 2026-11-30 (antes vivían solo en la máquina original) | Nada: se cargan al abrir Claude Code en la raíz del repositorio |
+| Agentes y reglas de IA del proyecto | Versionados en `.claude/agents/` y `.claude/rules/` | Nada: se cargan al abrir Claude Code en la raíz del repositorio |
 | Registro de habilidades de las herramientas de IA | Generado automáticamente y ya excluido del repositorio | Se regenera solo; no importa |
 | Clave local de pruebas del servicio de claves | Se crea sola al arrancar y está excluida del repositorio | No hay datos persistentes que recuperar: el entorno local es efímero |
 | Secretos, contraseñas reales, datos de producción | **No existen.** Las únicas contraseñas son de prueba y están a la vista | Nada que migrar |
@@ -178,12 +177,12 @@ Fases 2, 3, 5, 6 y 7 según `plan.md` (proveedor de inicio de sesión único, SA
 ## 6. Cómo se trabaja aquí (convenciones)
 
 - **Método:** cada tarea grande tiene un documento en `odd/tasks/` con especificaciones (citando lo pedido), tareas y bitácora. Se trabaja en ciclos de implementar, ejecutar pruebas y corregir, **hasta 5 iteraciones** por tarea.
-- **Revisión adversarial:** para código sensible (identidad, acceso, criptografía, auditoría, interfaz de sesión) se usan dos revisores ciegos con el mismo alcance congelado; solo se corrige lo que ambos confirman; hasta dos rondas de corrección y re-revisión. Complementa con **mutación manual**: romper a propósito la regla y comprobar que alguna prueba falla; si ninguna falla, la prueba no sirve.
+- **Revisión adversarial y mutación manual:** el protocolo está en `CLAUDE.md` («Cómo trabajar»): alcance congelado, dos jueces ciegos, se corrige lo que ambos confirman y se rompe la regla a propósito para comprobar que alguna prueba falla.
 - **Rutas protegidas** (identidad, acceso, criptografía, auditoría, migraciones con aislamiento, CSP y cabeceras, revelación de secretos): cambios solo por encargo humano explícito, con revisión doble.
 - **Dependencias:** versión exacta, antigüedad mínima de 7 días y aprobación humana. TypeScript se mantiene en 6.0 (la 7 rompe el análisis estático) y todo el repositorio es ESM.
-- **Commits:** convencionales, por parte terminada, **sin líneas de atribución a herramientas de IA**. No se sube nada al remoto sin decisión del equipo.
+- **Commits:** convencionales, por parte terminada, **sin líneas de atribución a herramientas de IA**. `git push` solo cuando una persona lo pide.
 - **Documentación:** la de `docs/business` describe solo lógica de negocio, sin código; las guías de ingeniería explican reglas y decisiones sin pegar código.
-- **Agentes:** funcionan bien los de documentación, base de datos, frontend, control de versiones y los dos revisores ciegos. Los revisores de la familia "review-*" **no sirven aquí** salvo con la herramienta nativa de revisión instalada.
+- **Agentes:** los del proyecto (`jd-judge-a`, `jd-judge-b` y `frontend-developer`) están versionados en `.claude/agents/`, y las reglas de interfaz en `.claude/rules/`. No se depende de agentes ni de skills de la configuración personal de nadie.
 
 ## 7. Trampas conocidas del entorno
 

@@ -498,23 +498,18 @@ Reglas que aplican a todo el backend:
 
 ## 14. Trabajo con agentes
 
-Se puede apoyar el desarrollo del backend en los agentes de Claude Code disponibles a nivel global. Son una ayuda para ejecutar: **todo lo que produzcan debe cumplir esta guía y pasar revisión humana**.
+Se puede apoyar el desarrollo del backend en agentes de Claude Code. Son una ayuda para ejecutar: **todo lo que produzcan debe cumplir esta guía y pasar revisión humana**. Solo se cuenta con los agentes integrados de Claude Code y los versionados en `.claude/agents/`; si falta uno, no se sustituye en silencio.
 
 ### Agentes y para qué sirven
 
-| Agente               | Úsalo para                                                                                            | Límites                                              |
-| -------------------- | ----------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
-| `general-purpose`    | Implementar un caso de uso, repositorio o controlador con sus pruebas, cuando el alcance está acotado | Escribe código; necesita rutas permitidas explícitas |
-| `typescript-pro`     | Tipos de marca, tipos genéricos del resultado, tipos derivados de `contracts`, utilidades tipadas     | Solo tipos y utilidades; no decide arquitectura      |
-| `Explore`            | Mapear dónde vive algo o cómo fluye una petición, sin tocar nada                                      | Solo lectura                                         |
-| `Plan`               | Diseñar la implementación de una funcionalidad antes de escribirla                                    | No escribe archivos                                  |
-| `review-risk`        | Revisar seguridad, permisos, exposición de datos y dependencias                                       | Revisión; no corrige                                 |
-| `review-resilience`  | Revisar reintentos, fallas parciales, transacciones, concurrencia                                     | Revisión; no corrige                                 |
-| `review-reliability` | Revisar valor y determinismo de las pruebas, bordes y regresiones                                     | Revisión; no corrige                                 |
-| `review-readability` | Revisar nombres, complejidad y tamaño del cambio                                                      | Revisión; no corrige                                 |
-| `git`                | Commits granulares con Conventional Commits                                                           | Pide confirmar el alcance antes de preparar archivos |
+| Agente | Úsalo para | Límites |
+| --- | --- | --- |
+| `general-purpose` | Implementar un caso de uso, repositorio o controlador con sus pruebas, cuando el alcance está acotado | Escribe código; necesita rutas permitidas explícitas |
+| `Explore` | Mapear dónde vive algo o cómo fluye una petición, sin tocar nada | Solo lectura |
+| `Plan` | Diseñar la implementación de una funcionalidad antes de escribirla | No escribe archivos |
+| `jd-judge-a`, `jd-judge-b` | Revisión ciega en pareja de un alcance congelado (protocolo en `CLAUDE.md`, «Cómo trabajar») | Solo lectura; entregan hallazgos con evidencia |
 
-No hay un agente específico de backend: la implementación la hace `general-purpose` con un encargo preciso. La revisión (`review-*`) es independiente de quien escribió el código.
+No hay un agente específico de backend: la implementación la hace `general-purpose` con un encargo preciso, y la revisión la hacen los jueces, independientes de quien escribió el código.
 
 ### Cómo delegar
 
@@ -528,7 +523,7 @@ No hay un agente específico de backend: la implementación la hace `general-pur
 ### Lo que los agentes no hacen
 
 - **No agregan dependencias**: proponen y se detienen.
-- **No escriben en módulos protegidos** (`identity`, `access`, `crypto`, `audit`), migraciones con RLS ni configuración de CSP y cabeceras, salvo encargo humano explícito. Sí pueden **revisarlos**.
+- **No escriben en módulos protegidos** (`identity`, `access`, `crypto`, `audit`), migraciones con RLS ni configuración de CSP y cabeceras, ni siquiera con encargo: con el encargo de la persona dueña, eso lo hace la sesión principal. Sí pueden **revisarlos**.
 - **No editan migraciones ya aplicadas.**
 - **No leen archivos de entorno** ni datos de producción; no ejecutan comandos de red ni de despliegue.
 - **No escriben las pruebas de la matriz de autorización** ni las de criptografía y aislamiento de tenants sin revisión humana línea por línea: si quien escribe el código escribe también la prueba, puede codificar el mismo error en ambos.
@@ -537,7 +532,7 @@ No hay un agente específico de backend: la implementación la hace `general-pur
 ### Revisión
 
 - En rutas protegidas se revisa línea por línea con dos personas; "las pruebas pasan" no basta.
-- Tras un cambio sensible (autorización, criptografía, auditoría, transacciones), se usan los revisores `review-*` pertinentes como segunda opinión independiente y sus hallazgos se triagean antes de actuar.
+- Tras un cambio sensible (autorización, criptografía, auditoría, transacciones), se sigue el protocolo de revisión de `CLAUDE.md`: los dos jueces a ciegas, corregir lo que ambos confirman y mutación manual.
 
 ## 15. Definición de terminado (backend)
 

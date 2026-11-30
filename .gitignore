@@ -12,9 +12,10 @@ coverage/
 .DS_Store
 # Clave local de KMS de desarrollo (nunca versionar)
 .local-kms/
-# Archivos temporales de agentes; los agentes del proyecto sí se versionan
+# Archivos locales de Claude Code; los agentes y reglas del proyecto sí se versionan
 .claude/*
 !.claude/agents/
+!.claude/rules/
 *.log
 
 # Copia congelada del build para las pruebas de navegador

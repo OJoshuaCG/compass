@@ -452,16 +452,14 @@ Todo lo del plan, convertido en reglas verificables:
 
 ## 16. Trabajo con agentes de frontend
 
-Se puede apoyar el desarrollo del frontend en agentes de Claude Code. `frontend-developer` está versionado en `.claude/agents/`; los demás de esta tabla son globales y pueden no existir en tu máquina: si falta uno, no se sustituye en silencio. Son una ayuda para ejecutar, no una excepción a las reglas: **todo lo que produzcan debe cumplir esta guía**, y un humano revisa y se responsabiliza del resultado.
+Se puede apoyar el desarrollo del frontend en agentes de Claude Code versionados en `.claude/agents/`; las reglas de `.claude/rules/web-ui.md` se cargan en la sesión principal al tocar la web, y a un agente delegado se le pide leerlas en el encargo. Son una ayuda para ejecutar, no una excepción a las reglas: **todo lo que produzcan debe cumplir esta guía**, y un humano revisa y se responsabiliza del resultado.
 
 ### Agentes y para qué sirven
 
 | Agente | Úsalo para | Límites |
 | --- | --- | --- |
 | `frontend-developer` | Construir componentes de `shared/ui`, pantallas de un feature, formularios, tablas con la tabla estándar, pruebas de componente | Escribe código; necesita alcance de archivos explícito |
-| `typescript-pro` | Tipos de marca, tipos genéricos de la tabla y de la consulta de tablas, cliente HTTP tipado, tipos derivados de `contracts` | Solo tipos y utilidades; no decide arquitectura |
-| `ui-ux-designer` | Auditar accesibilidad, contraste, consistencia con los tokens y usabilidad de una pantalla o componente | Solo lectura; entrega hallazgos, no edita |
-| Skill `ui-ux-pro-max` | Consultar criterios de interfaz, accesibilidad y tipografía al diseñar o revisar. El sistema del proyecto (§4.1) manda sobre cualquier recomendación genérica | Orienta; no sustituye los tokens ni la guía |
+| `jd-judge-a`, `jd-judge-b` | Revisión ciega en pareja de una pantalla terminada o de código sensible (protocolo en `CLAUDE.md`) | Solo lectura; entregan hallazgos con evidencia |
 
 ### Cómo delegar
 
@@ -475,7 +473,7 @@ Se puede apoyar el desarrollo del frontend en agentes de Claude Code. `frontend-
 ### Lo que los agentes no hacen
 
 - **No agregan dependencias.** Si creen que hace falta una, la proponen y se detienen (regla del plan).
-- **No tocan rutas protegidas** sin que un humano lo pida: CSP y cabeceras, autenticación y reautenticación, el revelador de secretos y todo lo que maneje secretos.
+- **No tocan rutas protegidas**, ni siquiera con encargo (eso lo hace la sesión principal): CSP y cabeceras, autenticación y reautenticación, el revelador de secretos y todo lo que maneje secretos.
 - **No leen archivos de entorno** ni datos de producción; no ejecutan comandos de red ni de despliegue.
 - **No inventan estilos:** nada de colores, tamaños ni sombras literales; solo tokens.
 - **No marcan como terminado** lo que no comprobaron.
@@ -484,11 +482,11 @@ Se puede apoyar el desarrollo del frontend en agentes de Claude Code. `frontend-
 
 - Todo código de agente pasa por revisión humana, como cualquier PR. En rutas protegidas se revisa línea por línea y con dos revisores; "las pruebas pasan" no es criterio suficiente.
 - Las pruebas de comportamiento críticas (secretos fuera de la caché, tabla de datos, manejo de `403` por reautenticación) las escribe o las revisa una persona: si el mismo agente escribe el código y su prueba, puede repetir el mismo error en ambos.
-- Para una revisión independiente de una pantalla terminada, se usa `ui-ux-designer` (solo lectura) y sus hallazgos se triagean antes de actuar sobre ellos.
+- Para una revisión independiente de una pantalla terminada se usan los dos jueces a ciegas, con §4.1, §4.4, §13 y §17 como criterio, y sus hallazgos se triagean antes de actuar. Cualquier skill de diseño que tenga cada persona puede aportar criterios de accesibilidad, pero no cambia los tokens ni el sistema visual.
 
 ## 17. Reglas de agente para `apps/web`
 
-Las reglas que un agente debe respetar al trabajar en `apps/web` son estas. Si se publican como archivo de instrucciones propio de `apps/web`, deben coincidir con esta lista:
+Las reglas que un agente debe respetar al trabajar en `apps/web` son estas. `.claude/rules/web-ui.md` es su versión cargable y debe coincidir con esta lista y con §4.1:
 
 1. Sigue esta guía. Si algo no está cubierto, propónlo y detente.
 2. Usa siempre componentes de `shared/ui`. Toda tabla es la tabla estándar.
@@ -499,7 +497,7 @@ Las reglas que un agente debe respetar al trabajar en `apps/web` son estas. Si s
 7. Los secretos solo en el estado local del componente; nunca en Query, contexto ni almacenamiento.
 8. No agregues dependencias. Si crees que hace falta una, propónla y detente.
 9. Nunca leas archivos de entorno ni datos de producción.
-10. No toques rutas protegidas (CSP, autenticación, revelador de secretos) salvo encargo humano explícito.
+10. No toques rutas protegidas (CSP, autenticación, revelador de secretos) sin el encargo de la persona dueña; un agente delegado no las toca nunca.
 11. Si trabajas como agente delegado, limítate a las rutas indicadas en el encargo.
 12. Todo componente o pantalla nuevo o cambiado se diseña para móvil primero y se valida a 375 px (§4.4): sin scroll horizontal de página, campos de 16 px, controles táctiles de 40 px en móvil, pies de acciones con `flex-wrap`. Un encargo de interfaz sin esa validación no se da por terminado.
 
