@@ -193,14 +193,63 @@ describe('accounts table', () => {
   });
 });
 
-describe('inventory view', () => {
-  it('is no longer offered, even with vault.inventory.read, and is never requested', async () => {
-    const api = setup({}, [...ALL_ACCOUNT_PERMISSIONS, 'vault.inventory.read']);
+describe('inventory', () => {
+  const INVENTORY_ACCOUNT = accountFixture({
+    id: '22222222-2222-4222-8222-222222222225',
+    displayName: 'Tesorería',
+    tags: ['finanzas'],
+    myLevel: null,
+    passwordAge: 'unknown',
+  });
+
+  it('hides the inventory tab without vault.inventory.read and never requests it', async () => {
+    const api = setup();
     renderApp('/accounts');
     await rowsLoaded();
-    expect(screen.queryByRole('tab')).toBeNull();
+    expect(screen.queryByRole('tab', { name: es.accounts['tabs.inventory'] })).toBeNull();
     expect(api.callsTo('GET', '/accounts/inventory')).toHaveLength(0);
     expect(api.callsTo('GET', '/accounts/inventory/tags')).toHaveLength(0);
+  });
+
+  it('shows the inventory with metadata only: no level, no link to the detail and no actions', async () => {
+    const user = userEvent.setup();
+    const api = setup(
+      {
+        'GET /accounts/inventory': page([INVENTORY_ACCOUNT]),
+        'GET /accounts/inventory/tags': jsonResponse({ data: ['finanzas'] }),
+      },
+      [...ALL_ACCOUNT_PERMISSIONS, 'vault.inventory.read'],
+    );
+    const { container } = renderApp('/accounts');
+    await rowsLoaded();
+    await user.click(screen.getByRole('tab', { name: es.accounts['tabs.inventory'] }));
+    const table = await screen.findByRole('table', { name: es.accounts['inventory.caption'] });
+    await within(table).findByText('Tesorería');
+    const headers = within(table)
+      .getAllByRole('columnheader')
+      .map((header) => header.textContent);
+    expect(headers).not.toContain(es.accounts['col.level']);
+    // Ver la cuenta en el inventario no da acceso: su nombre no enlaza al detalle.
+    expect(within(table).queryByRole('link', { name: 'Tesorería' })).toBeNull();
+    expect(screen.queryByRole('button', { name: editLabel('Tesorería') })).toBeNull();
+    expect(screen.queryByRole('button', { name: archiveLabel('Tesorería') })).toBeNull();
+    expect(screen.queryByRole('group', { name: es.accounts['filter.label'] })).toBeNull();
+    expect(await screen.findByRole('option', { name: 'finanzas' })).toBeInTheDocument();
+    const [call] = api.callsTo('GET', '/accounts/inventory');
+    // El servidor rechaza `filter` en el inventario: la pantalla nunca lo envía.
+    expect(call?.search.has('filter')).toBe(false);
+    expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it('shows a permission-denied error from the server in the inventory', async () => {
+    const user = userEvent.setup();
+    setup({ 'GET /accounts/inventory': problem(403, 'AUTHZ.PERMISSION') }, [
+      'vault.inventory.read',
+    ]);
+    renderApp('/accounts');
+    await rowsLoaded();
+    await user.click(screen.getByRole('tab', { name: es.accounts['tabs.inventory'] }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(es.errors['AUTHZ.PERMISSION']);
   });
 });
 

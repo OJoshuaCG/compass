@@ -15,6 +15,11 @@ export type AccountsToolbarProps = {
   /** Etiqueta activa; `undefined` = todas. */
   tag: string | undefined;
   onTagChange: (tag: string | undefined) => void;
+  /**
+   * Muestra las fichas de filtro rápido. El inventario las oculta: revisar contraseñas o el 2FA
+   * de cuentas sin acceso revelaría el estado de sus secretos, y el servidor rechaza ese filtro.
+   */
+  showQuickFilters?: boolean;
   /** Controles adicionales al final de la barra (p. ej. las vistas guardadas). */
   children?: ReactNode;
 };
@@ -31,6 +36,7 @@ export function AccountsToolbar({
   tags,
   tag,
   onTagChange,
+  showQuickFilters = true,
   children,
 }: AccountsToolbarProps) {
   const { t } = useTranslation(['accounts', 'common']);
@@ -70,24 +76,26 @@ export function AccountsToolbar({
           ))}
         </NativeSelect>
       ) : null}
-      <div role="group" aria-label={t('filter.label', { ns: 'accounts' })} className="flex gap-2">
-        {chips.map((chip) => {
-          const isActive = chip.value === filter;
-          return (
-            <Button
-              key={chip.label}
-              size="sm"
-              variant={isActive ? 'primary' : 'secondary'}
-              aria-pressed={isActive}
-              onClick={() => {
-                onFilterChange(chip.value);
-              }}
-            >
-              {chip.label}
-            </Button>
-          );
-        })}
-      </div>
+      {showQuickFilters ? (
+        <div role="group" aria-label={t('filter.label', { ns: 'accounts' })} className="flex gap-2">
+          {chips.map((chip) => {
+            const isActive = chip.value === filter;
+            return (
+              <Button
+                key={chip.label}
+                size="sm"
+                variant={isActive ? 'primary' : 'secondary'}
+                aria-pressed={isActive}
+                onClick={() => {
+                  onFilterChange(chip.value);
+                }}
+              >
+                {chip.label}
+              </Button>
+            );
+          })}
+        </div>
+      ) : null}
       {children}
     </div>
   );

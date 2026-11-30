@@ -19,9 +19,13 @@ export const accountsKeys = {
   /** Prefijo de los listados: una mutación los invalida de una vez. */
   lists: () => [...accountsKeys.all, 'list'] as const,
   mine: () => [...accountsKeys.lists(), 'mine'] as const,
+  /** Inventario de la organización: solo metadatos, sin nivel propio ni acceso. */
+  inventory: () => [...accountsKeys.lists(), 'inventory'] as const,
   platforms: () => [...accountsKeys.all, 'platforms'] as const,
   /** Etiquetas en uso: cambian con cada alta, edición o archivo, igual que los listados. */
   tags: () => [...accountsKeys.all, 'tags'] as const,
+  /** Etiquetas en uso en todo el inventario (exige `vault.inventory.read`). */
+  inventoryTags: () => [...accountsKeys.all, 'inventory-tags'] as const,
   /** Vistas guardadas de la persona: no cuelgan de `lists()` porque no se recargan con las cuentas. */
   savedViews: () => [...accountsKeys.all, 'saved-views'] as const,
   /** Credenciales de una cuenta para la lista en árbol: solo metadatos, nunca usuario ni contraseña. */
@@ -35,11 +39,30 @@ export const accountsKeys = {
 export const fetchAccountsPage = createListFetcher(apiClient, '/accounts', accountListItemSchema);
 
 /**
+ * `GET /accounts/inventory?cursor=&limit=&q=&tag=` (exige `vault.inventory.read`): solo metadatos de
+ * todas las cuentas activas de la organización. Sin `filter`: el servidor lo rechaza porque los
+ * filtros rápidos revelarían el estado de secretos a los que no se tiene acceso.
+ */
+export const fetchInventoryPage = createListFetcher(
+  apiClient,
+  '/accounts/inventory',
+  accountListItemSchema,
+);
+
+/**
  * `GET /accounts/tags`: etiquetas distintas en uso, ya ordenadas. Salen solo de cuentas con acceso
  * efectivo: nunca revelan etiquetas de cuentas ajenas.
  */
 export async function fetchAccountTags(signal?: AbortSignal, client: ApiClient = apiClient) {
   const response = await client.get('/accounts/tags', accountTagsResponseSchema, {
+    ...(signal === undefined ? {} : { signal }),
+  });
+  return response.data;
+}
+
+/** `GET /accounts/inventory/tags` (exige `vault.inventory.read`): etiquetas en uso en todo el inventario. */
+export async function fetchInventoryTags(signal?: AbortSignal, client: ApiClient = apiClient) {
+  const response = await client.get('/accounts/inventory/tags', accountTagsResponseSchema, {
     ...(signal === undefined ? {} : { signal }),
   });
   return response.data;
