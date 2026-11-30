@@ -1,6 +1,6 @@
 # Fase 2: Compass como proveedor OIDC (SSO)
 
-**Estado (2026-11-30):** HECHO: construida y apagada por defecto (`OIDC_ENABLED`). Pendiente: COD-2, COD-11 (con DEC-11), PRB-2 (flujo SSO real), PRB-4, PRB-6 (jueces de T13), REV-1, REV-2, OPS-10 (ver TODO.md).
+**Estado (2026-11-30):** HECHO: construida y apagada por defecto (`OIDC_ENABLED`). Pendiente: COD-11 (con DEC-11), PRB-2 (flujo SSO real), PRB-4, PRB-6 (jueces de T13), REV-1, REV-2, OPS-10 (ver TODO.md).
 
 - **Objetivo**: que Compass sea proveedor de inicio de sesión único por OIDC con `oidc-provider` 9.13.3, con una sola sesión raíz (ADR 0050 y ADR 0051).
 - **Rama**: `main` (autorizado por el CLAUDE.md del proyecto). **Entrega**: commits por unidad, sin push.

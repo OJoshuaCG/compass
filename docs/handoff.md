@@ -12,16 +12,16 @@ Se actualiza cuando cambia el estado de una fase. Última verificación contra e
 | 1a · Identidad | **Hecha en lo funcional.** Invitación con enlace, contraseña, 2FA obligatorio (TOTP y passkeys opcionales), sesiones, reautenticación con TOTP o passkey, gestión de personas, cambio de rango, roles y permisos especiales, alta de la primera organización por enlace, códigos de emergencia y recuperación de la Raíz por dos custodios | COD-10 (cerrar sesiones al cambiar roles), COD-15 (restablecer factores por el responsable, según DEC-16), e2e de navegador (PRB-2, PRB-3), revisión humana (REV-1), decisiones DEC-5 a DEC-8 |
 | 1b · Bóveda y 2FA | **Hecha en lo funcional.** Cuentas, credenciales con versiones y restauración, revelado con reautenticación y límite por hora, compartición con personas y grupos, 2FA en el servidor (clave manual, imagen, captura de pestaña, Google Authenticator), importación por CSV, búsqueda con índice ciego, vistas guardadas y etiquetas | COD-4 (aislar el generador de TOTP, exigido antes de producción), e2e de navegador (PRB-2), pruebas puntuales (PRB-5), REV-1, decisiones DEC-9. La entrega por celular pasó a v1.1 |
 | 1c · Gobernanza | **En curso.** Hechos: bajas con reasignación y rotación a 72 h, transferencia de la Raíz, salud de credenciales, ancla diaria de auditoría, particionado mensual, panel de alertas `/alerts` (correo, Telegram de infraestructura y SMTP por organización) | Pantalla y API de auditoría (COD-5), acceso temporal (COD-6), alertas críticas (COD-7), huecos de las bajas (COD-8), retiro de particiones (COD-9), acceso de emergencia (COD-14, según DEC-16) |
-| 2 · Proveedor OIDC (SSO) | **Construida, apagada por defecto** (`OIDC_ENABLED`). Clientes por organización, claves de firma cifradas y auditadas, consentimiento, reautenticación, cascada de revocación y cierre por canal trasero | COD-2, COD-11, PRB-4, REV-2, OPS-10 (cliente real, modelo de amenazas de `federation`) |
+| 2 · Proveedor OIDC (SSO) | **Construida, apagada por defecto** (`OIDC_ENABLED`). Clientes por organización, claves de firma cifradas y auditadas, consentimiento, reautenticación, cascada de revocación y cierre por canal trasero | COD-11, PRB-4, REV-2, OPS-10 (cliente real, modelo de amenazas de `federation`) |
 | 4 · Códigos entrantes | **Construida salvo la operación real.** Sondeo IMAP en proceso propio, vistas filtradas por plantilla, compartición, revelado auditado de restablecimientos, borrado y vista previa del correo a petición | COD-1 (rutas sin declarar en la matriz), PRB-3, OPS-8 (servidor IMAP real), DEC-10 (revisión legal). El SMS pasó a v1.1 |
 | Puerta de producción | **No iniciada.** **No se carga ninguna credencial real** | Lista completa en `TODO.md`, «Puerta de producción» |
 | 3, 5, 6 y 7 | No iniciadas | Ver `plan.md`; reevaluarlas tras la prueba de penetración (DEC-15) |
 
-**Calidad.** No hay una corrida completa de pruebas registrada después de unir `dev` en `main` (2026-11-23). La verificación del 2026-11-30 fue estática (código, migraciones, pruebas escritas y `git log`) y encontró dos fallas que se esperan en esa corrida: la matriz de autorización no declara 12 rutas (COD-1) y una prueba del retorno SSO quedó sin el arreglo que está en `origin/dev` (COD-2). Ninguna prueba marcada `SENSIBLE` tiene revisión humana registrada (REV-1). Al correr la suite (PRB-1), anota aquí la fecha y el resultado.
+**Calidad (corrida completa del 2026-11-30, Podman y Chrome locales).** `pnpm e2e`: 32 de 32. `@iam/web` 1206 de 1206, `@iam/ui` 103 de 103, `@iam/contracts` 16 de 16, `@iam/i18n` 25 de 25. `@iam/api` 3021 de 3023: fallan las dos pruebas de la matriz de autorización por 14 rutas sin declarar (COD-1, ruta protegida). `@iam/db` 258 de 258 en 4 de 6 corridas de la latencia mixta de auditoría; en las otras 2 su p95 queda en 1015 y 1018 ms contra un umbral de 1000 ms (DEC-18). Ninguna prueba marcada `SENSIBLE` tiene revisión humana registrada (REV-1). Detalle de las fallas corregidas en `odd/tasks/e2e-after-merge.md`.
 
 ## 2. Qué sigue, en orden
 
-1. **Dejar la suite en verde:** COD-1, COD-2 y PRB-1. Sin esto, nada de lo demás se puede dar por terminado.
+1. **Dejar la suite en verde:** COD-1 y PRB-1. Sin esto, nada de lo demás se puede dar por terminado.
 2. **Decisiones del dueño que destraban trabajo:** DEC-1 (prueba de penetración), DEC-3 (CI), DEC-16 (acceso de emergencia y restablecimiento de factores) (diseño perdido en la unión), DEC-5 (sesiones al cambiar roles) y DEC-2 (guardia, antes de COD-7).
 3. **Cerrar la fase 1c:** COD-5, COD-6, COD-7, COD-8 y COD-9 (todas en rutas protegidas: piden el encargo una sola vez para el lote).
 4. **COD-4**, aislar el generador de TOTP.
@@ -34,7 +34,7 @@ Se actualiza cuando cambia el estado de una fase. Última verificación contra e
 | Elemento | Situación | Qué hacer |
 | --- | --- | --- |
 | Remoto de git | Existe (`origin`, en GitHub) | `git push` solo cuando una persona lo pide, sin `--force` y a la misma rama (`CLAUDE.md`). Copia portátil: `git bundle create compass.bundle --all` |
-| Rama `dev` | `origin/dev` tiene 2 commits que no están en `main` (a4bd724 y su unión) | COD-2 |
+| Rama `dev` | `origin/dev` tiene 2 commits que no están en `main` (a4bd724 y su unión); el cambio de a4bd724 ya se trajo el 2026-11-30, así que no queda nada por integrar | — |
 | Documento original del plan en Word | Sin versionar, solo en la máquina original | La versión viva es `plan.md` |
 | Agentes y reglas de IA del proyecto | Versionados en `.claude/agents/` y `.claude/rules/` | Nada: se cargan al abrir Claude Code en la raíz |
 | Clave local de pruebas del servicio de claves | Se crea sola al arrancar y está excluida del repositorio | Nada: el entorno local es efímero |

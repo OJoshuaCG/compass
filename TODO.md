@@ -15,8 +15,7 @@ Estado verificado contra el código el 2026-11-30, sin ejecutar pruebas porque n
 
 | ID | Qué falta | Área | Puerta | Protegida | Antes | Detalle |
 | --- | --- | --- | --- | --- | --- | --- |
-| COD-1 | Declarar en la matriz de autorización las 5 rutas de `/inbound/receipts/…` (borrado y vista previa de correo) y las 7 de `/integrations/smtp`. **La prueba «every route classified» falla hoy** | Transversal | sí | sí (prueba de autorización) | — | `apps/api/test/authorization-matrix.e2e.test.ts`; `odd/tasks/inbound-mail-delete.md`, `odd/tasks/smtp-mail-settings.md` |
-| COD-2 | Integrar en `main` el commit a4bd724 de `origin/dev`: `sso-login-return.test.tsx` no pasa por el paso «Continuar» del inicio de sesión | OIDC | sí | no | — | `odd/tasks/adopt-main-ui.md` |
+| COD-1 | Declarar en la matriz de autorización las 14 rutas que faltan: 5 de `/inbound/receipts/…` (borrado y vista previa de correo), 6 de `/integrations/smtp` y 3 de salud de credenciales (`/accounts/:accountId/health`, `/credential-health/groups/:groupId`, `/credential-health/organization`). **Las dos pruebas de la matriz fallan hoy** (verificado el 2026-11-30; es lo único que falla en `@iam/api`, 3021 de 3023) | Transversal | sí | sí (prueba de autorización) | — | `apps/api/test/authorization-matrix.e2e.test.ts`; `odd/tasks/inbound-mail-delete.md`, `odd/tasks/smtp-mail-settings.md`, `odd/tasks/credential-health.md` |
 | COD-3 | Agregar el `eyebrow` del encabezado en Seguridad (`/security`), lo único que quedó pendiente de recuperar del diseño perdido al unir `dev` en `main`. Es ruta protegida (`features/security`) y no entró en el encargo del 2026-11-30 | Interfaz | no | sí | adopt-main-ui T4 | `odd/tasks/merge-ui-recovery.md` |
 | COD-4 | Aislar el generador de TOTP en su propio proceso; hoy corre dentro de la API (`container.ts`). El ADR 0034 lo exige antes de producción | Bóveda | sí | sí | N4 | `docs/adr/0034-totp-generator-in-api-process.md` |
 | COD-5 | API de lectura de auditoría con alcance (toda la organización o subárbol) y pantalla real. `/audit` hoy es una maqueta con datos ficticios, solo en desarrollo | Gobernanza | sí | sí | R1 | `docs/business/governance.md` |
@@ -32,18 +31,18 @@ Estado verificado contra el código el 2026-11-30, sin ejecutar pruebas porque n
 | COD-15 | Restablecer los factores de una persona que perdió TOTP, passkeys y códigos: lo hace su responsable (o la Raíz) con reautenticación y motivo, conservando sus comparticiones. Depende de DEC-16 | Identidad | según DEC-16 | sí | AU-13 | `docs/business/authentication.md` |
 | COD-16 | Verificador diario del ancla: comparar el bucket con la base (el evento anclado sigue existiendo con ese hash y la cadena no retrocede). `verify-audit-chain` solo revisa la cadena dentro de la base | Gobernanza | sí | sí (auditoría) | H1 (verificador) | `docs/runbooks/anchor-audit.md` |
 | COD-17 | Invalidar una versión de clave de datos recién creada si su rotación sale mal (hoy no hay vuelta atrás y las versiones son inmutables). Necesita ADR | Criptografía | sí | sí | F4a | `docs/ops-commands/rotate-dek.md`, `docs/adr/0040-dek-rotation-and-cache-coherence.md` |
-| COD-18 | Las pruebas de navegador (`pnpm e2e`) fallan en 8 casos y 21 no llegan a correr desde la unión de `dev` en `main`. Verificado el 2026-11-30 sobre el código previo a la recuperación de la interfaz: mismo resultado. Fallan los recorridos de entrada, salida, reautenticación con passkey, bóveda, importación y responsive; el inicio de sesión en dos pasos funciona a mano, así que la causa está en las pruebas o en sus esperas | Transversal | sí | no | — | `e2e/tests/`, `odd/tasks/merge-ui-recovery.md` |
 
 ## Pruebas
 
 | ID | Qué falta | Área | Puerta | Detalle |
 | --- | --- | --- | --- | --- |
-| PRB-1 | Correr `pnpm test` y `pnpm build && pnpm e2e` completos y anotar fecha y resultado en `docs/handoff.md` §1. No hay corrida registrada después de unir `dev` en `main` (2026-11-23), y se espera que COD-1 y COD-2 fallen | Transversal | sí | — |
+| PRB-1 | Dejar `pnpm test` y `pnpm e2e` completos en verde. Corrida del 2026-11-30 (ver `docs/handoff.md` §1): `pnpm e2e` 32 de 32; falla solo la matriz (COD-1) y, de forma intermitente, la latencia mixta (DEC-18) | Transversal | sí | — |
 | PRB-2 | e2e de navegador que no existen: compartir con persona y con grupo; flujos del 2FA (manual, confirmar, código, exportar, retirar, desbloquear); búsqueda, vistas guardadas y etiquetas; grupos; permisos especiales y diálogo «Acceso»; enlace de invitación; `/setup`; borrado y vista previa de correo; flujo SSO real | Transversal | sí | `odd/tasks/e2e-import-specs.md` |
 | PRB-3 | e2e HTTP de `POST /setup` y de las rutas de `/inbound/receipts/…` | Identidad, correo | sí | `odd/tasks/first-root-setup.md`, `odd/tasks/inbound-mail-delete.md` |
 | PRB-4 | Agregar `/sso/clients` y los anchos 1024 y 1440 a `e2e/tests/responsive.spec.ts` | Interfaz | no | `odd/tasks/phase-2-oidc-sso.md` T14 |
 | PRB-5 | Pruebas puntuales: atomicidad de `restoreVersion` con un cifrador que falla; plan de ejecución del índice ciego; vistas guardadas con una segunda organización; prueba de base de datos de la migración 0042; `ON CONFLICT` del trigger de techo de rango | Bóveda, identidad | sí | `odd/tasks/restore-version-permission.md`, `odd/tasks/vault-search.md`, `odd/tasks/credential-health.md` |
 | PRB-6 | Jueces ciegos y mutación que no tienen registro: enlace de invitación; auditoría de plataforma de claves OIDC (T13, se revisó sin jueces); integraciones T3 | Identidad, OIDC, integraciones | sí | `odd/tasks/invitation-link.md`, `odd/tasks/phase-2-oidc-sso.md`, `odd/tasks/integrations.md` |
+| PRB-7 | Hacer las pruebas de navegador resistentes a un reinicio del proceso: la clave TOTP de la Raíz vive en memoria, y si una prueba agota su tiempo las siguientes fallan en cascada con mensajes engañosos | Transversal | no | `e2e/tests/support/identity-helpers.ts`, `odd/tasks/e2e-after-merge.md` |
 
 ## Revisión humana
 
@@ -90,6 +89,7 @@ Estado verificado contra el código el 2026-11-30, sin ejecutar pruebas porque n
 | DEC-15 | Reevaluar las fases 3 y 7 después de la prueba de penetración | — | `plan.md` |
 | DEC-16 | ¿El acceso de emergencia (COD-14) y el restablecimiento de factores por el responsable (COD-15) entran antes de producción o se difieren? Hoy una persona sin factores ni códigos no tiene recuperación dentro del sistema | COD-14, COD-15 | `docs/business/permissions-and-sharing.md` §9, `docs/business/authentication.md` |
 | DEC-17 | Canal seguro para entregar la contraseña inicial regenerada de la Raíz (hoy no hay comando propio para regenerarla) | OPS-5 | `docs/runbooks/regenerate-root-initial-password.md` |
+| DEC-18 | La prueba de latencia mixta de la auditoría (ADR 0023: 40 escritores cortos y 10 bajas simultáneas en una organización) falla de forma intermitente en esta máquina aun aislada: 2 de 6 corridas con p95 de 1015 y 1018 ms contra el umbral de 1000 ms. Las bajas comparten el bloqueo de jerarquía de la organización, así que se encolan. ¿Se acepta esa carga como irreal para el tamaño previsto (menos de 20 clientes de unas 3 personas) y se ajusta la carga o el umbral de la prueba, o se revisa el diseño? | PRB-1 | `db/tests/audit-latency-mixed.test.ts`, `docs/adr/0023-audit-advisory-lock-and-long-transactions.md`, `odd/tasks/e2e-after-merge.md` |
 
 ## Diferido o descartado (no se trabaja)
 
@@ -107,7 +107,7 @@ Estado verificado contra el código el 2026-11-30, sin ejecutar pruebas porque n
 
 No se carga ninguna credencial real hasta cumplir todo esto:
 
-1. Código: COD-1, COD-2, COD-4 a COD-10, COD-16 a COD-18, y COD-14 y COD-15 si DEC-16 los incluye.
+1. Código: COD-1, COD-4 a COD-10, COD-16, COD-17, y COD-14 y COD-15 si DEC-16 los incluye.
 2. Pruebas: PRB-1, PRB-2, PRB-3, PRB-5 y PRB-6 en verde, con fecha.
 3. Revisión humana de las pruebas `SENSIBLE` (REV-1).
 4. Operación: OPS-1 a OPS-9 hechos y ensayados.

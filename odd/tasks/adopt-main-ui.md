@@ -1,6 +1,6 @@
 # Adoptar en dev la interfaz de main (ADR 0049) sin perder lo propio de dev
 
-**Estado (2026-11-30):** EN CURSO. T1 a T3 hechas; `dev` se unió a `main` el 2026-11-23 (5f4354f). Pendiente: COD-2 (integrar a4bd724, que sigue solo en `origin/dev`), COD-3 (T4: solo queda `/security`; lo demás se recuperó en `merge-ui-recovery.md`) (ver TODO.md).
+**Estado (2026-11-30):** EN CURSO. T1 a T3 hechas; `dev` se unió a `main` el 2026-11-23 (5f4354f). Pendiente: COD-3 (T4: solo queda `/security`; lo demás se recuperó en `merge-ui-recovery.md`) (ver TODO.md).
 
 Objetivo: llevar a `dev` el sistema visual de `main` (latón, temas oscuro y claro, barra superior de cristal) por capas, conservando las funciones que solo tiene `dev`: editor de roles a pantalla completa, etiquetas de cuentas, logotipos de plataformas, vista previa de auditoría, pantalla de credenciales y menú ocultable. Rama: `dev`. Un commit por paso.
 
@@ -20,7 +20,7 @@ Objetivo: llevar a `dev` el sistema visual de `main` (latón, temas oscuro y cla
 | T3 Componentes compartidos de main: insignia (punto, tono info), insignia de estado, botón, campo, selector, aviso, diálogo y confirmación con cristal, estado vacío, aviso emergente, tabla, paginación, encabezado ordenable, medidor, `PageHeader` con `eyebrow`, `Card` | S4 | inline | hecho: 94 pruebas de ui y 960 web verdes, tipos y lint limpios; captura de acceso revisada | ver `git log` |
 | T4 Pantallas una por una; Inicio con resumen de main arriba y pendientes de dev abajo | S3, S4 | inline | pendiente: COD-3 | — |
 
-Fuera de la tabla: el commit a4bd724 de `origin/dev` (arreglo de `sso-login-return.test.tsx`) no llegó a `main` con la unión 5f4354f: COD-2.
+Fuera de la tabla: el commit a4bd724 de `origin/dev` (arreglo de `sso-login-return.test.tsx`) no llegó a `main` con la unión 5f4354f; su cambio se trajo el 2026-11-30 (ver `e2e-after-merge.md`).
 
 ## Log
 

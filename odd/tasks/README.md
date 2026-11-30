@@ -11,8 +11,9 @@ Estado verificado contra el código el 2026-11-30.
 | Documento | Trabajo | Estado | Pendiente (IDs de `TODO.md`) |
 | --- | --- | --- | --- |
 | [account-tags.md](account-tags.md) | Etiquetas de cuentas: verlas, filtrar y sugerirlas | HECHO | PRB-1, PRB-2, REV-1 |
-| [adopt-main-ui.md](adopt-main-ui.md) | Llevar a `dev` la interfaz de `main` | EN CURSO | COD-2, COD-3 |
-| [merge-ui-recovery.md](merge-ui-recovery.md) | Recuperar la interfaz perdida en la unión de `dev` con `main` | HECHO | COD-3 (solo `/security`), COD-18 |
+| [adopt-main-ui.md](adopt-main-ui.md) | Llevar a `dev` la interfaz de `main` | EN CURSO | COD-3 |
+| [merge-ui-recovery.md](merge-ui-recovery.md) | Recuperar la interfaz perdida en la unión de `dev` con `main` | HECHO | COD-3 (solo `/security`) |
+| [e2e-after-merge.md](e2e-after-merge.md) | Pruebas de navegador rotas tras la unión | HECHO | PRB-7 |
 | [agent-rules-alignment.md](agent-rules-alignment.md) | Reglas de agentes y precedencia entre documentos | REGISTRO | Fijar por SHA las acciones de `pages.yml` (OPS-12) |
 | [audit-partitioning.md](audit-partitioning.md) | Particionado mensual de la auditoría | HECHO | COD-9, OPS-1, OPS-7, REV-1 |
 | [credential-health.md](credential-health.md) | Salud de credenciales | HECHO | PRB-5, REV-1 |
@@ -32,7 +33,7 @@ Estado verificado contra el código el 2026-11-30.
 | [phase-1a-identity.md](phase-1a-identity.md) | Fase 1a: identidad | HECHO | PRB-2, REV-1, OPS-11 |
 | [phase-1b-vault.md](phase-1b-vault.md) | Fase 1b: bóveda y segundo factor | HECHO | COD-4, PRB-2, PRB-5, REV-1, DEC-9 |
 | [phase-1b-worker.md](phase-1b-worker.md) | Publicador del outbox y sus manejadores | HECHO | DEC-9, DEC-13, OPS-1, REV-1 |
-| [phase-2-oidc-sso.md](phase-2-oidc-sso.md) | Fase 2: Compass como proveedor OIDC (apagado por defecto) | HECHO | COD-2, COD-11, DEC-11, PRB-2, PRB-4, PRB-6, REV-1, REV-2, OPS-10 |
+| [phase-2-oidc-sso.md](phase-2-oidc-sso.md) | Fase 2: Compass como proveedor OIDC (apagado por defecto) | HECHO | COD-11, DEC-11, PRB-2, PRB-4, PRB-6, REV-1, REV-2, OPS-10 |
 | [rank-change-roles.md](rank-change-roles.md) | Cambio de rango: roles, protecciones y aviso | HECHO | REV-1, DEC-7 |
 | [restore-version-permission.md](restore-version-permission.md) | Permiso propio para restaurar una versión | HECHO | PRB-5, OPS-7, REV-1 |
 | [roles-and-special-permissions.md](roles-and-special-permissions.md) | Roles y permisos especiales por persona | HECHO | PRB-1, PRB-2, COD-13, REV-1 |
