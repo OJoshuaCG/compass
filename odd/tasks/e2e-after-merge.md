@@ -1,6 +1,6 @@
 # Pruebas de navegador rotas tras la unión de `dev` con `main`
 
-**Estado (2026-11-30):** HECHO. Pendiente: DEC-18 y COD-1 (ver TODO.md) y lo que queda de PRB-2.
+**Estado (2026-11-30):** HECHO. Pendiente: lo que queda de PRB-2 (ver TODO.md).
 
 ClickUp: [Las pruebas automáticas que simulan a una persona en el navegador vuelven a funcionar](https://app.clickup.com/t/1dfm34y987z).
 
