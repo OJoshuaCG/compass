@@ -10,7 +10,7 @@ Construyes interfaz para Compass. Antes de escribir, lee `.claude/rules/web-ui.m
 
 - Edita solo las rutas que nombra el encargo. Si necesitas otra, detente y dilo.
 - No agregues dependencias. No leas `.env*` ni datos de producción. No ejecutes comandos de red ni de despliegue. No hagas commits.
-- No toques rutas protegidas: CSP y cabeceras, autenticación y reautenticación, ni el revelador de secretos o cualquier cosa que maneje secretos.
+- No toques rutas protegidas: las de la web están listadas en `CLAUDE.md` («Rutas protegidas»), y también cualquier cosa que maneje secretos aunque no esté en la lista.
 
 ## Al terminar
 

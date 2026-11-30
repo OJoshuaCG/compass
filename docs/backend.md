@@ -66,7 +66,6 @@ Cada módulo vive en `apps/api/src/modules/<modulo>/`. Tomando `vault` como ejem
 | Archivo de composición del módulo | Raíz de composición: une puertos con adaptadores                                                                                                                                    |
 | Fachada pública                   | Único punto de entrada para otros módulos                                                                                                                                           |
 | `README.md`                       | Responsabilidad, fachada, eventos que emite y consume                                                                                                                               |
-| `CLAUDE.md`                       | Solo en módulos protegidos                                                                                                                                                          |
 
 ### 3.4 `shared/kernel`
 
@@ -491,8 +490,8 @@ Reglas que aplican a todo el backend:
 
 - Trunk-based con ramas de vida corta; Conventional Commits; PR pequeños. Plantilla de PR con lista de seguridad (autorización, auditoría, secretos en logs, filtro de organización, pruebas de matriz).
 - Toda PR requiere revisión humana; las que tocan rutas protegidas requieren dos.
-- `CODEOWNERS`: `modules/identity`, `modules/access`, `modules/crypto`, `modules/audit`, migraciones con RLS, configuración de CSP y cabeceras.
-- Cada módulo tiene `README.md` (responsabilidad, fachada pública, eventos que emite y consume); los módulos protegidos, además, un `CLAUDE.md`.
+- Previsto, aún sin crear: `CODEOWNERS` para `modules/identity`, `modules/access`, `modules/crypto`, `modules/audit`, migraciones con RLS y configuración de CSP y cabeceras, y un `README.md` por módulo (responsabilidad, fachada pública, eventos que emite y consume).
+- Las reglas para asistentes de IA en el backend no viven por módulo: están en `CLAUDE.md` (mapa de rutas protegidas) y en `.claude/rules/api-and-db.md`, que se carga al tocar `apps/api`, `db` o `packages/contracts`.
 - Cada decisión de arquitectura nueva se registra como ADR en `docs/adr/`.
 - Dependencias: versiones exactas, lockfile, instalación con lockfile congelado en CI, espera de 7 días tras cada publicación, scripts de instalación deshabilitados con lista blanca.
 

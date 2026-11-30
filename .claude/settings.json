@@ -4,15 +4,19 @@
     "deny": [
       "Read(./.env)",
       "Read(./.env.local)",
-      "Read(./.env.setup.local)",
-      "Read(./.env.dokploy)",
+      "Read(./.env.*.local)",
+      "Read(./.env.test)",
       "Read(./.env.production)",
+      "Read(./.env.dokploy)",
       "Read(./**/.env)",
       "Read(./**/.env.local)",
+      "Read(./**/.env.*.local)",
       "Read(./.local-kms/**)",
       "Bash(git push --force:*)",
       "Bash(git push -f:*)",
       "Bash(git push --force-with-lease:*)",
+      "Bash(git push origin --force:*)",
+      "Bash(git push origin -f:*)",
       "Bash(pkill -f:*)"
     ]
   }
