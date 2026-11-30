@@ -115,7 +115,7 @@ test.describe
     await signInWithPassword(page, ROOT_EMAIL, ROOT_PASSWORD);
     await page.getByLabel('Verification code').fill(await freshCode(rootSecret));
     await page.getByRole('button', { name: 'Verify' }).click();
-    await page.getByRole('link', { name: 'People' }).click();
+    await page.getByRole('link', { name: 'Users', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Users' })).toBeVisible();
 
     await page.getByRole('button', { name: 'Invite person' }).click();
@@ -163,7 +163,7 @@ test.describe
     await signInWithPassword(page, ROOT_EMAIL, ROOT_PASSWORD);
     await page.getByLabel('Verification code').fill(await freshCode(rootSecret));
     await page.getByRole('button', { name: 'Verify' }).click();
-    await page.getByRole('link', { name: 'People' }).click();
+    await page.getByRole('link', { name: 'Users', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Users' })).toBeVisible();
 
     const table = page.getByRole('table', { name: 'User directory' });
@@ -183,7 +183,7 @@ test.describe
     await signInWithPassword(page, ROOT_EMAIL, ROOT_PASSWORD);
     await page.getByLabel('Verification code').fill(await freshCode(rootSecret));
     await page.getByRole('button', { name: 'Verify' }).click();
-    await page.getByRole('link', { name: 'People' }).click();
+    await page.getByRole('link', { name: 'Users', exact: true }).click();
     await page.getByRole('tab', { name: 'Team management' }).click();
 
     const table = page.getByRole('table', { name: 'People you manage' });
@@ -231,7 +231,7 @@ test.describe
     await signInWithPassword(page, ROOT_EMAIL, ROOT_PASSWORD);
     await page.getByLabel('Verification code').fill(await freshCode(rootSecret));
     await page.getByRole('button', { name: 'Verify' }).click();
-    await page.getByRole('link', { name: 'Settings' }).click();
+    await page.getByRole('link', { name: 'Security', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Security' })).toBeVisible();
     await expect(page.getByText('You have no passkeys yet')).toBeVisible();
 
@@ -252,10 +252,10 @@ test.describe
     await expect(page).toHaveURL(/\/login/);
     await signInWithPassword(page, ROOT_EMAIL, ROOT_PASSWORD);
     await page.getByRole('button', { name: 'Use a passkey' }).click();
-    await expect(page.getByRole('link', { name: 'People' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Users', exact: true })).toBeVisible();
     await expect(page).not.toHaveURL(/\/login/);
 
-    await page.getByRole('link', { name: 'Settings' }).click();
+    await page.getByRole('link', { name: 'Security', exact: true }).click();
     await expect(table.getByText('Chrome virtual key')).toBeVisible();
     expect(violations).toEqual([]);
   });

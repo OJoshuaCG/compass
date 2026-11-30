@@ -246,7 +246,7 @@ test.describe.serial('Responsive at phone width (signed in as Root)', () => {
 
     // Elegir una sección navega y cierra el panel.
     await page.getByRole('button', { name: 'Show menu' }).click();
-    await drawer.getByRole('link', { name: 'Vault', exact: true }).click();
+    await drawer.getByRole('link', { name: 'Accounts', exact: true }).click();
     await expect(page).toHaveURL(/\/accounts$/);
     await expect(page.getByRole('dialog')).toHaveCount(0);
     expect(violations).toEqual([]);

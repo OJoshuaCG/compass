@@ -20,7 +20,7 @@ const VIEW_NAME = 'E2E finance view';
 const GROUP_NAME = 'E2E Support Group';
 
 async function openAccounts(page: Page): Promise<void> {
-  await page.getByRole('link', { name: 'Vault', exact: true }).click();
+  await page.getByRole('link', { name: 'Accounts', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Accounts', exact: true })).toBeVisible();
 }
 
@@ -130,12 +130,7 @@ test.describe.serial('accounts: tags, search, saved views, inventory and groups'
   });
 
   test('a group can be created and appears in the list with the creator as manager', async () => {
-    await page.getByRole('link', { name: 'People' }).click();
-    // La navegación entre secciones son enlaces con `aria-current`, no pestañas.
-    await page
-      .getByRole('navigation', { name: 'People sections' })
-      .getByRole('link', { name: 'Groups' })
-      .click();
+    await page.getByRole('link', { name: 'Groups', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Groups', exact: true })).toBeVisible();
 
     await page.getByRole('button', { name: 'Create group' }).click();

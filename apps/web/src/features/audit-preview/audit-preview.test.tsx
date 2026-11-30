@@ -13,10 +13,7 @@ const c = es.common;
 const setup = (permissions: Permission[] = ['audit.read_all']) =>
   stubApi({ 'GET /me': jsonResponse(meFixture({ permissions })) });
 
-const settingsTabs = () =>
-  screen.getByRole('navigation', {
-    name: c['nav.sectionsOf'].replace('{{section}}', c['nav.settings']),
-  });
+const sidebar = () => screen.getByRole('navigation', { name: c['nav.label'] });
 
 describe('audit preview route (development only)', () => {
   it('shows the chain status and the fictitious events, flagged as a preview, without violations', async () => {
@@ -39,18 +36,18 @@ describe('audit preview route (development only)', () => {
     expect(await axeViolations(container)).toEqual([]);
   });
 
-  it('is a tab of Settings only for people who can read the audit', async () => {
+  it('has a menu entry only for people who can read the audit', async () => {
     setup(['audit.read_scope']);
     renderApp('/security');
-    await screen.findByRole('link', { name: c['nav.settings'] });
-    expect(within(settingsTabs()).getByRole('link', { name: c['nav.audit'] })).toBeVisible();
+    await screen.findByRole('link', { name: c['nav.security'] });
+    expect(within(sidebar()).getByRole('link', { name: c['nav.audit'] })).toBeVisible();
   });
 
-  it('hides the tab and answers as not found without audit permissions', async () => {
+  it('hides the menu entry without audit permissions', async () => {
     setup([]);
     renderApp('/security');
-    await screen.findByRole('link', { name: c['nav.settings'] });
-    expect(within(settingsTabs()).queryByRole('link', { name: c['nav.audit'] })).toBeNull();
+    await screen.findByRole('link', { name: c['nav.security'] });
+    expect(within(sidebar()).queryByRole('link', { name: c['nav.audit'] })).toBeNull();
   });
 
   it('answers as not found when /audit is opened without audit permissions', async () => {
