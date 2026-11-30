@@ -1,6 +1,6 @@
 # ADR 0023: Advisory lock de auditoría y transacciones largas
 
-- **Estado**: Aceptada (2026-10-27). `lock_timeout` implementado el 2026-10-27 (G6); la medición de latencia queda pendiente (ver "Pendiente"). **Actualización 2026-11-30:** la latencia p95 con transacciones concurrentes se midió el 2026-10-28 (ver "Pendiente"); falta medir con transacciones largas
+- **Estado**: Aceptada (2026-10-27). **Actualización 2026-11-30:** las pruebas de latencia (`audit-latency*.test.ts`) corren aparte con `pnpm test:latency`, no dentro de `pnpm test` (decisión de la persona dueña, antes DEC-18); umbrales y carga sin cambio. `lock_timeout` implementado el 2026-10-27 (G6); la medición de latencia queda pendiente (ver "Pendiente"). **Actualización 2026-11-30:** la latencia p95 con transacciones concurrentes se midió el 2026-10-28 (ver "Pendiente"); falta medir con transacciones largas
 - **Fecha**: 2026-10-26 (propuesta) · 2026-10-27 (aceptada)
 - **Referencias**: [`plan.md`](../../plan.md) sección "Auditoría" (escritura serializada por organización mediante advisory lock); [`docs/backend.md`](../backend.md) §5.2 y §16; [ADR 0016](0016-append-only-audit-hash-chain.md); [ADR 0022](0022-audit-of-denials-in-independent-transaction.md).
 

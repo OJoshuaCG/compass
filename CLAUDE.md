@@ -6,10 +6,12 @@ Este archivo y `.claude/` son la configuración del proyecto para cualquier pers
 
 ## Comandos (desde la raíz)
 
-- Verificar todo, en este orden: `pnpm format:check`, `pnpm build`, `pnpm typecheck`, `pnpm lint`, `pnpm test`.
+- Verificar todo, en este orden: `pnpm format:check`, `pnpm build`, `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm test:latency`.
 - Un solo paquete: `pnpm --filter <paquete> test`. En `@iam/api` hay `test:unit` (sin contenedores) y `test:integration`.
 - Las pruebas de integración y `pnpm e2e` necesitan Podman o Docker. Con Podman exporta `DOCKER_HOST` apuntando al socket de usuario y `TESTCONTAINERS_RYUK_DISABLED=true`.
 - `pnpm e2e` usa el Chrome instalado en el sistema y arranca la pila desde `apps/api/dist` y `apps/web/dist`: ejecuta `pnpm build` antes, o probará una versión vieja. `pnpm stack` levanta la plataforma completa en local para probar a mano.
+
+- `pnpm test:latency` corre aparte las pruebas de latencia de la auditoría (ADR 0023): dentro de `pnpm test` medirían la saturación de la máquina. Correlo con la máquina en reposo.
 
 ## Dónde está la verdad
 

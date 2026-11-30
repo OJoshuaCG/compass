@@ -46,7 +46,7 @@ Los identificadores entre paréntesis (por ejemplo, DEC-1 u OPS-3) son filas de 
 | Puerta de producción | Prueba de intrusión, respaldos y procedimientos ensayados | **No iniciada** |
 | 3, 5, 6 y 7 | SAML y SCIM, SMS, extensión de navegador, broker de sesiones | No iniciadas |
 
-**Calidad.** El 2026-11-30 se corrieron todas las pruebas: las que recorren la aplicación en el navegador pasan completas; todas pasan; solo una medición de rendimiento de la bitácora falla cuando corre junto con el resto de la suite y está pendiente de tu decisión (DEC-18). Ninguna prueba sensible tiene todavía revisión humana registrada (REV-1). Por eso «hecha en lo funcional» no significa «lista para producción».
+**Calidad.** El 2026-11-30 se corrieron todas las pruebas: las que recorren la aplicación en el navegador pasan completas; todas pasan; la medición de rendimiento de la bitácora se corre aparte (decisión tuya del 2026-11-30) porque junto con el resto de la suite medía la saturación de la máquina. Ninguna prueba sensible tiene todavía revisión humana registrada (REV-1). Por eso «hecha en lo funcional» no significa «lista para producción».
 
 ## 3. Qué falta en cada fase construida
 

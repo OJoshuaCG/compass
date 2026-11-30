@@ -11,6 +11,7 @@
     "typecheck": "turbo run typecheck",
     "lint": "turbo run lint",
     "test": "turbo run test",
+    "test:latency": "turbo run test:latency",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "e2e": "turbo run e2e",

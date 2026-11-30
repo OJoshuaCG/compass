@@ -17,11 +17,11 @@ Se actualiza cuando cambia el estado de una fase. Última verificación contra e
 | Puerta de producción | **No iniciada.** **No se carga ninguna credencial real** | Lista completa en `TODO.md`, «Puerta de producción» |
 | 3, 5, 6 y 7 | No iniciadas | Ver `plan.md`; reevaluarlas tras la prueba de penetración (DEC-15) |
 
-**Calidad (corrida completa del 2026-11-30, equipo limpio, Podman y Chrome locales).** `pnpm e2e`: 40 de 40. `@iam/web` 1212 de 1212, `@iam/api` 3026 de 3026 (incluida la matriz de autorización), `@iam/ui` 103, `@iam/contracts` 16, `@iam/i18n` 25. `@iam/db` 258 de 258 si se corre sola, pero dentro de `pnpm test` completo fallan las dos pruebas de latencia de auditoría porque compiten por la máquina con la API (DEC-18). Ninguna prueba marcada `SENSIBLE` tiene revisión humana registrada (REV-1). Detalle en `odd/tasks/e2e-after-merge.md`.
+**Calidad (corrida completa del 2026-11-30, equipo limpio, Podman y Chrome locales).** `pnpm e2e`: 40 de 40. `@iam/web` 1212 de 1212, `@iam/api` 3026 de 3026 (incluida la matriz de autorización), `@iam/ui` 103, `@iam/contracts` 16, `@iam/i18n` 25. `@iam/db` 258 de 258; las pruebas de latencia de auditoría (4) corren aparte con `pnpm test:latency` y pasan (el 2026-11-30 con carga normal, solas), porque dentro de `pnpm test` competían por la máquina con la API. Ninguna prueba marcada `SENSIBLE` tiene revisión humana registrada (REV-1). Detalle en `odd/tasks/e2e-after-merge.md`.
 
 ## 2. Qué sigue, en orden
 
-1. **Mantener la suite en verde:** PRB-1 y DEC-18 (la latencia de auditoría falla si la máquina se satura).
+1. **Mantener la suite en verde:** PRB-1 (la latencia de auditoría corre aparte con `pnpm test:latency`; decisión del 2026-11-30).
 2. **Decisiones del dueño que destraban trabajo:** DEC-1 (prueba de penetración), DEC-3 (CI), DEC-16 (acceso de emergencia y restablecimiento de factores) (diseño perdido en la unión), DEC-5 (sesiones al cambiar roles) y DEC-2 (guardia, antes de COD-7).
 3. **Cerrar la fase 1c:** COD-5, COD-6, COD-7, COD-8 y COD-9 (todas en rutas protegidas: piden el encargo una sola vez para el lote).
 4. **COD-4**, aislar el generador de TOTP.
