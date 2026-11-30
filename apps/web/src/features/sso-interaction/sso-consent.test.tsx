@@ -54,7 +54,12 @@ describe('/sso/consent description', () => {
     stubApi({ 'GET /me': jsonResponse(meFixture()), [`GET ${CONSENT_URL}`]: consentBody() });
     const { container } = renderApp(PATH);
 
-    expect(await screen.findByRole('heading', { level: 1, name: title() })).toHaveFocus();
+    // El foco pasa al título un instante DESPUÉS de que este aparece: se espera a que se asiente en
+    // vez de leerlo al instante (bajo carga, esa lectura inmediata fallaba de forma intermitente).
+    await screen.findByRole('heading', { level: 1, name: title() });
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { level: 1, name: title() })).toHaveFocus();
+    });
     for (const scope of ['openid', 'profile', 'email', 'offline_access'] as const) {
       expect(screen.getByText(esSso[`scope.${scope}.label`])).toBeInTheDocument();
       expect(screen.getByText(esSso[`scope.${scope}.description`])).toBeInTheDocument();
@@ -195,9 +200,12 @@ describe('/sso/consent unavailable requests', () => {
       [`GET ${CONSENT_URL}`]: problem(400, 'BAD_REQUEST'),
     });
     const { container } = renderApp(PATH);
-    expect(
-      await screen.findByRole('heading', { level: 1, name: esSso['consent.expiredTitle'] }),
-    ).toHaveFocus();
+    await screen.findByRole('heading', { level: 1, name: esSso['consent.expiredTitle'] });
+    await waitFor(() => {
+      expect(
+        screen.getByRole('heading', { level: 1, name: esSso['consent.expiredTitle'] }),
+      ).toHaveFocus();
+    });
     expect(screen.getByRole('link', { name: esSso['invalid.goHome'] })).toHaveAttribute(
       'href',
       '/',
