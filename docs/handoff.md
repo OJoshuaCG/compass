@@ -127,6 +127,6 @@ Las reglas de trabajo (seguridad, rutas protegidas, revisión con dos jueces cie
 | ¿Qué falta? | [`TODO.md`](../TODO.md) |
 | ¿Qué se hizo y qué se encontró en cada trabajo? | [`odd/tasks/`](../odd/tasks/README.md) |
 | ¿Cómo está construido? | `docs/architecture.md`, `docs/backend.md`, `docs/frontend.md`, `docs/database.md` |
-| ¿Por qué se decidió así? | `docs/adr/` (0001 a 0052) |
+| ¿Por qué se decidió así? | `docs/adr/` (0001 a 0053) |
 | ¿Qué amenazas se contemplan? | `docs/threat-model.md` |
 | ¿Cómo se opera y qué hacer ante un incidente? | `docs/runbooks/` (todos en borrador, sin ensayar) |

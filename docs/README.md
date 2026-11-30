@@ -32,7 +32,7 @@
 | [`frontend.md`](frontend.md) | Referencia y guía | Sistema de diseño, componentes, `DataTable`, i18n, seguridad en el navegador |
 | [`database.md`](database.md) | Referencia | Diseño de la base de datos y RLS ("cómo quedará al final") |
 | [`architecture.md`](architecture.md) | Explicación | Monolito modular, procesos, módulos, capas, multitenancy, estructura del repositorio y flujo de un caso de uso sensible |
-| [`adr/`](adr/README.md) | Explicación | ADR 0001 a 0052; el estado de cada uno está en su índice |
+| [`adr/`](adr/README.md) | Explicación | ADR 0001 a 0053; el estado de cada uno está en su índice |
 | [`threat-model.md`](threat-model.md) | Referencia | STRIDE por módulo; borrador de la fase 0, actualizado con la fase 1a en `identity`, `access` y `notification` |
 | [`runbooks/`](runbooks/README.md) | How-to | Rotar DEK, restaurar respaldo, fuga de base de datos, usuario o servidor comprometido, transferir Raíz, dar de alta una organización, usar un código de emergencia, configurar el correo y operar con una sola instancia; borradores pendientes de ensayo |
 | [`handoff.md`](handoff.md) | Estado | Fuente del estado por fase (§1), orden de trabajo, decisiones vigentes y cómo retomar el proyecto |
