@@ -194,3 +194,53 @@ describe('user_roles rank ceiling (ADR 0012)', () => {
     expect(rows[0]?.unknown).toBeNull();
   });
 });
+
+// SENSIBLE (revisión humana): la aplicación asigna roles con `insert … on conflict do nothing`
+// (`PgRoleRepository.assign`). En PostgreSQL el trigger `BEFORE INSERT` se ejecuta ANTES de resolver el
+// conflicto, así que la comprobación del techo corre también cuando la fila ya existe. Estas pruebas
+// fijan las dos consecuencias para que un cambio de motor o de trigger no las altere sin que se note.
+describe('user_roles rank ceiling with ON CONFLICT (as the application assigns roles)', () => {
+  const assignIdempotently = `insert into user_roles (organization_id, user_id, role_id, granted_by)
+     select organization_id, id, $2, $3 from users where id = $1
+     on conflict (organization_id, user_id, role_id) do nothing`;
+
+  async function assignedCount(userId: string, roleId: string): Promise<number> {
+    const { rows } = await inOrg(app, tenant.orgId, () =>
+      app.query<{ total: string }>(
+        'select count(*)::text as total from user_roles where user_id = $1 and role_id = $2',
+        [userId, roleId],
+      ),
+    );
+    return Number(rows[0]?.total);
+  }
+
+  it('re-assigning an existing valid role is a silent no-op: no error and no duplicate row', async () => {
+    const roleId = await createRole('Idempotent assign', ['credential.use_totp']);
+    expect(await assignmentOutcome(tenant.operatorId, roleId)).toBe(ACCEPTED);
+
+    const again = await outcomeOf(assignIdempotently, [tenant.operatorId, roleId, tenant.rootId]);
+
+    expect(again).toBe(ACCEPTED);
+    expect(await assignedCount(tenant.operatorId, roleId)).toBe(1);
+  });
+
+  it('checks the ceiling before the conflict: an existing assignment whose role was later widened beyond the ceiling is rejected, not ignored, and stays as it was', async () => {
+    const roleId = await createRole('Widened later', ['credential.use_totp']);
+    expect(await assignmentOutcome(tenant.operatorId, roleId)).toBe(ACCEPTED);
+
+    // Editar un rol no revalida a quienes ya lo tienen (DEC-8 en TODO.md): el operador (rango 3) queda
+    // con un rol que ahora supera su techo (role.manage tiene techo 1).
+    await inOrg(app, tenant.orgId, () =>
+      app.query('update roles set permissions = $2::text[] where id = $1', [
+        roleId,
+        ['credential.use_totp', 'role.manage'],
+      ]),
+    );
+
+    const again = await outcomeOf(assignIdempotently, [tenant.operatorId, roleId, tenant.rootId]);
+
+    // Falla cerrada: volver a asignar no «arregla» ni ignora en silencio un rol que ya excede el techo.
+    expect(again).toBe(REJECTED_BY_CEILING);
+    expect(await assignedCount(tenant.operatorId, roleId)).toBe(1);
+  });
+});
