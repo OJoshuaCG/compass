@@ -70,6 +70,8 @@ Plantilla: [`template.md`](template.md).
 | [0051](0051-single-session-across-sso-protocols.md) | Una sola sesión de Compass para OIDC y SAML: revocación en cascada y vidas de token acotadas (decisiones D1 a D4 aceptadas) | Aceptada (2026-11-17; implementada en la fase 2, apagada por defecto con `OIDC_ENABLED`) | Antes de abrir la fase 2 (SSO) |
 | [0052](0052-oidc-provider-storage-clients-and-signing-keys.md) | Almacenamiento, clientes y claves de firma del proveedor OIDC (decisiones 1A a 4A) | Aceptada (2026-11-18; implementada en la fase 2, apagada por defecto con `OIDC_ENABLED`) | Al cambiar clientes OIDC o rotar claves de firma |
 
+| [0053](0053-totp-generator-isolation.md) | Aislamiento del generador de TOTP: opciones y recomendación para cumplir el requisito del ADR 0034 (`TODO.md` COD-4, DEC-19) | Propuesta (2026-11-30; decide la persona dueña) | Antes de empezar COD-4 |
+
 Las fases indicadas son una recomendación de este registro, no una decisión del plan.
 
 ## ADR futuro ya anunciado en el plan
