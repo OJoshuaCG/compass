@@ -38,7 +38,11 @@ export class SavedViewsController {
     return toSavedView(created);
   }
 
-  @Idempotent()
+  // Sin `@Idempotent()`: borrar ya es idempotente por naturaleza (repetirlo responde 404, que el
+  // cliente trata como «ya estaba borrada») y guardar un 204 no aporta nada. El cliente web solo manda
+  // `Idempotency-Key` en las peticiones que crean recursos, así que exigirla aquí hacía imposible
+  // borrar una vista desde el navegador; las pruebas de la API no lo notaban porque su cliente la
+  // agrega a toda escritura.
   @Delete(':id')
   @HttpCode(204)
   async remove(@Param('id', new ZodValidationPipe(z.uuid())) id: string): Promise<void> {

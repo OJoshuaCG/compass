@@ -132,6 +132,22 @@ describe('saved account views', () => {
     expect((await listViews(operator)).some((view) => view.id === created.body.id)).toBe(false);
   });
 
+  it('deletes an own view without an Idempotency-Key, as the browser sends it', async () => {
+    const created = await operator.client.post<SavedAccountView>('/account-views', {
+      name: 'Sin clave',
+      q: 'sin clave',
+    });
+    // El cliente web solo manda la clave en las peticiones que crean recursos: un DELETE no la lleva.
+    const removed = await operator.client.request(
+      'DELETE',
+      `/account-views/${created.body.id}`,
+      undefined,
+      { 'idempotency-key': '' },
+    );
+    expect(removed.status).toBe(204);
+    expect((await listViews(operator)).some((view) => view.id === created.body.id)).toBe(false);
+  });
+
   it('refuses to save more than the maximum per person', async () => {
     const existing = (await listViews(root)).length;
     for (let index = existing; index < MAX_SAVED_VIEWS; index += 1) {
