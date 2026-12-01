@@ -143,7 +143,9 @@ import {
   ManageTotp,
   NotifyPendingTotpUnconfirmed,
   NotifyRevealLimitExceeded,
+  GenerateTotpCode,
   OtplibTotpGenerator,
+  TOTP_SECRET_FIELD,
   ZxcvbnPasswordStrengthScorer,
   PENDING_TOTP_NOTICE_EVENT_TYPE,
   PgAccountRepository,
@@ -736,22 +738,35 @@ export function buildContainer(options: ContainerOptions) {
       ids,
       clock,
     }),
-    manageTotp: new ManageTotp({
-      context: requestContext,
-      uow,
-      authorizer,
-      accounts: new PgAccountRepository(uow),
-      credentials: new PgVaultCredentialRepository(uow),
-      totps: new PgTotpRepository(uow),
-      cipher,
-      generator: new OtplibTotpGenerator(),
-      audit,
-      auditCounter: auditEvents,
-      ids,
-      clock,
-      confirmAttempts: new InMemoryTotpConfirmAttemptStore(),
-      rotationTasks,
-    }),
+    manageTotp: (() => {
+      const vaultCredentials = new PgVaultCredentialRepository(uow);
+      const totpGenerator = new OtplibTotpGenerator();
+      return new ManageTotp({
+        context: requestContext,
+        uow,
+        authorizer,
+        accounts: new PgAccountRepository(uow),
+        credentials: vaultCredentials,
+        totps: new PgTotpRepository(uow),
+        cipher,
+        generator: totpGenerator,
+        // Mientras COD-4 no cablea el proceso aparte, el código se genera aquí con el mismo caso de uso.
+        codes: new GenerateTotpCode({
+          secrets: {
+            currentTotpSecret: (credentialId) =>
+              vaultCredentials.currentSecret(credentialId, TOTP_SECRET_FIELD),
+          },
+          cipher,
+          generator: totpGenerator,
+        }),
+        audit,
+        auditCounter: auditEvents,
+        ids,
+        clock,
+        confirmAttempts: new InMemoryTotpConfirmAttemptStore(),
+        rotationTasks,
+      });
+    })(),
     listInboundDirectory: new ListInboundDirectory({
       context: requestContext,
       uow,

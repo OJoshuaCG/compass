@@ -53,6 +53,7 @@
   "CREDENTIAL.TOTP_STATE_INVALID": "El segundo factor no está en un estado que permita esta acción.",
   "CREDENTIAL.TOTP_CODE_INVALID": "El código no coincide con el de la plataforma. Revisa el reloj del dispositivo e inténtalo de nuevo.",
   "CREDENTIAL.TOTP_CODE_LIMIT": "Pediste demasiados códigos en poco tiempo. Espera un minuto.",
+  "CREDENTIAL.TOTP_GENERATOR_UNAVAILABLE": "El servicio que genera los códigos no está disponible. Inténtalo de nuevo en un momento; si sigue, avisa a un Administrador.",
   "CREDENTIAL.TOTP_CONFIRM_LOCKED": "Confirmar este registro está bloqueado por un tiempo tras demasiados códigos incorrectos. Espera e inténtalo de nuevo más tarde.",
   "CREDENTIAL.TOTP_NOT_LOCKED": "La confirmación de este registro no está bloqueada, así que no hay nada que desbloquear.",
   "CREDENTIAL.TOTP_UNLOCK_SELF": "No puedes desbloquear un registro que tú mismo hiciste. Pídele a otra persona con acceso de administración que lo desbloquee.",

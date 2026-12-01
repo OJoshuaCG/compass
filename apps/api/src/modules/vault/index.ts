@@ -80,6 +80,10 @@ export {
 } from './domain/pending-totp-notice.js';
 export { PgPendingTotpNoticeStore } from './infrastructure/pg-pending-totp-notice-store.js';
 export { ManageTotp } from './application/manage-totp.js';
+export { GenerateTotpCode } from './application/generate-totp-code.js';
+export type { EncryptedTotpSecret, TotpSecretReader } from './application/generate-totp-code.js';
+export type { TotpCodeSource } from './application/ports/totp-code-source.js';
+export { TOTP_SECRET_FIELD } from './domain/totp-secret-field.js';
 export type {
   ExportedTotpSecret,
   IssuedTotpCode,

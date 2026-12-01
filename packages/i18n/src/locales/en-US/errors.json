@@ -53,6 +53,7 @@
   "CREDENTIAL.TOTP_STATE_INVALID": "The second factor is not in a state that allows this action.",
   "CREDENTIAL.TOTP_CODE_INVALID": "The code does not match the platform's. Check the device clock and try again.",
   "CREDENTIAL.TOTP_CODE_LIMIT": "You asked for too many codes in a short time. Wait a minute.",
+  "CREDENTIAL.TOTP_GENERATOR_UNAVAILABLE": "The service that generates the codes is not available. Try again in a moment; if it persists, tell an Administrator.",
   "CREDENTIAL.TOTP_CONFIRM_LOCKED": "Confirming this registration is locked for a while after too many incorrect codes. Wait and try again later.",
   "CREDENTIAL.TOTP_NOT_LOCKED": "Confirming this registration is not locked, so there is nothing to unlock.",
   "CREDENTIAL.TOTP_UNLOCK_SELF": "You cannot unlock a registration you made yourself. Ask another person with manage access to unlock it.",
