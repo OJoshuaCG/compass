@@ -81,6 +81,14 @@ export {
 export { PgPendingTotpNoticeStore } from './infrastructure/pg-pending-totp-notice-store.js';
 export { ManageTotp } from './application/manage-totp.js';
 export { GenerateTotpCode } from './application/generate-totp-code.js';
+export { PgTotpSecretReader } from './infrastructure/pg-totp-secret-reader.js';
+export { RemoteTotpCodeSource } from './infrastructure/remote-totp-code-source.js';
+export { createTotpGeneratorListener } from './infrastructure/totp-generator-server.js';
+export { listenOnPrivateSocket } from './infrastructure/totp-generator-socket.js';
+export type {
+  TotpGeneratorOutcome,
+  TotpGeneratorServerDeps,
+} from './infrastructure/totp-generator-server.js';
 export type { EncryptedTotpSecret, TotpSecretReader } from './application/generate-totp-code.js';
 export type { TotpCodeSource } from './application/ports/totp-code-source.js';
 export { TOTP_SECRET_FIELD } from './domain/totp-secret-field.js';

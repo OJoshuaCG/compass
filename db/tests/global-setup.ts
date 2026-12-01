@@ -7,6 +7,7 @@ const PASSWORDS = {
   iam_migrator: 'migrator-test-pw',
   iam_app: 'app-test-pw',
   iam_inbound_worker: 'inbound-worker-test-pw',
+  iam_totp_generator: 'totp-generator-test-pw',
 } as const;
 
 declare module 'vitest' {

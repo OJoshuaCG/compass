@@ -26,7 +26,7 @@ function providerReturning(rows: unknown[], statements: string[]): TransactionPr
 }
 
 describe('ReadOnlyDataKeyRepository', () => {
-  it('maps a stored key and asks only for the columns the worker role may read', async () => {
+  it('maps a stored key and asks only for the columns the read-only role may read', async () => {
     const statements: string[] = [];
     const repository = new ReadOnlyDataKeyRepository(providerReturning([ROW], statements));
 

@@ -5,6 +5,7 @@ import { buildContainer } from './app/container.js';
 import { createApp } from './app/create-app.js';
 import { createKeyManagement, verifyKeyManagementAccess } from './app/key-management.js';
 import { LogMailer, SmtpMailer } from './modules/notification/index.js';
+import { RemoteTotpCodeSource } from './modules/vault/index.js';
 import { createLogger } from './shared/infrastructure/logger.js';
 import {
   acquireSingleInstanceLock,
@@ -71,6 +72,15 @@ const container = buildContainer({
   logger,
   outboxPollIntervalMs: config.OUTBOX_POLL_INTERVAL_MS,
   oidcBackchannelPrivateNetworks: config.OIDC_BACKCHANNEL_PRIVATE_NETWORKS,
+  // En producción la configuración exige `remote`: la API pide el código al proceso generador y no descifra semillas.
+  ...(config.TOTP_GENERATOR_MODE === 'remote' && config.TOTP_GENERATOR_SOCKET_PATH !== undefined
+    ? {
+        totpCodeSource: new RemoteTotpCodeSource({
+          socketPath: config.TOTP_GENERATOR_SOCKET_PATH,
+          timeoutMs: config.TOTP_GENERATOR_TIMEOUT_MS,
+        }),
+      }
+    : {}),
   ...(config.FIRST_SETUP_TOKEN === undefined ? {} : { firstSetupToken: config.FIRST_SETUP_TOKEN }),
 });
 // Proveedor OIDC (SSO): solo con `OIDC_ENABLED=true`. Falla al arrancar si las claves de firma no abren.

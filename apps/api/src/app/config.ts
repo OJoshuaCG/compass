@@ -49,6 +49,16 @@ const envSchema = z
         }
         return setting;
       }),
+    /**
+     * De dónde sale el código TOTP al emitirlo (COD-4, ADR 0053). `in-process`: la API descifra la semilla ella misma
+     * (desarrollo y pruebas). `remote`: lo pide al proceso generador por un socket Unix local; si no responde, la API
+     * falla cerrada. Producción exige `remote`.
+     */
+    TOTP_GENERATOR_MODE: z.enum(['in-process', 'remote']).default('in-process'),
+    /** Socket Unix del proceso generador; obligatorio con `remote`. */
+    TOTP_GENERATOR_SOCKET_PATH: z.string().min(1).optional(),
+    /** Cuánto espera la API al generador antes de fallar cerrada. */
+    TOTP_GENERATOR_TIMEOUT_MS: z.coerce.number().int().min(100).max(30_000).default(3000),
     /** `log` escribe el enlace en el registro (solo desarrollo); `smtp` envía por el correo del dominio propio. */
     MAIL_TRANSPORT: z.enum(['log', 'smtp']).default('log'),
     SMTP_HOST: z.string().min(1).optional(),
@@ -124,6 +134,21 @@ const envSchema = z
           message: 'user and password go together',
         });
       }
+    }
+    if (env.TOTP_GENERATOR_MODE === 'remote' && env.TOTP_GENERATOR_SOCKET_PATH === undefined) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['TOTP_GENERATOR_SOCKET_PATH'],
+        message: 'required with TOTP_GENERATOR_MODE=remote',
+      });
+    }
+    if (env.NODE_ENV === 'production' && env.TOTP_GENERATOR_MODE !== 'remote') {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['TOTP_GENERATOR_MODE'],
+        message:
+          'remote is required in production: the API must not decrypt second-factor seeds to issue codes',
+      });
     }
     if (env.NODE_ENV === 'production' && env.MAIL_TRANSPORT !== 'smtp') {
       ctx.addIssue({

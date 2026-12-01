@@ -26,6 +26,7 @@
     "audit-partitions": "node dist/main.audit-partitions.js",
     "verify-audit-chain": "node dist/main.verify-audit-chain.js",
     "inbound-poll": "node dist/main.inbound-poll.js",
+    "totp-generator": "node dist/main.totp-generator.js",
     "sync-system-roles": "node dist/main.sync-system-roles.js",
     "reencrypt": "node dist/main.reencrypt.js",
     "signing-keys": "node dist/main.signing-keys.js"

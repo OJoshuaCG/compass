@@ -92,7 +92,7 @@ export { PgInboundRecorder } from './infrastructure/pg-inbound-recorder.js';
 export { PgMailConnectionLoader } from './infrastructure/pg-mail-connection-loader.js';
 export { PgPollStateStore } from './infrastructure/pg-poll-state-store.js';
 export { PgSourceTemplateStore } from './infrastructure/pg-source-template-store.js';
-export { ReadOnlyDataKeyRepository } from './infrastructure/read-only-data-key-repository.js';
+export { ReadOnlyDataKeyRepository } from '../crypto/index.js';
 export { Sha256MessageFingerprinter } from './infrastructure/sha256-message-fingerprinter.js';
 export { PollInboundSources } from './application/poll-inbound-sources.js';
 export type {

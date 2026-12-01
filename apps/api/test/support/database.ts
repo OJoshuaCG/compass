@@ -3,7 +3,12 @@ import { randomUUID } from 'node:crypto';
 import { bootstrapRoles, migrate } from '@iam/db';
 import { Client, Pool } from 'pg';
 
-import { APP_PASSWORD, INBOUND_WORKER_PASSWORD, MIGRATOR_PASSWORD } from '../global-setup.js';
+import {
+  APP_PASSWORD,
+  INBOUND_WORKER_PASSWORD,
+  MIGRATOR_PASSWORD,
+  TOTP_GENERATOR_PASSWORD,
+} from '../global-setup.js';
 
 export interface TestDatabase {
   readonly adminUrl: string;
@@ -79,5 +84,16 @@ export function openInboundWorkerPool(db: TestDatabase): Pool {
   const url = new URL(db.adminUrl);
   url.username = 'iam_inbound_worker';
   url.password = INBOUND_WORKER_PASSWORD;
+  return new Pool({ connectionString: url.toString(), max: 4 });
+}
+
+/**
+ * Pool con el rol `iam_totp_generator` (solo lectura, sin BYPASSRLS), el mismo que usa el proceso generador de
+ * códigos TOTP (COD-4). Igual que el del worker: el login se habilita una sola vez en `global-setup.ts`.
+ */
+export function openTotpGeneratorPool(db: TestDatabase): Pool {
+  const url = new URL(db.adminUrl);
+  url.username = 'iam_totp_generator';
+  url.password = TOTP_GENERATOR_PASSWORD;
   return new Pool({ connectionString: url.toString(), max: 4 });
 }

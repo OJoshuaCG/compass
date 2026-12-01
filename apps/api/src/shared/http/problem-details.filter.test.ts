@@ -42,6 +42,14 @@ class ProbeController {
     );
   }
 
+  @Get('totp-generator')
+  totpGenerator(): never {
+    throw new DomainError(
+      ErrorCode.CREDENTIAL_TOTP_GENERATOR_UNAVAILABLE,
+      'socket /run/totp/generator.sock refused',
+    );
+  }
+
   @Get('decrypt')
   decrypt(): never {
     throw new DomainError(ErrorCode.CRYPTO_DECRYPT_FAILED, 'bad tag');
@@ -117,6 +125,14 @@ describe('ProblemDetailsFilter', () => {
     expect(res.statusCode).toBe(503);
     expect(res.json<{ code: string }>().code).toBe('CRYPTO.KMS_UNAVAILABLE');
     expect(res.body).not.toContain('aws-secret');
+  });
+
+  it('exposes an unavailable TOTP code generator as 503 with its own code and no internal detail', async () => {
+    const res = await get('/probe/totp-generator');
+
+    expect(res.statusCode).toBe(503);
+    expect(res.json<{ code: string }>().code).toBe('CREDENTIAL.TOTP_GENERATOR_UNAVAILABLE');
+    expect(res.body).not.toContain('socket');
   });
 
   it('hides internal 5xx codes behind INTERNAL', async () => {

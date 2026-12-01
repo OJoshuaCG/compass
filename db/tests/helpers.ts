@@ -6,6 +6,7 @@ export const PASSWORDS = {
   iam_migrator: 'migrator-test-pw',
   iam_app: 'app-test-pw',
   iam_inbound_worker: 'inbound-worker-test-pw',
+  iam_totp_generator: 'totp-generator-test-pw',
 } as const;
 
 export interface TestDb {
@@ -14,6 +15,8 @@ export interface TestDb {
   migratorUrl: string;
   appUrl: string;
   workerUrl: string;
+  /** Conexión con el rol `iam_totp_generator` (ADR 0053). */
+  generatorUrl: string;
 }
 
 function withCredentials(
@@ -55,6 +58,12 @@ export async function createDatabase(clusterAdminUrl: string): Promise<TestDb> {
       clusterAdminUrl,
       'iam_inbound_worker',
       PASSWORDS.iam_inbound_worker,
+      name,
+    ),
+    generatorUrl: withCredentials(
+      clusterAdminUrl,
+      'iam_totp_generator',
+      PASSWORDS.iam_totp_generator,
       name,
     ),
   };

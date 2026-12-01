@@ -201,6 +201,7 @@ import {
   TelegramBotSender,
   createNodeHttpsTransport,
 } from '../modules/integrations/index.js';
+import type { TotpCodeSource } from '../modules/vault/index.js';
 import { PgTenantScope, PgUnitOfWork } from '../modules/organization/index.js';
 import type { Clock } from '../shared/kernel/index.js';
 import { AsyncLocalRequestContext } from '../shared/infrastructure/async-local-request-context.js';
@@ -230,6 +231,11 @@ export interface ContainerOptions {
    * `allowPrivateNetworkBackchannel`; ver `OIDC_BACKCHANNEL_PRIVATE_NETWORKS`. Vacío: ninguna.
    */
   readonly oidcBackchannelPrivateNetworks?: readonly string[];
+  /**
+   * Origen de los códigos TOTP al emitirlos (COD-4, ADR 0053). Sin valor, la API los genera ella misma
+   * (desarrollo y pruebas). Con un origen remoto, la API no descifra ninguna semilla para emitir códigos.
+   */
+  readonly totpCodeSource?: TotpCodeSource;
 }
 
 /** Pausa por defecto entre pasadas del publicador; la configuración de la API la sobrescribe. */
@@ -750,15 +756,18 @@ export function buildContainer(options: ContainerOptions) {
         totps: new PgTotpRepository(uow),
         cipher,
         generator: totpGenerator,
-        // Mientras COD-4 no cablea el proceso aparte, el código se genera aquí con el mismo caso de uso.
-        codes: new GenerateTotpCode({
-          secrets: {
-            currentTotpSecret: (credentialId) =>
-              vaultCredentials.currentSecret(credentialId, TOTP_SECRET_FIELD),
-          },
-          cipher,
-          generator: totpGenerator,
-        }),
+        // Sin origen remoto (desarrollo y pruebas) el código se genera aquí con el mismo caso de uso que usa el
+        // proceso generador; con uno remoto, esta API no descifra semillas para emitir códigos.
+        codes:
+          options.totpCodeSource ??
+          new GenerateTotpCode({
+            secrets: {
+              currentTotpSecret: (credentialId) =>
+                vaultCredentials.currentSecret(credentialId, TOTP_SECRET_FIELD),
+            },
+            cipher,
+            generator: totpGenerator,
+          }),
         audit,
         auditCounter: auditEvents,
         ids,

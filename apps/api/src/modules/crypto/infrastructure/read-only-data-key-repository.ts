@@ -1,14 +1,16 @@
 /**
  * Invariantes de seguridad
- * - El worker del sondeo nunca crea ni rota una DEK (ADR 0045, paso 4): solo lee el material envuelto.
- * - `findActive` falla si la organización no tiene llave activa (ver abajo) e `insertAsActive` falla siempre. Sin este tope, `DataKeyResolver` crearía la versión 1 de una
- *   organización que aún no tiene llave en cuanto el worker intentara cifrar un elemento.
- * - Pide solo las columnas sobre las que el rol del worker tiene `select` (migración 0029). No puede
- *   reutilizar `PgDataKeyRepository`: su `select()` pide todas las columnas y el rol del worker lo rechaza.
+ * - Los procesos que lo usan (el worker del sondeo de correo, ADR 0045, y el generador de códigos TOTP, ADR 0053)
+ *   nunca crean ni rotan una DEK: solo leen el material envuelto.
+ * - `findActive` falla si la organización no tiene llave activa (ver abajo) e `insertAsActive` falla siempre. Sin
+ *   este tope, `DataKeyResolver` crearía la versión 1 de una organización que aún no tiene llave en cuanto el
+ *   proceso intentara cifrar algo.
+ * - Pide solo las columnas sobre las que esos roles tienen `select` (migraciones 0029 y 0051). No puede
+ *   reutilizar `PgDataKeyRepository`: su `select()` pide todas las columnas y esos roles lo rechazan.
  */
 import { DomainError } from '../../../shared/kernel/index.js';
 import type { OrganizationId } from '../../../shared/kernel/index.js';
-import type { DataKeyRecord, DataKeyRepository } from '../../crypto/index.js';
+import type { DataKeyRecord, DataKeyRepository } from '../application/ports/data-key-repository.js';
 import type { TransactionProvider } from '../../organization/index.js';
 
 interface DataKeyRow {
@@ -20,7 +22,7 @@ interface DataKeyRow {
 }
 
 const NO_ACTIVE_KEY_MESSAGE =
-  'The organization has no active data key and the inbound worker cannot create one';
+  'The organization has no active data key and this process cannot create one';
 const READABLE_COLUMNS = 'organization_id, version, wrapped_dek, kms_key_ref, status';
 
 export class ReadOnlyDataKeyRepository implements DataKeyRepository {
@@ -54,7 +56,7 @@ export class ReadOnlyDataKeyRepository implements DataKeyRepository {
   }
 
   insertAsActive(): Promise<'inserted' | 'conflict'> {
-    return Promise.reject(new Error('The inbound worker is not allowed to create data keys'));
+    return Promise.reject(new Error('This process is not allowed to create data keys'));
   }
 }
 

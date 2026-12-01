@@ -103,15 +103,16 @@ const STATUS_BY_CODE: Readonly<Record<ErrorCode, number>> = {
 export const statusFor = (code: ErrorCode): number => STATUS_BY_CODE[code];
 
 /**
- * Código que se muestra al cliente. Los 5xx internos (salvo la caída del KMS y el tiempo de espera
- * de la auditoría, que la UI sabe explicar y que invitan a reintentar) se ocultan tras `INTERNAL` y el aislamiento entre organizaciones se oculta tras `NOT_FOUND`.
+ * Código que se muestra al cliente. Los 5xx internos (salvo la caída del KMS, el tiempo de espera de la
+ * auditoría y el generador de códigos TOTP caído, que la UI sabe explicar y que invitan a reintentar) se ocultan tras `INTERNAL` y el aislamiento entre organizaciones se oculta tras `NOT_FOUND`.
  */
 export function externalCode(code: ErrorCode, status: number): ErrorCode {
   if (code === ErrorCode.AUTHZ_TENANT) return ErrorCode.NOT_FOUND;
   if (
     status >= 500 &&
     code !== ErrorCode.CRYPTO_KMS_UNAVAILABLE &&
-    code !== ErrorCode.AUDIT_LOCK_TIMEOUT
+    code !== ErrorCode.AUDIT_LOCK_TIMEOUT &&
+    code !== ErrorCode.CREDENTIAL_TOTP_GENERATOR_UNAVAILABLE
   ) {
     return ErrorCode.INTERNAL;
   }

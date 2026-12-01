@@ -21,6 +21,7 @@ import {
   BootstrapOrganization,
   PgOrganizationSeeder,
 } from '../../src/modules/provisioning/index.js';
+import type { TotpCodeSource } from '../../src/modules/vault/index.js';
 import { createLogger } from '../../src/shared/infrastructure/logger.js';
 import { createTestDatabase } from './database.js';
 import type { TestDatabase } from './database.js';
@@ -54,6 +55,14 @@ export interface StartEnvironmentOptions {
   readonly logDestination?: DestinationStream;
   /** Monta el proveedor OIDC real (claves de firma, adaptador PG y rutas de interacción). */
   readonly oidc?: boolean;
+  /**
+   * Origen de los códigos TOTP al emitirlos (COD-4). Sin él, la API los genera ella misma. Recibe la base y el KMS de
+   * la prueba para poder levantar un generador real con el rol `iam_totp_generator`.
+   */
+  readonly totpCodeSource?: (context: {
+    readonly db: TestDatabase;
+    readonly kms: LocalKeyManagement;
+  }) => TotpCodeSource;
 }
 
 export async function startEnvironment(
@@ -79,6 +88,9 @@ export async function startEnvironment(
     clock,
     // Costo mínimo de Argon2: las pruebas hacen decenas de inicios de sesión.
     argon2: { ...OWASP_ARGON2_PARAMS, memoryCost: 1024, timeCost: 1 },
+    ...(options.totpCodeSource === undefined
+      ? {}
+      : { totpCodeSource: options.totpCodeSource({ db, kms }) }),
   });
   const oidc =
     options.oidc === true
