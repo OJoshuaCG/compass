@@ -21,7 +21,7 @@ Cada acción imprime **una línea JSON** con `event` (siempre `oidc_signing_key`
 - API compilada: `pnpm --filter @iam/api build`.
 - Mismo entorno que la API (`DATABASE_URL` con el rol `iam_app` y el KMS configurado). El archivo de entorno lo custodia Ops.
 - Un ticket de cambio abierto: la línea de salida es el único registro de quién rotó y cuándo.
-- Nadie más ejecutando `rotate` ni `retire` al mismo tiempo. La negativa a retirar la última clave se comprueba en el servicio, no en la base de datos: dos `retire` simultáneos de las dos únicas claves activas podrían dejar cero (hay que repararlo con `rotate`). Una sola persona, un solo comando a la vez.
+- Un solo comando a la vez es lo recomendable, pero ya no es un riesgo: desde la migración 0049 la base se niega a retirar la última clave activa (`CRYPTO.LAST_SIGNING_KEY`), incluso con dos `retire` simultáneos.
 
 ## Procedimiento
 
@@ -54,7 +54,7 @@ Cada `rotate` y cada `retire` escriben, en la misma sentencia que el cambio de l
 
 ## Orden de despliegue de la migración 0047
 
-La migración 0047 reemplaza las firmas de `auth.add_oidc_signing_key` y `auth.retire_oidc_signing_key`. Aplícala y despliega la API nueva juntas: una API anterior que arranque sin clave activa fallaría al crear la clave inicial. El actor lo envía quien llama; la tabla confía en el proceso de la API y no puede probar la identidad por sí sola.
+La migración 0049 solo reemplaza el cuerpo de `auth.retire_oidc_signing_key` (la última clave activa no se puede retirar). La migración 0047 reemplaza las firmas de `auth.add_oidc_signing_key` y `auth.retire_oidc_signing_key`. Aplícala y despliega la API nueva juntas: una API anterior que arranque sin clave activa fallaría al crear la clave inicial. El actor lo envía quien llama; la tabla confía en el proceso de la API y no puede probar la identidad por sí sola.
 
 ## Historial de ensayos
 

@@ -220,6 +220,14 @@ describe('oidc_signing_keys (tabla de plataforma)', () => {
   });
 
   it('añade, lista y retira claves solo por las funciones', async () => {
+    // Una clave de reserva: la función se niega a retirar la última activa (migración 0049).
+    await app.query('select auth.add_oidc_signing_key($1, $2, $3::jsonb, $4, $5)', [
+      'signing-key-spare',
+      'ES256',
+      '{"kty":"EC"}',
+      CIPHERTEXT,
+      SIGNING_KEY_ACTOR,
+    ]);
     await app.query('select auth.add_oidc_signing_key($1, $2, $3::jsonb, $4, $5)', [
       'signing-key-one',
       'ES256',

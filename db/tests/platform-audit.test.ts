@@ -12,6 +12,7 @@ const NO_FAILURE = 'none';
 const NOT_NULL_VIOLATION = '23502';
 const CHECK_VIOLATION = '23514';
 const NO_PRIVILEGE = '42501';
+const OBJECT_NOT_IN_PREREQUISITE_STATE = '55000';
 const APPEND_ONLY_VIOLATION = 'P0001';
 const CIPHERTEXT = '\\x00112233445566778899aabbccddeeff';
 const OPERATOR_ACTOR = 'os:ocarrasco';
@@ -28,6 +29,26 @@ interface AuditRow {
 
 let admin: Client;
 let app: Client;
+let appUrl: string;
+
+const LOCK_WAIT_POLL_MS = 25;
+const LOCK_WAIT_TIMEOUT_MS = 5_000;
+
+/** Espera a que la sesión `pid` esté bloqueada esperando un bloqueo de fila, o falla si no llega a ocurrir. */
+async function waitUntilBlockedOnLock(pid: number): Promise<void> {
+  const deadline = Date.now() + LOCK_WAIT_TIMEOUT_MS;
+  while (Date.now() < deadline) {
+    const { rows } = await admin.query(
+      "select 1 from pg_stat_activity where pid = $1 and wait_event_type = 'Lock'",
+      [pid],
+    );
+    if (rows.length > 0) return;
+    await new Promise((resolve) => setTimeout(resolve, LOCK_WAIT_POLL_MS));
+  }
+  throw new Error(
+    'The second retirement never blocked: the function does not lock the active keys',
+  );
+}
 
 async function auditRowsFor(kid: string): Promise<AuditRow[]> {
   const { rows } = await admin.query<AuditRow>(
@@ -46,6 +67,7 @@ async function addKey(kid: string, actor: string | null = OPERATOR_ACTOR): Promi
 
 beforeAll(async () => {
   const db = await createMigratedDatabase(inject('adminUrl'));
+  appUrl = db.appUrl;
   admin = await connect(db.adminUrl);
   app = await connect(db.appUrl);
 });
@@ -105,6 +127,11 @@ describe('alta de una clave de firma', () => {
 });
 
 describe('retiro de una clave de firma', () => {
+  // Una clave de reserva que nunca se retira: la función se niega a retirar la última activa (migración 0049).
+  beforeAll(async () => {
+    await addKey('audit-retire-spare-key');
+  });
+
   it('retira la clave y escribe su fila de auditoría', async () => {
     const kid = 'audit-retire-key-1';
     await addKey(kid);
@@ -245,5 +272,63 @@ describe('funciones de claves de firma tras la migración 0047', () => {
       expect(row.pub, row.proname).toBe(false);
       expect(row.app, row.proname).toBe(true);
     }
+  });
+});
+
+describe('la última clave de firma activa (migración 0049)', () => {
+  // SENSIBLE (revisión humana): el emisor OIDC no puede quedarse sin clave para firmar.
+  it('la función se niega a retirar la última clave activa y la deja activa', async () => {
+    const { rows } = await admin.query<{ kid: string }>(
+      "select kid from oidc_signing_keys where status = 'active' order by kid",
+    );
+    for (const row of rows.slice(1)) await app.query(RETIRE_KEY_SQL, [row.kid, OPERATOR_ACTOR]);
+    const lastKid = rows[0]?.kid ?? '';
+
+    expect(await sqlState(app, RETIRE_KEY_SQL, [lastKid, OPERATOR_ACTOR])).toBe(
+      OBJECT_NOT_IN_PREREQUISITE_STATE,
+    );
+
+    const stillActive = await admin.query(
+      "select kid from oidc_signing_keys where status = 'active'",
+    );
+    expect(stillActive.rows).toEqual([{ kid: lastKid }]);
+    const retiredRows = (await auditRowsFor(lastKid)).filter(
+      (row) => row.event_type === 'oidc_signing_key.retired',
+    );
+    expect(retiredRows).toEqual([]);
+  });
+
+  // SENSIBLE (revisión humana): la carrera de L30 en la base, con dos conexiones reales.
+  it('dos retiros simultáneos de las dos únicas claves: el segundo espera, vuelve a contar y se niega', async () => {
+    const { rows } = await admin.query<{ kid: string }>(
+      "select kid from oidc_signing_keys where status = 'active' order by kid",
+    );
+    const keptKid = rows[0]?.kid ?? '';
+    const secondKid = 'audit-race-key-2';
+    expect(await addKey(secondKid)).toBe(NO_FAILURE);
+
+    const other = await connect(appUrl);
+    try {
+      const { rows: pidRows } = await other.query<{ pid: number }>(
+        'select pg_backend_pid() as pid',
+      );
+      const otherPid = pidRows[0]?.pid ?? 0;
+
+      await app.query('begin');
+      await app.query(RETIRE_KEY_SQL, [keptKid, OPERATOR_ACTOR]);
+      const secondRetire = sqlState(other, RETIRE_KEY_SQL, [secondKid, OPERATOR_ACTOR]);
+      // Sin esta espera la prueba pasaría aunque la función no bloqueara: si el `commit` llegara antes que el
+      // segundo retiro, este vería una sola clave activa por simple orden de llegada.
+      await waitUntilBlockedOnLock(otherPid);
+      await app.query('commit');
+
+      expect(await secondRetire).toBe(OBJECT_NOT_IN_PREREQUISITE_STATE);
+    } finally {
+      await other.end();
+    }
+    const stillActive = await admin.query(
+      "select kid from oidc_signing_keys where status = 'active'",
+    );
+    expect(stillActive.rows).toEqual([{ kid: secondKid }]);
   });
 });

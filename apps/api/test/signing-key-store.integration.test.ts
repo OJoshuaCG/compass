@@ -16,6 +16,9 @@ let store: PgSigningKeyStore;
 beforeAll(async () => {
   db = await createTestDatabase(inject('adminUrl'));
   store = new PgSigningKeyStore(db.appPool);
+  // Una clave de reserva que nunca se retira: la base se niega a retirar la última activa (migración 0049) y
+  // varias pruebas de abajo retiran la clave que acaban de crear.
+  await store.add(keyWith(`kid-${crypto.randomUUID()}`, [0]), AUDIT_ACTOR);
 });
 
 afterAll(async () => {
@@ -84,5 +87,33 @@ describe('PgSigningKeyStore', () => {
     await expect(
       db.appPool.query(`delete from oidc_signing_keys where status = 'active'`),
     ).rejects.toThrow(/permission denied/i);
+  });
+
+  // SENSIBLE (revisión humana): sin esta regla en la base, dos retiros simultáneos dejan al emisor OIDC sin clave.
+  it('se niega a retirar la última clave activa con CRYPTO.LAST_SIGNING_KEY', async () => {
+    const active = await store.listActive();
+    const [spare, ...others] = active;
+    for (const other of others) await store.retire(other.kid, AUDIT_ACTOR);
+
+    await expect(store.retire(spare?.kid ?? '', AUDIT_ACTOR)).rejects.toMatchObject({
+      code: 'CRYPTO.LAST_SIGNING_KEY',
+    });
+    expect((await store.listActive()).map((key) => key.kid)).toEqual([spare?.kid]);
+  });
+
+  // SENSIBLE (revisión humana): la carrera de L30 a través del almacén. Es una prueba de humo: la que demuestra el
+  // bloqueo (espera a que el segundo retiro esté bloqueado antes de confirmar el primero) está en
+  // `db/tests/platform-audit.test.ts`. Aquí solo se comprueba que, por el pool, no quedan cero claves.
+  it('dos retiros simultáneos de las dos únicas claves dejan una activa', async () => {
+    const [onlyKey] = await store.listActive();
+    const second = `kid-${crypto.randomUUID()}`;
+    await store.add(keyWith(second, [4]), AUDIT_ACTOR);
+    const kids = [onlyKey?.kid ?? '', second];
+
+    const outcomes = await Promise.allSettled(kids.map((kid) => store.retire(kid, AUDIT_ACTOR)));
+
+    expect(outcomes.filter((outcome) => outcome.status === 'fulfilled')).toHaveLength(1);
+    expect(outcomes.filter((outcome) => outcome.status === 'rejected')).toHaveLength(1);
+    expect(await store.listActive()).toHaveLength(1);
   });
 });
