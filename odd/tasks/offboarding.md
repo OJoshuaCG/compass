@@ -1,6 +1,6 @@
 # Salida de personal: qué pasa con las cuentas cuando su responsable se va (P1)
 
-**Estado (2026-11-30):** EN CURSO. El núcleo está construido (commits `aeba78c` a `1089fd9`; detalle en `owner-decisions-2026-11-04.md`, T3). Pendiente: COD-8 (informe para quien recibe la cuenta, medición de la duración y API y pantalla de las tareas de rotación), PRB-2, REV-1, DEC-14 (ver TODO.md).
+**Estado (2026-11-30):** EN CURSO. El núcleo está construido (commits `aeba78c` a `1089fd9`; detalle en `owner-decisions-2026-11-04.md`, T3). Pendiente: PRB-2, REV-1, DEC-14 y DEC-21 (ver TODO.md). El informe, la medición de la duración y la API y pantalla de las tareas de rotación (COD-8) están hechos: ver `phase-1c-governance-batch.md`.
 
 Es ruta protegida (identidad, acceso, bóveda). El dueño autorizó el 2026-11-04 construir lo que se desprende de sus respuestas; la implementación se sigue en `odd/tasks/owner-decisions-2026-11-04.md` (T3).
 
@@ -51,8 +51,8 @@ Fuente previa: TODO P1 y preguntas abiertas de `governance.md` (2) y `actors-and
 - [x] Cálculo previo de cuentas sin responsable activo (hallazgo d).
 - [x] Búsqueda de candidato por la cadena, con manejo del índice único de comparticiones (b, c, e).
 - [x] Alerta por el outbox cuando nadie califica.
-- [ ] Informe de baja y tareas de rotación con deduplicación propia (a, f). Las tareas de rotación con deduplicación están hechas; falta que el informe llegue a quien recibe la cuenta y la API y pantalla de las tareas: COD-8.
-- [ ] Orden de bloqueos y tope medido (g); auditoría por cuenta (h). Orden de bloqueos y auditoría por cuenta hechos; falta la medición de la duración: COD-8.
+- [x] Informe de baja y tareas de rotación con deduplicación propia (a, f). El informe es la pantalla «Tareas de rotación» (de quién viene cada tarea), con API propia, y las tareas se cierran solas al registrar la versión nueva del secreto.
+- [x] Orden de bloqueos y tope medido (g); auditoría por cuenta (h). La baja audita `durationMs` (lo que retuvo el bloqueo de la jerarquía); sin umbral decidido todavía para pasarla a trabajo asíncrono.
 - [x] Pruebas: matriz de autorización, aislamiento, bloqueos y rotura intencional de la regla. Las de autorización y aislamiento las escribe o revisa una persona. Falta esa revisión humana: REV-1.
 
 ## Bitácora

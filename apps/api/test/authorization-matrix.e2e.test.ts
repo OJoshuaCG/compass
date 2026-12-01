@@ -66,6 +66,7 @@ const EXPECTED_ROUTES: Readonly<Record<string, Access>> = {
   'POST /me/sessions/:id/revoke': 'full-session',
 
   'GET /audit/events': 'full-session',
+  'GET /rotation-tasks': 'full-session',
   'GET /audit/chain': 'full-session',
   'GET /users': 'full-session',
   'GET /users/managed': 'full-session',

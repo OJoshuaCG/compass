@@ -214,6 +214,26 @@ Dos rutas con sesión completa, en `modules/audit/interface/audit.controller.ts`
 - **Aislamiento:** la consulta filtra por la organización de la petición y RLS lo impone por debajo; las pruebas de `test/audit-read.integration.test.ts` y `test/audit-read.e2e.test.ts` (marcadas `SENSIBLE`) cubren dos organizaciones, el subárbol a tres niveles, MANAGE por grupo, vencido o revocado, y el cursor fuera de rango.
 - Pendiente: exportación a CSV, línea de tiempo por persona, cuenta y credencial (`TODO.md` COD-19 y COD-20) y medir la consulta con volumen real (PRB-7).
 
+### 3.11 Tareas de rotación tras una baja (COD-8)
+
+Una ruta con sesión completa en `modules/vault/interface/rotation-tasks.controller.ts`; el contrato está en `packages/contracts/src/rotation-tasks.ts` y no hay migración (la tabla `rotation_tasks` ya existía).
+
+| Ruta | Qué hace |
+| --- | --- |
+| `GET /rotation-tasks` | Página de tareas por cursor opaco (`limit`, `cursor`) y vista `view`: `pending` (abiertas dentro de plazo, la más urgente primero), `overdue` (abiertas con el plazo cumplido) o `completed` (la más reciente primero). Un valor de vista desconocido responde `422`; un cursor manipulado devuelve la primera página |
+
+- **Es también el informe de baja** (governance §2.4, paso 7): cada tarea de una baja lleva `triggeredBy` (la persona que se fue), la credencial y la cuenta. Se entrega aquí, en la pantalla autenticada, y no por correo: el aviso por correo no lleva nombres de cuentas ni de credenciales (`notify-offboarding`).
+- **Quién ve qué** (`ListRotationTasks`): exige `rotation.manage` (la negación se audita); Raíz y Administradores ven las tareas de toda la organización y el resto solo las asignadas a su persona. Lo decide el servidor con el rango, no un parámetro. Leer no escribe un evento.
+- **Se cierran solas** (governance §2.2), en la misma transacción que registra la versión nueva, mediante el puerto `RotationTaskCloser`, y solo cuando el secreto cambió de verdad:
+  - Una contraseña **que la credencial nunca tuvo** (`changePassword`) cierra las tareas de contraseña (todas menos `totp_exported`). Se compara el texto contra TODAS las versiones anteriores, no solo la vigente, y solo cuando hay tareas abiertas (para no descifrar de más); una versión que no se puede leer cuenta como «ya la tuvo»: ante la duda no se cierra. Guardar la misma contraseña, escribir una anterior que la persona saliente ya conocía o **restaurar una versión anterior** no cierra nada.
+  - Un segundo factor nuevo y **confirmado** (`ManageTotp.confirm`) cierra las de `totp_exported`, y solo si su secreto es distinto del de todas las versiones anteriores y la credencial ya no figura como expuesta (re-registrar el mismo secreto exportado, o volver a él tras pasar por otro, no cierra). Las tareas de una baja (`user_deactivated`) tratan de la contraseña: el servidor genera los códigos y la semilla no sale de la bóveda salvo que se exporte, y eso tiene su propia tarea.
+  - Retirar el segundo factor (`retire`) no cierra la tarea de segundo factor expuesto: se atiende registrando y confirmando uno nuevo.
+  - La auditoría de `credential.password_changed` y `credential.totp_confirmed` lleva `closedRotationTasks` (solo el número). Si la versión no se registra, no se cierra nada. No hay un botón de «marcar como hecha»: atender es cambiar el secreto.
+- **Las tareas de otro tipo asignadas a quien se va** (por ejemplo, la de un segundo factor que él mismo exportó) pasan a quien recibe la cuenta al darlo de baja: asignadas a alguien dado de baja, nadie con acceso las vería.
+- **La lista omite** las tareas de credenciales o cuentas archivadas: nadie puede atenderlas y no deben ensuciar el panel.
+- **Duración de la baja:** `user.deactivated` lleva `durationMs`: desde que la baja toma el bloqueo de la jerarquía de la organización hasta justo antes de escribir ese evento general, incluida la auditoría por cuenta (medición pedida el 2026-11-04 para decidir con datos si hace falta pasarla a trabajo asíncrono; sin umbral decidido).
+- Las pruebas (`list-rotation-tasks.test.ts`, `test/rotation-task-store.integration.test.ts` y `test/rotation-tasks.e2e.test.ts`, marcadas `SENSIBLE`) cubren el alcance por rango, las tres vistas, la paginación, el cierre por tipo de versión nueva, el aislamiento entre organizaciones y la negación auditada.
+
 ## 4. Dominio
 
 - **TypeScript puro**, sin lecturas directas de la hora ni de azar: el tiempo y los identificadores llegan por el reloj y el generador de identificadores, para que las pruebas sean deterministas.

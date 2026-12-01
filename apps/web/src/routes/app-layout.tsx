@@ -17,6 +17,7 @@ import {
   navItemIconClass,
   PanelLeftClose,
   PanelLeftOpen,
+  RefreshCw,
   ScrollText,
   ShieldCheck,
   SIDEBAR_ID,
@@ -70,7 +71,8 @@ function NavLink({
     | '/inbound/view-settings'
     | '/root-transfer'
     | '/sso/clients'
-    | '/credential-health';
+    | '/credential-health'
+    | '/rotation-tasks';
   paths?: readonly string[];
   icon: LucideIcon;
   exact?: boolean;
@@ -118,6 +120,8 @@ export function AppLayout() {
   const canConfigureInbound = usePermission('inbound.configure');
   // Solo comodidad: el enlace de salud de credenciales se ofrece con `credential.view_health`; el servidor decide.
   const canViewCredentialHealth = usePermission('credential.view_health');
+  // Solo comodidad: el enlace de tareas de rotación se ofrece con `rotation.manage`; el servidor decide.
+  const canManageRotation = usePermission('rotation.manage');
   // Solo comodidad: el enlace de alertas de infraestructura se ofrece con `alerts.infra.manage`; el servidor decide.
   const canManageInfraAlerts = usePermission('alerts.infra.manage');
   // Solo comodidad: el enlace de las aplicaciones SSO se ofrece con `sso.clients.manage`; el servidor decide.
@@ -246,6 +250,11 @@ export function AppLayout() {
             {canViewCredentialHealth ? (
               <NavLink onNavigate={closeSidebar} to="/credential-health" icon={AlertTriangle}>
                 {t('nav.credentialHealth')}
+              </NavLink>
+            ) : null}
+            {canManageRotation ? (
+              <NavLink onNavigate={closeSidebar} to="/rotation-tasks" icon={RefreshCw}>
+                {t('nav.rotationTasks')}
               </NavLink>
             ) : null}
           </NavGroup>

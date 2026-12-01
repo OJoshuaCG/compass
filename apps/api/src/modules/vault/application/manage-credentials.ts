@@ -42,6 +42,7 @@ import type {
   SecretVersionRecord,
 } from './ports/credential-repository.js';
 import type { PasswordStrengthScorer } from './ports/password-strength-scorer.js';
+import type { RotationTaskCloser } from './ports/rotation-task-store.js';
 
 export interface ManageCredentialsDeps {
   readonly context: RequestContextReader;
@@ -56,6 +57,8 @@ export interface ManageCredentialsDeps {
   readonly auditCounter: AuditEventCounter;
   readonly ids: IdGenerator;
   readonly clock: Clock;
+  /** Cierra las tareas de rotación de la credencial cuando se registra una nueva versión de la contraseña. */
+  readonly rotationTasks: RotationTaskCloser;
 }
 
 export interface CreateCredentialInput {
@@ -153,7 +156,7 @@ export class ManageCredentials {
     credentialId: string,
     password: string,
   ): Promise<Result<CredentialRecord, DomainError>> {
-    const { context, uow, authorizer, credentials, audit, clock } = this.deps;
+    const { context, uow, authorizer, credentials, audit, clock, rotationTasks } = this.deps;
     return uow.run(async () => {
       await authorizer.require({ permission: 'credential.update' });
       const current = context.current();
@@ -173,6 +176,12 @@ export class ManageCredentials {
 
       const previous = await credentials.currentSecret(credential.id, 'password');
       const nextVersion = (previous?.version ?? 0) + FIRST_VERSION;
+      // Solo si hay tareas por atender se mira si la contraseña es una que la credencial ya tuvo; si no, no se descifra
+      // nada de más. Se decide ANTES de escribir: el texto en claro de las versiones viejas vive solo en esta llamada.
+      const hasOpenTasks = (await rotationTasks.countOpenTasks(credential.id, 'password')) > 0;
+      const isNewPassword =
+        hasOpenTasks &&
+        !(await this.passwordWasUsedBefore(credential, password, previous?.version ?? 0));
       if (previous !== null) await credentials.retireCurrentSecret(credential.id, 'password');
       await this.storeSecret({
         credentialId: credential.id,
@@ -183,6 +192,13 @@ export class ManageCredentials {
         createdBy: actorId,
       });
       await credentials.markRotated(credential.id, clock.now());
+      // Una contraseña NUEVA atiende las tareas de rotación de esta credencial (governance §2.2), en la misma
+      // transacción: o se registra la versión y se cierran, o ninguna de las dos. «Nueva» es distinta de TODAS las que
+      // la credencial ha tenido: guardar la misma, o una anterior que la persona saliente ya conocía, crea una versión
+      // pero no rota nada y la tarea sigue abierta.
+      const closedRotationTasks = isNewPassword
+        ? await rotationTasks.completeOpenTasks(credential.id, 'password', clock.now())
+        : 0;
       const updated = await credentials.findById(credential.id);
 
       await audit.record({
@@ -194,7 +210,7 @@ export class ManageCredentials {
         reasonCode: null,
         ip: null,
         requestId: current.requestId,
-        metadata: { version: nextVersion },
+        metadata: { version: nextVersion, closedRotationTasks },
       });
       return ok(updated ?? credential);
     });
@@ -264,6 +280,8 @@ export class ManageCredentials {
         createdBy: actorId,
       });
       await credentials.markRotated(credential.id, clock.now());
+      // Restaurar NO atiende las tareas de rotación: la versión restaurada es un secreto que ya existió y pudo ser
+      // conocido por quien motivó la tarea. Solo una contraseña distinta de todas las anteriores la atiende.
       const updated = await credentials.findById(credential.id);
 
       await audit.record({
@@ -483,6 +501,28 @@ export class ManageCredentials {
   }
 
   /** Descifra una versión concreta: el contexto autenticado incluye su número de versión. */
+  /**
+   * ¿Alguna versión de la contraseña (de la 1 a `latestVersion`) tiene este mismo texto? Una versión que no se puede
+   * leer cuenta como «sí»: ante la duda no se cierra una tarea de rotación, que es lo que falla del lado seguro.
+   */
+  private async passwordWasUsedBefore(
+    credential: CredentialRecord,
+    password: string,
+    latestVersion: number,
+  ): Promise<boolean> {
+    for (let version = FIRST_VERSION; version <= latestVersion; version += 1) {
+      const stored = await this.deps.credentials.secretByVersion(
+        credential.id,
+        'password',
+        version,
+      );
+      if (stored === null) continue;
+      const opened = await this.openSecretVersion(credential, stored);
+      if (!opened.ok || opened.value === password) return true;
+    }
+    return false;
+  }
+
   private async openSecretVersion(
     credential: CredentialRecord,
     secret: SecretVersionRecord,

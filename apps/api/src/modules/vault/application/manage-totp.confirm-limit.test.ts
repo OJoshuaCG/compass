@@ -1,6 +1,8 @@
 import { TOTP_CONFIRM_LOCK_MINUTES_BY_LEVEL, TOTP_CONFIRM_MAX_FAILURES } from '@iam/contracts';
 import { describe, expect, it, vi } from 'vitest';
 
+import type { RotationTaskCloser } from './ports/rotation-task-store.js';
+
 import { asOrganizationId, asUserId, ok } from '../../../shared/kernel/index.js';
 import type { DomainError } from '../../../shared/kernel/index.js';
 import type { Authorizer } from '../../access/index.js';
@@ -15,6 +17,8 @@ const ACTOR_ID = asUserId('0198aaaa-0000-7000-8000-000000000001');
 const CREDENTIAL_ID = '0198bbbb-0000-7000-8000-000000000001';
 const ACCOUNT_ID = '0198cccc-0000-7000-8000-000000000001';
 const SECRET_BASE32 = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ';
+const OTHER_OTPAUTH_URI =
+  'otpauth://totp/Brand:ada@brand.example?secret=MFRGGZDFMZTWQ2LKNNWG23TPOBYXE43U&issuer=Brand';
 const OTPAUTH_URI = `otpauth://totp/Brand:ada@brand.example?secret=${SECRET_BASE32}&issuer=Brand`;
 const NOW = new Date('2026-03-04T16:00:00.000Z');
 const WRONG_CODE = '000000';
@@ -47,7 +51,10 @@ function pendingTotp(secretVersion: number): TotpRecord {
   };
 }
 
-function buildUseCase(initialSecretVersion = 1) {
+function buildUseCase(
+  initialSecretVersion = 1,
+  options: { readonly urisByVersion?: ReadonlyMap<number, string> } = {},
+) {
   let currentTime = NOW;
   let current = pendingTotp(initialSecretVersion);
   const markVerified = vi.fn(() => {
@@ -58,6 +65,9 @@ function buildUseCase(initialSecretVersion = 1) {
   const auditDenial = vi.fn(() => Promise.resolve());
   const confirmAttempts = new InMemoryTotpConfirmAttemptStore();
 
+  const completeOpenTasks = vi.fn<RotationTaskCloser['completeOpenTasks']>(() =>
+    Promise.resolve(0),
+  );
   const deps = {
     context: {
       current: () => ({
@@ -78,11 +88,19 @@ function buildUseCase(initialSecretVersion = 1) {
       effectiveLevel: () => Promise.resolve('EDIT'),
     },
     credentials: {
+      secretByVersion: (_credentialId: string, _field: string, version: number) =>
+        Promise.resolve({
+          version,
+          field: 'totp_uri',
+          ciphertext: new Uint8Array(),
+          nonce: new Uint8Array(),
+          dekVersion: 1,
+        }),
       findByIdForUpdate: () =>
         Promise.resolve({ id: CREDENTIAL_ID, accountId: ACCOUNT_ID, archivedAt: null }),
       currentSecret: () =>
         Promise.resolve({
-          version: 1,
+          version: current.secretVersion,
           ciphertext: new Uint8Array(),
           nonce: new Uint8Array(),
           dekVersion: 1,
@@ -93,7 +111,11 @@ function buildUseCase(initialSecretVersion = 1) {
       markVerified,
     },
     cipher: {
-      decrypt: () => Promise.resolve(ok(new TextEncoder().encode(OTPAUTH_URI))),
+      // Cada versión del secreto puede descifrar a un URI distinto (por defecto, todas al mismo).
+      decrypt: (context: { version: number }) =>
+        Promise.resolve(
+          ok(new TextEncoder().encode(options.urisByVersion?.get(context.version) ?? OTPAUTH_URI)),
+        ),
     } as unknown as SecretCipher,
     generator,
     audit: { record: auditRecord },
@@ -101,6 +123,7 @@ function buildUseCase(initialSecretVersion = 1) {
     ids: { next: () => 'id' },
     clock: { now: () => currentTime },
     confirmAttempts,
+    rotationTasks: { completeOpenTasks },
   } as unknown as ManageTotpDeps;
 
   return {
@@ -108,6 +131,10 @@ function buildUseCase(initialSecretVersion = 1) {
     markVerified,
     auditRecord,
     auditDenial,
+    completeOpenTasks,
+    markExposed: () => {
+      current = { ...current, exposedAt: NOW };
+    },
     startNewRegistration: (secretVersion: number) => {
       current = pendingTotp(secretVersion);
     },
@@ -186,6 +213,81 @@ describe('ManageTotp.confirm attempt limit', () => {
 
     expect(result.ok).toBe(true);
     expect(markVerified).toHaveBeenCalledTimes(1);
+  });
+
+  it('closes the exposed-second-factor rotation tasks when the new second factor is confirmed, and audits how many', async () => {
+    const { useCase, completeOpenTasks, auditRecord } = buildUseCase();
+    completeOpenTasks.mockResolvedValueOnce(2);
+
+    const result = await useCase.confirm(CREDENTIAL_ID, correctCode);
+
+    expect(result.ok).toBe(true);
+    expect(completeOpenTasks).toHaveBeenCalledTimes(1);
+    expect(completeOpenTasks.mock.calls[0]?.slice(0, 2)).toEqual([CREDENTIAL_ID, 'second_factor']);
+    expect(auditRecord).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: 'credential.totp_confirmed',
+        outcome: 'success',
+        metadata: { closedRotationTasks: 2 },
+      }),
+    );
+  });
+
+  it('does not close the rotation tasks when the confirmed second factor is the same exposed secret', async () => {
+    const { useCase, completeOpenTasks, auditRecord, markExposed } = buildUseCase();
+    // Re-registrar el mismo secreto conserva la exposición: el factor sigue siendo el que se exportó.
+    markExposed();
+
+    const result = await useCase.confirm(CREDENTIAL_ID, correctCode);
+
+    expect(result.ok).toBe(true);
+    expect(completeOpenTasks).not.toHaveBeenCalled();
+    expect(auditRecord).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: 'credential.totp_confirmed',
+        outcome: 'success',
+        metadata: { closedRotationTasks: 0 },
+      }),
+    );
+  });
+
+  it('closes the tasks when the confirmed secret is different from every earlier one', async () => {
+    const { useCase, completeOpenTasks } = buildUseCase(2, {
+      urisByVersion: new Map([
+        [1, OTHER_OTPAUTH_URI],
+        [2, OTPAUTH_URI],
+      ]),
+    });
+
+    const result = await useCase.confirm(CREDENTIAL_ID, correctCode);
+
+    expect(result.ok).toBe(true);
+    expect(completeOpenTasks).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not close the tasks when the secret is one the credential already had, even after passing through another', async () => {
+    // El secreto exportado (versión 1) vuelve tras pasar por otro (versión 2): `exposedAt` ya se borró al registrar el
+    // intermedio, así que solo comparar con las versiones anteriores lo delata.
+    const { useCase, completeOpenTasks } = buildUseCase(3, {
+      urisByVersion: new Map([
+        [1, OTPAUTH_URI],
+        [2, OTHER_OTPAUTH_URI],
+        [3, OTPAUTH_URI],
+      ]),
+    });
+
+    const result = await useCase.confirm(CREDENTIAL_ID, correctCode);
+
+    expect(result.ok).toBe(true);
+    expect(completeOpenTasks).not.toHaveBeenCalled();
+  });
+
+  it('does not close any rotation task when the code is wrong', async () => {
+    const { useCase, completeOpenTasks } = buildUseCase();
+
+    await failTimes(useCase, 1);
+
+    expect(completeOpenTasks).not.toHaveBeenCalled();
   });
 
   it('answers an almost-correct code exactly like any other wrong code', async () => {

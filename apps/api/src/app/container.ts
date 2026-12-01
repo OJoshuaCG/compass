@@ -131,6 +131,8 @@ import type { Mailer } from '../modules/notification/index.js';
 import {
   GetAccountHealth,
   GetCredentialHealthSummary,
+  ListRotationTasks,
+  PgRotationTaskStore,
   ManageAccounts,
   ManageSavedViews,
   ManageShares,
@@ -319,6 +321,7 @@ export function buildContainer(options: ContainerOptions) {
   const createUser = new CreateUser({ directory, ids });
   const listDirectory = new ListDirectory({ directory, uow, authorizer });
   const listManaged = new ListManaged({ directory, uow, authorizer, roleNames: roles });
+  const rotationTasks = new PgRotationTaskStore(uow);
   const readAuditEvents = new ReadAuditEvents({
     reader: new PgAuditEventReader(uow),
     uow,
@@ -704,6 +707,7 @@ export function buildContainer(options: ContainerOptions) {
       auditCounter: auditEvents,
       ids,
       clock,
+      rotationTasks,
     }),
     getAccountHealth: new GetAccountHealth({
       uow,
@@ -712,6 +716,7 @@ export function buildContainer(options: ContainerOptions) {
       health: new PgCredentialHealthReader(uow),
       clock,
     }),
+    listRotationTasks: new ListRotationTasks({ uow, authorizer, reader: rotationTasks, clock }),
     getCredentialHealthSummary: new GetCredentialHealthSummary({
       uow,
       authorizer,
@@ -745,6 +750,7 @@ export function buildContainer(options: ContainerOptions) {
       ids,
       clock,
       confirmAttempts: new InMemoryTotpConfirmAttemptStore(),
+      rotationTasks,
     }),
     listInboundDirectory: new ListInboundDirectory({
       context: requestContext,

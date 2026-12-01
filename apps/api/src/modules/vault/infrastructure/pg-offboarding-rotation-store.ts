@@ -58,6 +58,15 @@ export class PgOffboardingRotationStore implements OffboardingRotationStore {
       // Una tarea abierta de una baja anterior NO se descarta: se endurece. El plazo nunca se alarga, la
       // prioridad nunca baja, y la persona asignada solo cambia si la actual ya no está activa (o es quien
       // se va ahora); así la credencial no queda en manos de alguien que ya no puede rotarla.
+      // Las tareas abiertas de OTRO tipo que estaban asignadas a quien se va (p. ej. la de un segundo factor que él
+      // mismo exportó) pasan a quien recibe la cuenta: asignadas a alguien dado de baja, nadie con acceso las vería.
+      await queryable.query(
+        `update rotation_tasks
+            set assigned_to = $2, updated_at = now()
+          where credential_id = $1 and assigned_to = $3 and trigger <> $4
+            and status in ('pending', 'in_progress')`,
+        [task.credentialId, task.assignedTo, task.triggeredBy, ROTATION_TRIGGER_USER_DEACTIVATED],
+      );
       const refreshed = await queryable.query(
         `update rotation_tasks
             set assigned_to = case

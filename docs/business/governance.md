@@ -72,7 +72,7 @@ Cuando alguien deja la organización, no basta con cerrarle el acceso: conoce co
 
 ### 2.1 Qué ocurre al desactivar a una persona
 
-> **Estado hoy:** el sistema cierra las sesiones, reasigna a los subordinados y registra el evento (pasos 1, 2 y 6, este sin el resumen de cuentas). Los pasos 3, 4 y 5 ya están construidos; el paso 5 sigue la regla de la sección 2.4, que reemplaza «los últimos 180 días» y «asignada al gestor de la cuenta». Lo que falta de las bajas está en [`TODO.md`](../../TODO.md) (COD-8).
+> **Estado hoy:** el sistema cierra las sesiones, reasigna a los subordinados y registra el evento (pasos 1, 2 y 6, este sin el resumen de cuentas). Los pasos 3, 4 y 5 ya están construidos; el paso 5 sigue la regla de la sección 2.4, que reemplaza «los últimos 180 días» y «asignada al gestor de la cuenta». El registro de la baja incluye cuánto tardó.
 
 | Paso | Qué hace el sistema |
 | --- | --- |
@@ -85,8 +85,10 @@ Cuando alguien deja la organización, no basta con cerrarle el acceso: conoce co
 
 ### 2.2 Tareas de rotación
 
+> **Estado hoy:** existe la pantalla «Tareas de rotación» (pendientes, vencidas y completadas) y las tareas se cierran solas al registrar una contraseña nueva o al confirmar un segundo factor nuevo. Quien recibe la cuenta tras una baja ve ahí de quién viene cada tarea (el informe de baja). Raíz y Administradores ven las de toda la organización; el resto, las asignadas a su persona.
+
 - Un panel muestra las tareas pendientes, vencidas y completadas.
-- Una tarea se cierra cuando se registra una **nueva versión del secreto**.
+- Una tarea se cierra cuando se registra una **nueva versión del secreto** que de verdad cambia lo que la persona conocía: una contraseña que la credencial nunca tuvo cierra las de contraseña y un segundo factor nuevo confirmado cierra las de segundo factor expuesto. Guardar la misma contraseña (o una anterior), restaurar una versión anterior o volver a registrar el mismo segundo factor exportado **no** las cierra. Retirar el segundo factor tampoco: se atiende registrando uno nuevo.
 - Los mismos disparadores aplican al **revocar una compartición tras una revelación** (ver [`permissions-and-sharing.md`](permissions-and-sharing.md)).
 
 ### 2.3 Ejemplo resuelto

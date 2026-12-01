@@ -42,6 +42,7 @@ const SIGNED_IN_ROUTES = [
   '/audit',
   '/alerts',
   '/credential-health',
+  '/rotation-tasks',
   '/inbound',
   '/sso/clients',
 ];

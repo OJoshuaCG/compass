@@ -52,6 +52,7 @@ import { afterFailure, afterUnlock, isLocked } from '../domain/totp-confirm-lock
 import { ROTATION_TASK_DUE_DAYS } from './manage-shares.js';
 import type { AccountRepository } from './ports/account-repository.js';
 import type { CredentialRecord, CredentialRepository } from './ports/credential-repository.js';
+import type { RotationTaskCloser } from './ports/rotation-task-store.js';
 import type { TotpConfirmAttemptStore } from './ports/totp-confirm-attempt-store.js';
 import type { TotpGenerator } from './ports/totp-generator.js';
 import type { TotpRecord, TotpRepository } from './ports/totp-repository.js';
@@ -72,6 +73,8 @@ export interface ManageTotpDeps {
   readonly clock: Clock;
   /** Fallos de confirmación por registro pendiente (en memoria hasta que haya Redis). */
   readonly confirmAttempts: TotpConfirmAttemptStore;
+  /** Cierra las tareas de segundo factor expuesto cuando se confirma un segundo factor nuevo. */
+  readonly rotationTasks: RotationTaskCloser;
 }
 
 /** Metadatos del segundo factor más el fin del bloqueo de confirmación vigente (si lo hay). */
@@ -233,8 +236,17 @@ export class ManageTotp {
    * escribe el código que ve allá. Solo entonces `pending` pasa a `verified`.
    */
   confirm(credentialId: string, code: string): Promise<Result<TotpRecord, DomainError>> {
-    const { context, uow, authorizer, credentials, totps, audit, clock, confirmAttempts } =
-      this.deps;
+    const {
+      context,
+      uow,
+      authorizer,
+      credentials,
+      totps,
+      audit,
+      clock,
+      confirmAttempts,
+      rotationTasks,
+    } = this.deps;
     const permission: Permission = 'credential.update';
     return uow.run(async () => {
       await authorizer.require({ permission });
@@ -293,6 +305,13 @@ export class ManageTotp {
 
       await confirmAttempts.clear(attemptKey);
       await totps.markVerified(credential.id, clock.now());
+      // Un segundo factor nuevo y confirmado atiende las tareas de rotación por segundo factor expuesto (governance
+      // §2.2), en la misma transacción. Re-registrar el MISMO secreto conserva la exposición (`exposedAt`): ese factor
+      // sigue siendo el que se exportó y no rota nada, así que la tarea sigue abierta.
+      const closedRotationTasks =
+        totp.exposedAt === null && !(await this.secretWasUsedBefore(credential, totp.secretVersion))
+          ? await rotationTasks.completeOpenTasks(credential.id, 'second_factor', clock.now())
+          : 0;
       await audit.record({
         action: 'credential.totp_confirmed',
         actorId,
@@ -302,7 +321,7 @@ export class ManageTotp {
         reasonCode: null,
         ip: null,
         requestId: current.requestId,
-        metadata: {},
+        metadata: { closedRotationTasks },
       });
       const saved = await totps.find(credential.id);
       if (saved === null) throw new Error('The second factor just confirmed was not found');
@@ -581,6 +600,53 @@ export class ManageTotp {
   /** Llave del registro pendiente: incluye la versión del secreto, así que re-registrar empieza en cero. */
   private confirmAttemptKey(credentialId: string, totp: TotpRecord): string {
     return `${credentialId}:${String(totp.secretVersion)}`;
+  }
+
+  /**
+   * ¿El secreto vigente es el mismo que tuvo alguna versión anterior? Pasar por otro secreto y volver al exportado borra
+   * `exposedAt` (`register` solo compara con el vigente), así que la marca no basta para saber si el factor es nuevo.
+   * Una versión que no se puede leer cuenta como «sí»: ante la duda no se cierra una tarea de rotación.
+   */
+  private async secretWasUsedBefore(
+    credential: CredentialRecord,
+    currentVersion: number,
+  ): Promise<boolean> {
+    if (currentVersion <= FIRST_VERSION) return false;
+    const current = await this.openSecretBase32(credential, currentVersion);
+    if (current === null) return true;
+    for (let version = FIRST_VERSION; version < currentVersion; version += 1) {
+      const earlier = await this.openSecretBase32(credential, version);
+      if (earlier === null || earlier === current) return true;
+    }
+    return false;
+  }
+
+  /** Secreto en base32 de una versión concreta, o `null` si no existe o no se pudo leer. */
+  private async openSecretBase32(
+    credential: CredentialRecord,
+    version: number,
+  ): Promise<string | null> {
+    const { context, credentials, cipher } = this.deps;
+    const stored = await credentials.secretByVersion(credential.id, TOTP_FIELD, version);
+    if (stored === null) return null;
+    const opened = await cipher.decrypt(
+      {
+        organizationId: context.current().organizationId,
+        resourceId: credential.id,
+        field: TOTP_FIELD,
+        version,
+      },
+      { ciphertext: stored.ciphertext, nonce: stored.nonce, dekVersion: stored.dekVersion },
+    );
+    if (!opened.ok) return null;
+    let uri: string;
+    try {
+      uri = textDecoder.decode(opened.value);
+    } finally {
+      opened.value.fill(0);
+    }
+    const parsed = parseOtpauthUri(uri);
+    return parsed.ok ? parsed.value.secretBase32 : null;
   }
 
   /** Compara el secreto vigente (si lo hay) con el nuevo; un fallo al descifrar cuenta como "distinto". */

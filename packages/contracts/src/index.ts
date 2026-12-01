@@ -426,3 +426,18 @@ export type {
   AuditEventsQuery,
   AuditRange,
 } from './audit.js';
+
+export {
+  ROTATION_TASK_PRIORITIES,
+  ROTATION_TASK_STATUSES,
+  ROTATION_TASK_TRIGGERS,
+  ROTATION_TASK_VIEWS,
+  rotationTaskSchema,
+  rotationTasksQuerySchema,
+} from './rotation-tasks.js';
+export type {
+  RotationTask,
+  RotationTaskTrigger,
+  RotationTaskView,
+  RotationTasksQuery,
+} from './rotation-tasks.js';

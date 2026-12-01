@@ -1,6 +1,8 @@
 import type { Permission, ShareLevel } from '@iam/contracts';
 import { describe, expect, it, vi } from 'vitest';
 
+import type { RotationTaskCloser } from './ports/rotation-task-store.js';
+
 import { DomainError } from '../../../shared/kernel/index.js';
 import { RANK, asOrganizationId, asUserId, err, ok } from '../../../shared/kernel/index.js';
 import { Authorizer, DenialGrouper } from '../../access/index.js';
@@ -96,6 +98,9 @@ function buildUseCase(options: BuildOptions) {
   };
   const decrypt = vi.fn(() => Promise.resolve(ok(new TextEncoder().encode(OLD_PASSWORD_CANARY))));
 
+  const completeOpenTasks = vi.fn<RotationTaskCloser['completeOpenTasks']>(() =>
+    Promise.resolve(2),
+  );
   const deps = {
     context,
     uow: {
@@ -147,6 +152,7 @@ function buildUseCase(options: BuildOptions) {
     auditCounter: { count: () => Promise.resolve(0) },
     ids: { next: () => 'id-1' },
     clock,
+    rotationTasks: { completeOpenTasks },
   } as unknown as ManageCredentialsDeps;
 
   return {
@@ -158,6 +164,7 @@ function buildUseCase(options: BuildOptions) {
     insertSecret,
     markRotated,
     upsertPasswordFingerprint,
+    completeOpenTasks,
   };
 }
 
@@ -169,12 +176,19 @@ const denialsOf = (events: readonly RecordedAuditEvent[]) =>
 // dejaría la credencial sin contraseña vigente, sin versión nueva y sin auditoría.
 describe('ManageCredentials.restoreVersion atomicity', () => {
   it('rolls back when encrypting the restored password fails, writing nothing and auditing no success', async () => {
-    const { useCase, transaction, auditEvents, retireCurrentSecret, insertSecret, markRotated } =
-      buildUseCase({
-        permissions: ['credential.restore_version'],
-        level: 'EDIT',
-        encryptFails: true,
-      });
+    const {
+      useCase,
+      transaction,
+      auditEvents,
+      retireCurrentSecret,
+      insertSecret,
+      markRotated,
+      completeOpenTasks,
+    } = buildUseCase({
+      permissions: ['credential.restore_version'],
+      level: 'EDIT',
+      encryptFails: true,
+    });
 
     // El error se lanza (no se devuelve como resultado): solo así la unidad de trabajo revierte.
     await expect(useCase.restoreVersion(CREDENTIAL_ID, OLD_VERSION)).rejects.toMatchObject({
@@ -187,13 +201,15 @@ describe('ManageCredentials.restoreVersion atomicity', () => {
     expect(retireCurrentSecret).toHaveBeenCalledTimes(1);
     expect(insertSecret).not.toHaveBeenCalled();
     expect(markRotated).not.toHaveBeenCalled();
+    // Sin versión nueva no se cierra ninguna tarea de rotación.
+    expect(completeOpenTasks).not.toHaveBeenCalled();
     expect(auditEvents.filter((event) => event.action === 'credential.version_restored')).toEqual(
       [],
     );
   });
 
-  it('commits exactly once when everything works, with the new version and its audit', async () => {
-    const { useCase, transaction, auditEvents, insertSecret } = buildUseCase({
+  it('commits exactly once when everything works, with the new version and its audit, and closes no rotation task', async () => {
+    const { useCase, transaction, auditEvents, insertSecret, completeOpenTasks } = buildUseCase({
       permissions: ['credential.restore_version'],
       level: 'EDIT',
     });
@@ -204,9 +220,11 @@ describe('ManageCredentials.restoreVersion atomicity', () => {
     expect(transaction.committed).toBe(true);
     expect(transaction.rolledBack).toBe(false);
     expect(insertSecret).toHaveBeenCalledTimes(1);
+    // Restaurar crea una versión nueva pero reutiliza un secreto que ya existió: NO atiende las tareas de rotación.
+    expect(completeOpenTasks).not.toHaveBeenCalled();
     expect(
-      auditEvents.filter((event) => event.action === 'credential.version_restored'),
-    ).toHaveLength(1);
+      auditEvents.find((event) => event.action === 'credential.version_restored')?.metadata,
+    ).toEqual({ restoredVersion: OLD_VERSION, newVersion: 3 });
   });
 });
 
@@ -243,7 +261,10 @@ describe('ManageCredentials.restoreVersion permission', () => {
     );
     const restored = auditEvents.filter((event) => event.action === 'credential.version_restored');
     expect(restored).toHaveLength(1);
-    expect(restored[0]?.metadata).toEqual({ restoredVersion: OLD_VERSION, newVersion: 3 });
+    expect(restored[0]?.metadata).toEqual({
+      restoredVersion: OLD_VERSION,
+      newVersion: 3,
+    });
     expect(denialsOf(auditEvents)).toHaveLength(0);
     expect(JSON.stringify(auditEvents)).not.toContain(OLD_PASSWORD_CANARY);
   });

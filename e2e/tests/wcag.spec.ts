@@ -99,6 +99,12 @@ test.describe.serial('WCAG 2.2 A/AA scan with axe in a real browser (signed in a
     await expectNoWcagViolations(page, 'Audit (en-US)');
   });
 
+  test('rotation tasks (en-US)', async () => {
+    await page.getByRole('link', { name: 'Rotation tasks', exact: true }).click();
+    await waitForScreen(page, 'Rotation tasks');
+    await expectNoWcagViolations(page, 'Rotation tasks (en-US)');
+  });
+
   test('credentials of an account (en-US)', async () => {
     test.setTimeout(120_000);
     await page.getByRole('link', { name: 'Accounts', exact: true }).click();
@@ -140,5 +146,11 @@ test.describe.serial('WCAG 2.2 A/AA scan with axe in a real browser (signed in a
     await expectNoWcagViolations(page, 'Auditoría (es-MX)');
 
     expect(violations).toEqual([]);
+  });
+
+  test('rotation tasks (es-MX)', async () => {
+    await page.getByRole('link', { name: 'Tareas de rotación', exact: true }).click();
+    await waitForScreen(page, 'Tareas de rotación');
+    await expectNoWcagViolations(page, 'Tareas de rotación (es-MX)');
   });
 });

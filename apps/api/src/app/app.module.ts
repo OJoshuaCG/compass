@@ -47,6 +47,7 @@ import {
   ManageSavedViews,
   GetAccountHealth,
   GetCredentialHealthSummary,
+  ListRotationTasks,
   ManageCredentials,
   ManageShares,
   ImportCredentials,
@@ -66,6 +67,7 @@ import {
 } from '../modules/vault/interface/credentials.controller.js';
 import { CredentialImportController } from '../modules/vault/interface/credential-import.controller.js';
 import { TotpController } from '../modules/vault/interface/totp.controller.js';
+import { RotationTasksController } from '../modules/vault/interface/rotation-tasks.controller.js';
 import {
   ListInboundDirectory,
   ManageInboundConfiguration,
@@ -146,6 +148,7 @@ export class AppModule {
       { provide: ManageSavedViews, useValue: container.manageSavedViews },
       { provide: ManageCredentials, useValue: container.manageCredentials },
       { provide: GetAccountHealth, useValue: container.getAccountHealth },
+      { provide: ListRotationTasks, useValue: container.listRotationTasks },
       {
         provide: GetCredentialHealthSummary,
         useValue: container.getCredentialHealthSummary,
@@ -193,6 +196,7 @@ export class AppModule {
         AccountCredentialsController,
         AccountHealthController,
         CredentialHealthSummaryController,
+        RotationTasksController,
         AccountSharesController,
         CredentialsController,
         CredentialImportController,

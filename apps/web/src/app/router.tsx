@@ -11,6 +11,7 @@ import {
 import { AppLayout } from '../routes/app-layout';
 import { auditSearchSchema } from '../routes/audit-search';
 import { catalogSearchSchema } from '../routes/catalog-search';
+import { rotationTasksSearchSchema } from '../routes/rotation-tasks-search';
 import { requirePendingState, requireSession } from '../routes/guards';
 import { HomePage } from '../routes/home-page';
 import { NotFoundPage, RootNotFound } from '../routes/not-found-page';
@@ -305,6 +306,18 @@ const auditRoute = createRoute({
   component: lazyRouteComponent(() => import('../routes/audit-route-page'), 'AuditRoutePage'),
 });
 
+// Tareas de rotación (y informe de baja): el contenedor decide por `rotation.manage` (sin él responde
+// como inexistente) y el servidor decide qué tareas se ven.
+const rotationTasksRoute = createRoute({
+  getParentRoute: () => appLayout,
+  path: '/rotation-tasks',
+  validateSearch: rotationTasksSearchSchema,
+  component: lazyRouteComponent(
+    () => import('../routes/rotation-tasks-route-page'),
+    'RotationTasksRoutePage',
+  ),
+});
+
 // Rutas en código (sin file-based routing): el árbol es explícito y revisable.
 const routeTree = rootRoute.addChildren([
   publicLayout.addChildren([
@@ -341,6 +354,7 @@ const routeTree = rootRoute.addChildren([
     catalogRoute,
     vaultPreviewRoute,
     auditRoute,
+    rotationTasksRoute,
   ]),
 ]);
 
