@@ -335,4 +335,22 @@ describe('anchor verification on PostgreSQL', () => {
     expect(hashesA.get('9')).toBeDefined();
     expect(hashesB.has('9')).toBe(false);
   });
+
+  // SENSIBLE (revisión humana): los puntos de control los escribe quien administra la base; si el verificador los
+  // tomara como evidencia, un dueño comprometido ocultaría el borrado de historial o un hash alterado.
+  it('does not treat a checkpoint as evidence that an anchored event still exists', async () => {
+    const source = new PgAuditAnchorSource(uow);
+    const realHash = (await inOrg(orgB, () => source.eventHashesAt([1n]))).get('1');
+    await db.admin.query(
+      `insert into audit_chain_checkpoints (organization_id, seq, hash, retired_partition)
+       values ($1, 1000, decode($2, 'hex'), 'audit_events_legacy')`,
+      [orgB, 'ab'.repeat(32)],
+    );
+
+    const hashes = await inOrg(orgB, () => source.eventHashesAt([1000n, 1n]));
+
+    // El seq 1000 no tiene evento: sigue contando como perdido aunque haya un punto de control con ese seq.
+    expect(hashes.has('1000')).toBe(false);
+    expect(hashes.get('1')).toBe(realHash);
+  });
 });
