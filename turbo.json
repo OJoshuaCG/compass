@@ -26,6 +26,10 @@
     "e2e": {
       "dependsOn": ["^build"],
       "cache": false
+    },
+    "e2e:full": {
+      "dependsOn": ["^build"],
+      "cache": false
     }
   },
   "globalPassThroughEnv": [

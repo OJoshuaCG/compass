@@ -42,7 +42,7 @@ Base de datos: una migración nueva con un índice parcial sobre `shares (organi
 
 Web: el diálogo de cambio de rango pide el motivo al promover, advierte antes de bajar y muestra el resultado; textos en ambos idiomas.
 
-Documentación: `docs/business/actors-and-hierarchy.md`, `permissions-and-sharing.md`, `roadmap-and-status.md`, `docs/backend.md`, `docs/handoff.md`.
+Documentación: `docs/business/actors-and-hierarchy.md`, `permissions-and-sharing.md`, `docs/backend.md`, `docs/handoff.md`.
 
 ## Tareas
 

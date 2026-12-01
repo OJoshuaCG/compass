@@ -28,17 +28,7 @@ El producto se llama **Compass**. Los nombres técnicos conservan `iam` (paquete
 
 ## En qué punto está
 
-| Fase | Qué entrega | Estado |
-| --- | --- | --- |
-| 0 · Fundaciones | Base técnica, base de datos con aislamiento por organización, cifrado, registro y diseño visual | Terminada |
-| 1a · Identidad | Invitaciones, contraseña, segundo factor, llaves de acceso, sesiones, permisos y directorio de personas | **Hecha en lo funcional.** Faltan pruebas en navegador de algunos flujos y la revisión humana de las pruebas de seguridad |
-| 1b · Bóveda y segundo factor | Guardar y compartir cuentas, revelar contraseñas con reautenticación y generar códigos | **Hecha en lo funcional.** Falta separar el generador de códigos en su propio proceso, antes de producción. La entrega por celular pasó a una versión posterior |
-| 1c · Gobernanza | Pantalla de auditoría, bajas con rotación, salud de credenciales, acceso temporal y alertas | **En curso.** Ya funcionan las bajas con rotación, la transferencia de la Raíz, la salud de credenciales y el panel de alertas. Faltan la pantalla de auditoría, el acceso temporal y parte de las alertas |
-| 2 · Inicio de sesión único | Entrar a otras aplicaciones internas con la misma sesión | **Construida y apagada** hasta pasar la prueba de penetración |
-| 4 · Códigos por correo | Lectura de códigos que llegan por correo, compartidos por vistas filtradas | **Construida.** Falta probarla contra el servidor de correo real y la revisión legal de privacidad |
-| 3, 5, 6 y 7 | SAML y SCIM, lectura de SMS, extensión de navegador y broker | Pendientes |
-
-El detalle está en el [traspaso](docs/handoff.md) y la lista de lo que falta en [`TODO.md`](TODO.md).
+El estado de cada fase está en el [traspaso](docs/handoff.md) §1 y lo que falta, con su identificador, en [`TODO.md`](TODO.md).
 
 **Todavía no debe cargarse ninguna credencial real.** Antes hace falta terminar la fase 1 y pasar una prueba de penetración externa.
 
@@ -81,7 +71,8 @@ Sistema probado: Linux. Cuenta con unos 4 GB de memoria libres y conexión a int
 | --- | --- |
 | Verificar formato, tipos y reglas de estilo | `pnpm format:check`, `pnpm typecheck`, `pnpm lint` |
 | Ejecutar las pruebas del sistema | `pnpm test` |
-| Ejecutar las pruebas en navegador real | `pnpm build` y luego `pnpm e2e` |
+| Ejecutar las pruebas en navegador real (accesibilidad, pantallas y llaves de acceso) | `pnpm build` y luego `pnpm e2e` |
+| Ejecutar además los flujos completos de identidad y bóveda | `pnpm build` y luego `pnpm e2e:full` |
 | Trabajar solo en la interfaz web con recarga en vivo | `pnpm --filter @iam/web dev` |
 | Correr la plataforma contra una base de pruebas externa (preparación una vez, después solo `local:api`). Pasos en la [guía de despliegue](docs/deployment.md#11-correr-la-api-local-contra-una-base-de-pruebas-externa) | `pnpm local:bootstrap`, `pnpm local:migrate`, `pnpm local:provision`, `pnpm local:api` |
 | Dar de alta una organización con su Raíz (operaciones, con una conexión de administración a la base de datos); imprime una sola vez la contraseña inicial y los ocho códigos de emergencia, que hay que entregar a dos custodios. Pasos en el [runbook de alta](docs/runbooks/provision-organization.md) | `pnpm --filter @iam/api provision` |
@@ -103,7 +94,7 @@ Sistema probado: Linux. Cuenta con unos 4 GB de memoria libres y conexión a int
 | `e2e` | Pruebas en navegador real y el entorno local completo |
 | `site` | La página de presentación del proyecto (estática, para GitHub Pages) y una copia de los logos |
 | `docs` | Toda la documentación |
-| `odd` | Seguimiento de cada trabajo grande: qué se pidió, qué se hizo y qué se encontró |
+| `odd` | Trabajos con encargo de la persona dueña: qué se pidió y qué se decidió |
 
 ## Página de presentación
 

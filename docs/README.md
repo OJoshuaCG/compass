@@ -19,7 +19,7 @@
 | Correrlo en local o desplegarlo con Dokploy | [`deployment.md`](deployment.md) |
 | Correrlo en local contra una base de datos de pruebas en otro servidor (datos que no se borran) | [`deployment.md` §1.1](deployment.md#11-correr-la-api-local-contra-una-base-de-pruebas-externa) |
 | Operar el sistema (alta de organizaciones, correo, una sola instancia) o responder a un incidente | [`runbooks/`](runbooks/README.md) |
-| Ver el detalle de un trabajo (especificaciones, tareas y bitácora) | [`../odd/tasks/`](../odd/tasks/README.md) |
+| Ver qué se pidió y decidió en un trabajo con encargo | [`../odd/tasks/`](../odd/tasks/README.md) y el cuerpo de sus commits |
 | Instalar y ejecutar el proyecto | [`../README.md`](../README.md) |
 
 ## Catálogo
@@ -37,7 +37,7 @@
 | [`runbooks/`](runbooks/README.md) | How-to | Rotar DEK, restaurar respaldo, fuga de base de datos, usuario o servidor comprometido, transferir Raíz, dar de alta una organización, usar un código de emergencia, configurar el correo y operar con una sola instancia; borradores pendientes de ensayo |
 | [`handoff.md`](handoff.md) | Estado | Fuente del estado por fase (§1), orden de trabajo, decisiones vigentes y cómo retomar el proyecto |
 | [`../TODO.md`](../TODO.md) | Seguimiento | Único backlog: lo que falta, con IDs estables (`COD-*`, `PRB-*`, `REV-*`, `OPS-*`, `DEC-*`) y la lista de la puerta de producción |
-| [`../odd/tasks/`](../odd/tasks/README.md) | Seguimiento | Detalle de cada trabajo grande: especificaciones numeradas (`S#`), tareas y bitácora. Índice en [`odd/tasks/README.md`](../odd/tasks/README.md); no se usa como fuente del estado |
+| [`../odd/tasks/`](../odd/tasks/README.md) | Seguimiento | Trabajos con encargo de la persona dueña: lo pedido y lo decidido. Reglas en [`odd/tasks/README.md`](../odd/tasks/README.md); no se usa como fuente del estado |
 | [`../CLAUDE.md`](../CLAUDE.md) | Referencia | Reglas no negociables para el desarrollo con agentes |
 
 ## Mantenimiento

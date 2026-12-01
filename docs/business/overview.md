@@ -53,7 +53,7 @@ Es un producto pensado para un equipo pequeño. Aun así, la organización puede
 
 ## 4. Qué ofrece la primera versión
 
-La primera versión (fase 1) se entrega en tres partes, descritas en [`roadmap-and-status.md`](roadmap-and-status.md):
+La primera versión (fase 1) se entrega en tres partes, (el estado de cada una está en [`handoff.md`](../handoff.md) §1):
 
 | Parte | Qué entrega al negocio |
 | --- | --- |
@@ -101,7 +101,7 @@ Un sistema "zero-knowledge" es aquel donde el servidor jamás puede leer los sec
 | No incluye | Motivo o momento previsto |
 | --- | --- |
 | Servir como proveedor de inicio de sesión único para otras aplicaciones | Fase 2: ya está construida y apagada hasta registrar una aplicación interna real. SAML llega en la fase 3 |
-| Poner en operación real la lectura de códigos que llegan por correo | Fase 4: ya está construida; falta la operación con correo real, que depende de decisiones del dueño (ver [`roadmap-and-status.md`](roadmap-and-status.md)) |
+| Poner en operación real la lectura de códigos que llegan por correo | Fase 4: ya está construida; falta la operación con correo real, que depende de decisiones del dueño (ver [`TODO.md`](../../TODO.md)) |
 | Leer códigos que llegan por SMS | Fase 5 |
 | Autocompletar desde una extensión de navegador | Fase 6 |
 | Iniciar sesión en una plataforma sin revelar la contraseña (nivel USE completo) | Fase 7; se prepara desde la fase 1 pero no se construye |
@@ -137,7 +137,7 @@ Resumen de los riesgos del plan que más afectan a quien usa el producto. La tab
 
 ## 8. Preguntas abiertas
 
-El proveedor de nube, la escala del primer año y la disponibilidad ya están decididos (ver [`roadmap-and-status.md`](roadmap-and-status.md) sección 8). Las decisiones abiertas del dueño están en esa misma hoja de ruta.
+El proveedor de nube, la escala del primer año y la disponibilidad ya están decididos (ver [`handoff.md`](../handoff.md) §5). Las decisiones abiertas del dueño están en `TODO.md`, sección «Decisiones del dueño».
 
 | Pregunta | Detalle | Dónde se decide |
 | --- | --- | --- |

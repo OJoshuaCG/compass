@@ -15,7 +15,7 @@ La fuente de verdad es [`plan.md`](../../plan.md). Cada documento indica en su e
 | Cómo se registran y usan los códigos de segundo factor de las plataformas | [`two-factor.md`](two-factor.md) |
 | Cómo entran las personas al sistema y cómo se protegen sus sesiones | [`authentication.md`](authentication.md) |
 | Auditoría, bajas con rotación, salud de credenciales y acceso temporal | [`governance.md`](governance.md) |
-| Qué entrega cada fase, qué está hecho y qué decisiones siguen abiertas | [`roadmap-and-status.md`](roadmap-and-status.md) |
+| Qué traerán las fases futuras | [`future-phases.md`](future-phases.md) |
 
 Orden sugerido para quien llega por primera vez: resumen general, actores, permisos y compartición, bóveda, segundo factor, autenticación, gobernanza y, al final, hoja de ruta.
 
@@ -118,8 +118,8 @@ Todos los documentos usan los mismos personajes para que los ejemplos se puedan 
 - Las reglas están numeradas con un prefijo por documento (por ejemplo, AC-3 es la regla 3 de actores y jerarquía) para poder citarlas.
 - Las tablas de decisión se leen de izquierda a derecha: situación, resultado y motivo.
 - Cuando un valor es configurable (tiempos, límites), se indica el valor por defecto que fija el plan.
-- Las fases futuras se describen solo en [`roadmap-and-status.md`](roadmap-and-status.md); el resto de los documentos describe el producto de la fase 1.
+- Las fases futuras se describen solo en [`future-phases.md`](future-phases.md); el resto de los documentos describe el producto de la fase 1.
 
 ## Estado de la documentación
 
-Esta carpeta describe el comportamiento de la fase 1. Las fases 1a (identidad) y 1b (bóveda y 2FA) están hechas en lo funcional y la 1c (gobernanza) está en curso; cada documento indica qué funciona hoy y qué falta, y sus "Preguntas abiertas" recogen las decisiones que la implementación tuvo que asumir. El estado global, en lenguaje de negocio, está en [`roadmap-and-status.md`](roadmap-and-status.md); la fuente del estado es [`docs/handoff.md`](../handoff.md) §1 y los pendientes viven solo en [`TODO.md`](../../TODO.md). Cada vez que el plan cambie una regla de negocio, se actualiza primero el plan y después estos documentos.
+Esta carpeta describe el comportamiento de la fase 1. Las fases 1a (identidad) y 1b (bóveda y 2FA) están hechas en lo funcional y la 1c (gobernanza) está en curso; cada documento indica qué funciona hoy y qué falta, y sus "Preguntas abiertas" recogen las decisiones que la implementación tuvo que asumir. El estado global está en [`docs/handoff.md`](../handoff.md) §1 y los pendientes viven solo en [`TODO.md`](../../TODO.md). Cada vez que el plan cambie una regla de negocio, se actualiza primero el plan y después estos documentos.

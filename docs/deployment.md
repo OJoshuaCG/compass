@@ -19,7 +19,7 @@ Requisitos: los de la tabla del [`README.md`](../README.md) (Node 24, pnpm 10, P
 
 3. Levanta la plataforma completa: `pnpm stack`. Compila API y web, arranca una base de datos temporal, crea una organización de ejemplo y muestra: la dirección de la app (`http://localhost:3100`), el correo y la contraseña de la Raíz, y el buzón de pruebas donde llega el último correo (`http://127.0.0.1:3101/last`). Los datos se borran con Ctrl+C.
 4. Solo interfaz con recarga en vivo: `pnpm --filter @iam/web dev`.
-5. Verificación completa antes de un cambio: `pnpm format:check`, `pnpm build`, `pnpm typecheck`, `pnpm lint`, `pnpm test` (y `pnpm e2e` si cambió la interfaz o la API).
+5. Verificación completa antes de un cambio: `pnpm format:check`, `pnpm build`, `pnpm typecheck`, `pnpm lint`, `pnpm test` (y `pnpm e2e` si cambió la interfaz; `pnpm e2e:full` si cambió un flujo completo de identidad o bóveda).
 
 Notas:
 

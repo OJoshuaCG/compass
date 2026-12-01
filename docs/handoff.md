@@ -1,6 +1,6 @@
 # Traspaso: dónde estamos y cómo retomar
 
-Documento de continuidad. Responde tres preguntas: **dónde estamos**, **cómo se retoma el trabajo en otra máquina** y **qué sigue**. Lo pendiente, con su ID, vive en un solo lugar: [`TODO.md`](../TODO.md). El detalle de cada trabajo (especificaciones y bitácora) está en [`odd/tasks/`](../odd/tasks/README.md).
+Documento de continuidad. Responde tres preguntas: **dónde estamos**, **cómo se retoma el trabajo en otra máquina** y **qué sigue**. Lo pendiente, con su ID, vive en un solo lugar: [`TODO.md`](../TODO.md). Lo pedido y decidido en trabajos con encargo está en [`odd/tasks/`](../odd/tasks/README.md); lo hecho paso a paso, en el cuerpo de los commits.
 
 Se actualiza cuando cambia el estado de una fase. Última verificación contra el código: 2026-11-30 (estática; ver la nota de calidad).
 
@@ -17,7 +17,7 @@ Se actualiza cuando cambia el estado de una fase. Última verificación contra e
 | Puerta de producción | **No iniciada.** **No se carga ninguna credencial real** | Lista completa en `TODO.md`, «Puerta de producción» |
 | 3, 5, 6 y 7 | No iniciadas | Ver `plan.md`; reevaluarlas tras la prueba de penetración (DEC-15) |
 
-**Calidad (corrida completa del 2026-11-30, equipo limpio, Podman y Chrome locales).** `pnpm e2e`: 40 de 40. `@iam/web` 1212 de 1212, `@iam/api` 3026 de 3026 (incluida la matriz de autorización), `@iam/ui` 103, `@iam/contracts` 16, `@iam/i18n` 25. `@iam/db` 258 de 258; las pruebas de latencia de auditoría (4) corren aparte con `pnpm test:latency` y pasan (el 2026-11-30 con carga normal, solas), porque dentro de `pnpm test` competían por la máquina con la API. Ninguna prueba marcada `SENSIBLE` tiene revisión humana registrada (REV-1). Detalle en `odd/tasks/e2e-after-merge.md`.
+**Calidad (corrida completa del 2026-11-30, equipo limpio, Podman y Chrome locales).** `pnpm e2e` (entonces la suite completa, hoy `pnpm e2e:full`): 40 de 40. `@iam/web` 1212 de 1212, `@iam/api` 3026 de 3026 (incluida la matriz de autorización), `@iam/ui` 103, `@iam/contracts` 16, `@iam/i18n` 25. `@iam/db` 258 de 258; las pruebas de latencia de auditoría (4) corren aparte con `pnpm test:latency` y pasan (el 2026-11-30 con carga normal, solas), porque dentro de `pnpm test` competían por la máquina con la API. Ninguna prueba marcada `SENSIBLE` tiene revisión humana registrada (REV-1). Detalle en `odd/tasks/e2e-after-merge.md`.
 
 ## 2. Qué sigue, en orden
 
@@ -46,7 +46,7 @@ Se actualiza cuando cambia el estado de una fase. Última verificación contra e
 2. **Instalar requisitos:** Node.js 24 o superior, pnpm 10, Podman o Docker (las pruebas de integración levantan PostgreSQL real) y Google Chrome (las pruebas de navegador lo usan).
 3. **Con Podman,** activar el socket de usuario y exportar las dos variables del `README.md`; sin ellas las pruebas de integración no encuentran el motor de contenedores.
 4. **Instalar dependencias:** `pnpm install`. Hay una espera de 7 días tras cada publicación: una versión muy reciente no se instala (es intencional).
-5. **Comprobar, en este orden:** `pnpm format:check`, `pnpm build`, `pnpm typecheck`, `pnpm lint`, `pnpm test` y `pnpm e2e`. Una falla en una máquina limpia que no esté en `TODO.md` es un defecto del traspaso: anótala ahí.
+5. **Comprobar, en este orden:** `pnpm format:check`, `pnpm build`, `pnpm typecheck`, `pnpm lint`, `pnpm test` y `pnpm e2e:full` (en una máquina nueva conviene la suite completa). Una falla en una máquina limpia que no esté en `TODO.md` es un defecto del traspaso: anótala ahí.
 6. **Probar a mano:** `pnpm stack` compila, levanta PostgreSQL efímero, crea una organización con su Raíz y sirve la aplicación en `http://localhost:3100` (las passkeys exigen un dominio, no una IP). Imprime el correo y la contraseña de la Raíz y el buzón de pruebas (puerto 3101). La primera vez hay que cambiar la contraseña en `/password/change` y registrar el 2FA. Esta pila no genera códigos de emergencia.
 7. **Leer, en este orden:** `docs/business/README.md`, este documento, `TODO.md`, `docs/architecture.md` y las guías `docs/backend.md`, `docs/frontend.md` y `docs/database.md`. El plan completo está en `plan.md`.
 
@@ -58,7 +58,7 @@ Se actualiza cuando cambia el estado de una fase. Última verificación contra e
 | `apps/web` | Aplicación web |
 | `packages/ui`, `packages/i18n`, `packages/contracts`, `packages/config` | Componentes y tokens, textos en español e inglés, contratos compartidos, configuración común |
 | `db` | Migraciones numeradas, ejecutor y pruebas del esquema |
-| `e2e` | Pruebas en navegador real y la pila local completa |
+| `e2e` | Pruebas en navegador real (`pnpm e2e` normal, `pnpm e2e:full` completa) y la pila local completa |
 | `docs` | Negocio, guías de ingeniería, ADR, amenazas y runbooks |
 | `odd/tasks` | Seguimiento de cada trabajo grande |
 
@@ -124,9 +124,9 @@ Las reglas de trabajo (seguridad, rutas protegidas, revisión con dos jueces cie
 | Pregunta | Documento |
 | --- | --- |
 | ¿Qué hace el producto y qué reglas aplica? | `docs/business/` |
-| ¿Cómo va el producto, en lenguaje de negocio? | `docs/business/roadmap-and-status.md` |
+| ¿Qué fases futuras hay, en lenguaje de negocio? | `docs/business/future-phases.md` |
 | ¿Qué falta? | [`TODO.md`](../TODO.md) |
-| ¿Qué se hizo y qué se encontró en cada trabajo? | [`odd/tasks/`](../odd/tasks/README.md) |
+| ¿Qué se pidió y se decidió en un trabajo con encargo? | [`odd/tasks/`](../odd/tasks/README.md) y el cuerpo de sus commits |
 | ¿Cómo está construido? | `docs/architecture.md`, `docs/backend.md`, `docs/frontend.md`, `docs/database.md` |
 | ¿Por qué se decidió así? | `docs/adr/` (0001 a 0053) |
 | ¿Qué amenazas se contemplan? | `docs/threat-model.md` |

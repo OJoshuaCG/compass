@@ -6,7 +6,7 @@ Estado verificado contra el código el 2026-11-30, sin ejecutar pruebas porque n
 
 ## Reglas
 
-- Cada fila tiene un ID estable que no se reutiliza. Al terminarla, se borra la fila y se anota en la bitácora de su documento de `odd/tasks/`; si cambia el estado de una fase, también en `docs/handoff.md` §1.
+- Cada fila tiene un ID estable que no se reutiliza. Al terminarla, se borra la fila y el cuerpo del commit dice qué se hizo; si cambia el estado de una fase, también en `docs/handoff.md` §1 (al cerrar el lote).
 - «Puerta = sí» significa que bloquea cargar credenciales reales (ver «Puerta de producción»).
 - Las filas en rutas protegidas necesitan el encargo de la persona dueña (`CLAUDE.md`, «Rutas protegidas»).
 - Una decisión del dueño (`DEC-*`) bloquea las filas que la citan; al decidirse, se anota en el ADR o en el documento ODD que corresponda.
@@ -27,6 +27,7 @@ Estado verificado contra el código el 2026-11-30, sin ejecutar pruebas porque n
 | COD-15 | Restablecer los factores de una persona que perdió TOTP, passkeys y códigos: lo hace su responsable (o la Raíz) con reautenticación y motivo, conservando sus comparticiones. Depende de DEC-16 | Identidad | según DEC-16 | sí | AU-13 | `docs/business/authentication.md` |
 | COD-16 | Verificador diario del ancla: comparar el bucket con la base (el evento anclado sigue existiendo con ese hash y la cadena no retrocede). `verify-audit-chain` solo revisa la cadena dentro de la base | Gobernanza | sí | sí (auditoría) | H1 (verificador) | `docs/runbooks/anchor-audit.md` |
 | COD-17 | Invalidar una versión de clave de datos recién creada si su rotación sale mal (hoy no hay vuelta atrás y las versiones son inmutables). Necesita ADR | Criptografía | sí | sí | F4a | `docs/ops-commands/rotate-dek.md`, `docs/adr/0040-dek-rotation-and-cache-coherence.md` |
+| COD-18 | Cambiar el comentario de `apps/api/src/modules/access/domain/system-roles.ts:35`: cita `docs/business/roadmap-and-status.md`, que ya no existe (ahora `docs/business/future-phases.md` y `docs/handoff.md` §5). Solo comentario; ruta protegida, necesita el encargo de la persona dueña | Acceso | no | sí | — | `docs/business/future-phases.md` |
 
 ## Pruebas
 

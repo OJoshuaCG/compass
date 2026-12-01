@@ -7,6 +7,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint": "eslint .",
     "e2e": "playwright test",
+    "e2e:full": "E2E_FULL=1 playwright test",
     "stack": "tsx scripts/stack.ts"
   },
   "devDependencies": {

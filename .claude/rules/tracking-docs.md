@@ -23,11 +23,11 @@ Quién guarda qué está en `CLAUDE.md` («Dónde está la verdad»). Aquí est�
 
 - Solo pendientes. Además de «Reglas», «Diferido o descartado» y «Puerta de producción», las secciones de pendientes y sus columnas son fijas: Código (`ID | Qué falta | Área | Puerta | Protegida | Antes | Detalle`), Pruebas (`ID | Qué falta | Área | Puerta | Detalle`), Revisión humana y Operación (`ID | Qué falta | Puerta | Detalle`) y Decisiones del dueño (`ID | Pregunta | Bloquea | Detalle`).
 - ID nuevo = prefijo de la sección (`COD`, `PRB`, `REV`, `OPS`, `DEC`) + el número más alto existente + 1. Un ID nunca se reutiliza ni se renumera.
-- Al terminar: se borra la fila y, si aparece en «Puerta de producción», también ahí. Al decidirse un `DEC-*`: se borra la fila, la decisión se anota en el ADR o documento ODD que corresponda y en `docs/handoff.md` §5, y las filas que bloqueaba dejan de citarla.
+- Al terminar: se borra la fila y, si aparece en «Puerta de producción», también ahí. Al decidirse un `DEC-*`: se borra la fila, la decisión se anota en el ADR o documento ODD que corresponda (o en el cuerpo del commit) y en `docs/handoff.md` §5, y las filas que bloqueaba dejan de citarla.
 
 ## `odd/tasks/`
 
-Un documento por trabajo grande, con nombre `slug-en-ingles.md`. Al crearlo, se agrega su fila al índice `odd/tasks/README.md`. Estructura:
+Solo para trabajos que tocan rutas protegidas o traen decisiones de la persona dueña, con nombre `slug-en-ingles.md`. No hay índice. Estructura:
 
 ```markdown
 # Título del trabajo
@@ -38,22 +38,18 @@ Un documento por trabajo grande, con nombre `slug-en-ingles.md`. Al crearlo, se 
 
 Cita textual de lo que se pidió, quién lo pidió y cuándo. Si toca rutas protegidas, el encargo y quién lo dio.
 
-## Tareas
+## Decisiones
 
-- [ ] T1 Descripción (COD-n si está en `TODO.md`)
-
-## Bitácora
-
-- **L1** (AAAA-MM-DD): qué se hizo, qué se probó con qué resultado, qué quedó sin verificar.
+- AAAA-MM-DD: pregunta, opciones, veredicto de cada juez y opción ejecutada (si hubo protocolo de jueces).
 ```
 
-- Estados del índice y de la línea de estado: HECHO, EN CURSO, PENDIENTE, DIFERIDO o REGISTRO.
-- La bitácora es historia: se agregan entradas `L<n+1>`, no se reescriben las anteriores. Si una quedó superada, la línea de estado manda.
-- Decisiones del protocolo de jueces: pregunta, opciones, veredicto de cada juez y opción ejecutada, en una entrada de bitácora.
+- Máximo 10 a 15 líneas de especificación. Sin lista de tareas (están en `TODO.md`) ni bitácora paso a paso (está en el cuerpo de los commits).
+- Estados de la línea de estado: EN CURSO, PENDIENTE, DIFERIDO o REGISTRO.
+- **Se borra** en el mismo commit que cierra su último pendiente, si nada más lo enlaza (documentos, ADR aceptados o comentarios de código y migraciones, que no se reescriben). Si algo lo sigue enlazando, se queda.
 
 ## `docs/handoff.md`
 
-§1 solo cambia cuando cambia el estado de una fase, y su columna «Qué falta» cita IDs de `TODO.md` en vez de describir el trabajo. §5 guarda la decisión vigente en una línea y enlaza al ADR o documento con el detalle. Nada de narraciones de avance: eso va en la bitácora ODD.
+§1 solo cambia cuando cambia el estado de una fase, y su columna «Qué falta» cita IDs de `TODO.md` en vez de describir el trabajo. §5 guarda la decisión vigente en una línea y enlaza al ADR o documento con el detalle. Nada de narraciones de avance: eso va en el cuerpo de los commits.
 
 ## ADR (`docs/adr/`)
 
@@ -62,4 +58,4 @@ Cita textual de lo que se pidió, quién lo pidió y cuándo. Si toca rutas prot
 
 ## Estado público
 
-Si cambia el estado de una fase, se actualizan en el mismo cambio `docs/handoff.md` §1, `docs/business/roadmap-and-status.md`, la tabla «En qué punto está» del `README.md` y la sección «Estado» de `site/index.html`. Todo texto nuevo o cambiado de `site/index.html` necesita su entrada en el diccionario de `site/i18n.js` (JSON válido, indexado por el texto en español).
+Si cambia el estado de una fase, se actualizan `docs/handoff.md` §1 y la sección «Estado» de `site/index.html`, **una vez al cerrar el lote**. El `README.md` ya no repite el estado: apunta a `handoff.md` §1. Todo texto nuevo o cambiado de `site/index.html` necesita su entrada en el diccionario de `site/i18n.js` (JSON válido, indexado por el texto en español).
