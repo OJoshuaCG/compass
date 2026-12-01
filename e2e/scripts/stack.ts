@@ -149,5 +149,22 @@ const shutdown = async (): Promise<void> => {
   await container.stop();
   process.exit(0);
 };
-process.once('SIGTERM', () => void shutdown());
-process.once('SIGINT', () => void shutdown());
+
+let isShuttingDown = false;
+
+/**
+ * Una segunda señal (otro Ctrl+C, o Playwright insistiendo) no debe cortar el apagado en curso:
+ * con `process.once` caía en la acción por defecto y mataba el proceso entre detener y borrar el
+ * contenedor, que quedaba huérfano. Por eso se escucha siempre y solo la primera apaga. Los
+ * errores del apagado se reportan en vez de perderse en un `void`.
+ */
+const handleStopSignal = (): void => {
+  if (isShuttingDown) return;
+  isShuttingDown = true;
+  shutdown().catch((error: unknown) => {
+    process.stderr.write(`No se pudo apagar la pila e2e limpiamente: ${String(error)}\n`);
+    process.exit(1);
+  });
+};
+process.on('SIGTERM', handleStopSignal);
+process.on('SIGINT', handleStopSignal);

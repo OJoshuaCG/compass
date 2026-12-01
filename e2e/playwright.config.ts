@@ -17,6 +17,13 @@ const FULL_FLOW_SPECS = [
 ];
 const IS_FULL_RUN = process.env.E2E_FULL === '1';
 
+/**
+ * Margen para que `scripts/stack.ts` cierre la API y detenga su contenedor de PostgreSQL. Sin
+ * `gracefulShutdown`, Playwright mata la pila con SIGKILL, su `shutdown()` nunca corre y cada
+ * corrida deja un contenedor vivo (con `TESTCONTAINERS_RYUK_DISABLED=true` nadie lo recoge).
+ */
+const STACK_SHUTDOWN_TIMEOUT_MS = 30_000;
+
 export default defineConfig({
   testDir: 'tests',
   testIgnore: IS_FULL_RUN ? [] : FULL_FLOW_SPECS,
@@ -36,10 +43,13 @@ export default defineConfig({
     trace: 'retain-on-failure',
   },
   webServer: {
-    command: 'pnpm exec tsx scripts/stack.ts',
+    // Sin envoltorios (`pnpm exec`, CLI de `tsx`): al recibir la señal del grupo cortaban al hijo a
+    // mitad de su apagado y el contenedor de PostgreSQL quedaba sin borrar.
+    command: 'node --import tsx scripts/stack.ts',
     url: `${ORIGIN}/api/v1/health/live`,
     timeout: 240_000,
     reuseExistingServer: false,
+    gracefulShutdown: { signal: 'SIGTERM', timeout: STACK_SHUTDOWN_TIMEOUT_MS },
     stdout: 'pipe',
     stderr: 'pipe',
   },
