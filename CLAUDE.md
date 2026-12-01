@@ -53,6 +53,16 @@ Puedes revisarlas; no las modifiques sin encargo explícito. **Solo la persona d
 - Imita el código vecino y reutiliza antes de crear.
 - Reglas que se cargan solas al tocar ciertos archivos, en `.claude/rules/`: `web-ui.md` (interfaz: `apps/web`, `packages/ui`, `packages/i18n`), `api-and-db.md` (`apps/api`, `db`, `packages/contracts`: rutas HTTP, migraciones, pruebas `SENSIBLE`, comandos de operación) y `tracking-docs.md` (`TODO.md`, `README.md`, `docs`, `odd`, `site`: formato de cada documento). A un agente delegado se le pide leer la regla que aplique.
 
+## Simplicidad
+
+La seguridad no debe sentirse al usar el sistema: protege sin sumar pasos visibles a quien lo usa más allá de lo que pide el plan (revelar una contraseña es una reautenticación, no tres validaciones). Esto no relaja ninguna regla de «Seguridad» ni de «Rutas protegidas»: evita lo que sobra.
+
+- **Simple primero.** Entre opciones que cumplen el plan, la más simple. Un control extra debe citar la amenaza que cubre; si no hay una, no se agrega.
+- **Supuesto, no decisión.** Un detalle que no bloquea, no es irreversible y no toca seguridad se anota como supuesto en el cuerpo del commit y se sigue. Solo es `DEC-*` lo que bloquea, es irreversible o es de seguridad, y lleva una pregunta, no una lista.
+- **Versión 1 mínima.** Cada trabajo dice qué entra en la v1; lo que no hace falta para la puerta de producción va a «Diferido o descartado» en `TODO.md`.
+- **Unidades pequeñas.** Si el plan pasa de 3 pasos, se entrega el primero y se commitea antes de seguir.
+- **Los jueces también miran el exceso:** ¿la solución es más compleja de lo que la especificación exige?
+
 ## Cómo trabajar
 
 - Un documento en `odd/tasks/` solo si el trabajo toca rutas protegidas o trae decisiones: cita lo pedido y quién lo pidió, en 10 a 15 líneas. Sin bitácora ni lista de tareas (para eso están `TODO.md` y los commits).
