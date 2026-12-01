@@ -64,3 +64,20 @@ export type {
 } from './application/ports/audit-event-reader.js';
 export type { AuditReadScope } from './domain/audit-categories.js';
 export { PgAuditEventReader } from './infrastructure/pg-audit-event-reader.js';
+export { MAX_VERIFIED_MANIFESTS, VerifyAuditAnchors } from './application/verify-audit-anchors.js';
+export type {
+  AnchorVerificationFailure,
+  AnchorVerificationSummary,
+} from './application/verify-audit-anchors.js';
+export { ArchiveObjectRejectedError } from './application/ports/audit-anchor-verification-ports.js';
+export type {
+  AuditAnchorArchive,
+  AuditAnchorLocalSource,
+} from './application/ports/audit-anchor-verification-ports.js';
+export { ANCHOR_FINDING_CODES, ANCHOR_STALE_AFTER_MS } from './domain/audit-anchor-verification.js';
+export type { AnchorFinding, AnchorFindingCode } from './domain/audit-anchor-verification.js';
+export {
+  AuditAnchorArchiveError,
+  S3AuditAnchorArchive,
+} from './infrastructure/s3-audit-anchor-archive.js';
+export { PgAuditAnchorSource } from './infrastructure/pg-audit-anchor-source.js';

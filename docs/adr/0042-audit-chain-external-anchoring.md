@@ -2,6 +2,7 @@
 
 - **Estado**: Aceptada (2026-11-13): opción B decidida por el dueño e implementada (2026-11-04); el dueño aceptó el ADR el 2026-11-13. La verificación de Ops del bucket real (puntos de [`docs/runbooks/anchor-audit.md`](../runbooks/anchor-audit.md)) sigue pendiente como tarea de operación, no como condición de la decisión.
 - **Fecha**: 2026-10-29
+- **Actualización 2026-12-01**: el verificador diario (H1, regla 3 de la decisión) existe como el comando `verify-audit-anchors`, con una credencial de **solo lectura** propia (`AUDIT_ANCHOR_VERIFY_S3_*`) distinta de la de publicación. Comprueba los 35 manifiestos más recientes; ver [su runbook](../runbooks/verify-audit-anchors.md). Sin ensayar contra el bucket real.
 - **Referencias**: [ADR 0016](0016-append-only-audit-hash-chain.md) (cadena de hashes); [ADR 0023](0023-audit-advisory-lock-and-long-transactions.md) (lock y tiempos); [ADR 0024](0024-audit-retention-vs-revoke-delete.md) (retención y archivo inmutable); [ADR 0020](0020-reference-cloud-aws.md) (AWS solo para el KMS); [ADR 0038](0038-purge-expired-ephemeral-rows.md) (trabajos programados); [ADR 0039](0039-single-instance-until-redis.md) (instancia única); [`docs/database.md`](../database.md) §8.2 y §8.5; [`docs/threat-model.md`](../threat-model.md) (fila "Reescritura de la historia"); antes `TODO.md` F2, H1 y R1 (la pantalla de auditoría es hoy `TODO.md` COD-5).
 
 ## Resumen

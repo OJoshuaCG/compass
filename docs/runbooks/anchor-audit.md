@@ -71,7 +71,7 @@ La alerta no cubre dos casos, que siguen dependiendo de la vigilancia del regist
 
 - Tras la primera ejecución, la línea de conteos aparece con «organizaciones con fallo: 0» y el bucket tiene un objeto por organización.
 - Con la credencial de operación (no la del trabajo), intenta borrar uno de esos objetos: debe fallar.
-- La comparación diaria entre el bucket y la base (que el evento anclado sigue existiendo con ese `hash` y que la cadena no retrocede) es el verificador de la antigua tarea H1, que todavía no existe (COD-16 en `TODO.md`) (`verify-audit-chain` solo verifica la cadena dentro de la base).
+- La comparación diaria entre el bucket y la base (que el evento anclado sigue existiendo con ese `hash` y que la cadena no retrocede) la hace `verify-audit-anchors`, con su propia credencial de solo lectura: ver [su runbook](verify-audit-anchors.md). `verify-audit-chain` solo verifica la cadena dentro de la base.
 
 ## Rollback
 

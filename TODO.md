@@ -24,10 +24,10 @@ Estado verificado contra el código el 2026-11-30, sin ejecutar pruebas porque n
 | COD-13 | Lo que falta del diálogo «Acceso»: resumen de permisos por rol, descripciones de unos 50 permisos en el catálogo (texto en los dos idiomas) y una pestaña en la URL (no está definido a qué pestaña se refería la nota original). Ya hechos el 2026-11-30: confirmar al cerrar con cambios y refrescar la gestión de equipo al guardar roles | Identidad | no | no | A6b | `docs/frontend.md` §18 |
 | COD-14 | Acceso de emergencia: concederse VIEW a cualquier cuenta con reautenticación, motivo, auditoría crítica y aviso. Hoy solo existe el permiso en el catálogo. Depende de DEC-16 | Gobernanza | según DEC-16 | sí | — | `docs/business/permissions-and-sharing.md` §9 |
 | COD-15 | Restablecer los factores de una persona que perdió TOTP, passkeys y códigos: lo hace su responsable (o la Raíz) con reautenticación y motivo, conservando sus comparticiones. Depende de DEC-16 | Identidad | según DEC-16 | sí | AU-13 | `docs/business/authentication.md` |
-| COD-16 | Verificador diario del ancla: comparar el bucket con la base (el evento anclado sigue existiendo con ese hash y la cadena no retrocede). `verify-audit-chain` solo revisa la cadena dentro de la base | Gobernanza | sí | sí (auditoría) | H1 (verificador) | `docs/runbooks/anchor-audit.md` |
 | COD-17 | Invalidar una versión de clave de datos recién creada si su rotación sale mal (hoy no hay vuelta atrás y las versiones son inmutables). Necesita ADR | Criptografía | sí | sí | F4a | `docs/ops-commands/rotate-dek.md`, `docs/adr/0040-dek-rotation-and-cache-coherence.md` |
 | COD-19 | Exportar la auditoría a CSV (governance §1.3). Saca datos de la bitácora: necesita decidir reautenticación, motivo escrito, tope de filas y que la propia exportación quede auditada (evento crítico) | Gobernanza | no | sí | COD-5 | `docs/business/governance.md` §1.3 |
 | COD-20 | Línea de tiempo de la auditoría por persona, por cuenta y por credencial, y el enlace «Ver en auditoría» desde roles y cuentas (hoy la pantalla filtra por tipo, periodo y búsqueda, no por objeto) | Gobernanza | no | no | COD-5 | `docs/business/governance.md` §1.3, `docs/frontend.md` |
+| COD-21 | Endurecer el verificador del ancla (`verify-audit-anchors`): listar versiones y marcadores de borrado del bucket (`ListObjectVersions`, con `s3:ListBucketVersions` en la credencial de lectura) y reportar claves con más de una versión o con un marcador de borrado. Hoy es un límite documentado en el runbook | Gobernanza | no | sí (auditoría) | COD-16 | `docs/runbooks/verify-audit-anchors.md` |
 
 ## Pruebas
 
@@ -51,8 +51,8 @@ Estado verificado contra el código el 2026-11-30, sin ejecutar pruebas porque n
 
 | ID | Qué falta | Puerta | Detalle |
 | --- | --- | --- | --- |
-| OPS-1 | Programar en el anfitrión los 6 comandos periódicos: `purge-expired`, `anchor-audit`, `audit-partitions`, `verify-audit-chain`, `complete-root-transfers` y `check-quarantined-events` | sí | `docs/deployment.md`, runbooks de cada uno |
-| OPS-2 | Crear y verificar el bucket de Wasabi con bloqueo de borrado para el ancla diaria de auditoría | sí | `docs/runbooks/anchor-audit.md` |
+| OPS-1 | Programar en el anfitrión los 7 comandos periódicos: `purge-expired`, `anchor-audit`, `verify-audit-anchors`, `audit-partitions`, `verify-audit-chain`, `complete-root-transfers` y `check-quarantined-events` | sí | `docs/deployment.md`, runbooks de cada uno |
+| OPS-2 | Crear y verificar el bucket de Wasabi con bloqueo de borrado para el ancla diaria de auditoría, con dos credenciales: una solo de escritura (`anchor-audit`) y otra solo de lectura (`verify-audit-anchors`) | sí | `docs/runbooks/anchor-audit.md`, `docs/runbooks/verify-audit-anchors.md` |
 | OPS-3 | Respaldos `pg_dump` cada hora, cifrados, a Wasabi (RPO 1 h, RTO 4 h). No hay script ni cron en el repositorio | sí | `docs/runbooks/restore-backup.md` |
 | OPS-4 | Probar el adaptador de AWS KMS contra AWS real | sí | `docs/runbooks/restore-with-kms.md` |
 | OPS-5 | Definir los 66 comandos «por definir» de 14 runbooks | sí | `docs/runbooks/`, `docs/ops-commands/` |
@@ -101,7 +101,7 @@ Estado verificado contra el código el 2026-11-30, sin ejecutar pruebas porque n
 
 No se carga ninguna credencial real hasta cumplir todo esto:
 
-1. Código: COD-4, COD-6 a COD-9, COD-16, COD-17, y COD-14 y COD-15 si DEC-16 los incluye.
+1. Código: COD-4, COD-6 a COD-9, COD-17, y COD-14 y COD-15 si DEC-16 los incluye.
 2. Pruebas: PRB-1, PRB-2, PRB-3 y PRB-6 en verde, con fecha.
 3. Revisión humana de las pruebas `SENSIBLE` (REV-1).
 4. Operación: OPS-1 a OPS-9 hechos y ensayados.
