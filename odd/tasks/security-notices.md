@@ -1,6 +1,6 @@
 # Avisos de seguridad a la dueña de la cuenta (G5)
 
-**Estado (2026-11-30):** EN CURSO (parcial): hecho el aviso de baja del TOTP; dispositivo nuevo, regeneración de códigos, aviso al responsable y aviso a la Raíz por `recover-root` esperan decisión. Pendiente: DEC-6, REV-1 (ver TODO.md).
+**Estado (2026-11-30):** EN CURSO (parcial): hecho el aviso de baja del TOTP; dispositivo nuevo, regeneración de códigos, aviso al responsable y aviso a la Raíz por `recover-root` quedaron decididos el 2026-12-01 (DEC-6): solo «dispositivo nuevo», por cookie, y lo demás diferido. Pendiente: COD-23, REV-1 (ver TODO.md).
 
 Trabajo sobre rutas protegidas (identidad), encargado de forma explícita por el dueño el 2026-10-29. La opción A fue **decidida por unanimidad del panel de dos jueces** (`jd-judge-a` y `jd-judge-b`).
 

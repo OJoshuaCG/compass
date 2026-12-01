@@ -1,6 +1,6 @@
 # Salida de personal: qué pasa con las cuentas cuando su responsable se va (P1)
 
-**Estado (2026-11-30):** EN CURSO. El núcleo está construido (commits `aeba78c` a `1089fd9`; detalle en `owner-decisions-2026-11-04.md`, T3). Pendiente: PRB-2, REV-1, DEC-14 y DEC-21 (ver TODO.md). El informe, la medición de la duración y la API y pantalla de las tareas de rotación (COD-8) están hechos: ver `phase-1c-governance-batch.md`.
+**Estado (2026-11-30):** EN CURSO. El núcleo está construido (commits `aeba78c` a `1089fd9`; detalle en `owner-decisions-2026-11-04.md`, T3). Pendiente: PRB-2, REV-1, DEC-14 (ver TODO.md; los supuestos DEC-21 quedaron confirmados el 2026-12-01). El informe, la medición de la duración y la API y pantalla de las tareas de rotación (COD-8) están hechos: ver `phase-1c-governance-batch.md`.
 
 Es ruta protegida (identidad, acceso, bóveda). El dueño autorizó el 2026-11-04 construir lo que se desprende de sus respuestas; la implementación se sigue en `odd/tasks/owner-decisions-2026-11-04.md` (T3).
 

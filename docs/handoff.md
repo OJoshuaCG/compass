@@ -8,10 +8,10 @@ Se actualiza cuando cambia el estado de una fase. Última verificación contra e
 
 | Fase | Estado | Qué falta (IDs de `TODO.md`) |
 | --- | --- | --- |
-| 0 · Fundaciones | **Hecha.** Monorepo, aislamiento por organización en todas las tablas, criptografía, auditoría encadenada, interfaz bilingüe | Primera ejecución del CI en GitHub (OPS-11, según DEC-3) |
-| 1a · Identidad | **Hecha en lo funcional.** Invitación con enlace, contraseña, 2FA obligatorio (TOTP y passkeys opcionales), sesiones, reautenticación con TOTP o passkey, gestión de personas, cambio de rango, roles y permisos especiales, alta de la primera organización por enlace, códigos de emergencia y recuperación de la Raíz por dos custodios | COD-15 (restablecer factores por el responsable, según DEC-16), e2e de navegador (PRB-2, PRB-3), revisión humana (REV-1), decisiones DEC-6 a DEC-8 |
+| 0 · Fundaciones | **Hecha.** Monorepo, aislamiento por organización en todas las tablas, criptografía, auditoría encadenada, interfaz bilingüe | Primera ejecución del CI en GitHub (OPS-11, una ejecución verde antes de producción) |
+| 1a · Identidad | **Hecha en lo funcional.** Invitación con enlace, contraseña, 2FA obligatorio (TOTP y passkeys opcionales), sesiones, reautenticación con TOTP o passkey, gestión de personas, cambio de rango, roles y permisos especiales, alta de la primera organización por enlace, códigos de emergencia y recuperación de la Raíz por dos custodios | COD-15 (restablecer factores por el responsable, antes de producción), e2e de navegador (PRB-2, PRB-3), revisión humana (REV-1), decisiones DEC-7 y DEC-8 |
 | 1b · Bóveda y 2FA | **Hecha en lo funcional.** Cuentas, credenciales con versiones y restauración, revelado con reautenticación y límite por hora, compartición con personas y grupos, 2FA en el servidor (clave manual, imagen, captura de pestaña, Google Authenticator), importación por CSV, búsqueda con índice ciego, vistas guardadas y etiquetas | COD-4 (aislar el generador de TOTP, exigido antes de producción), e2e de navegador (PRB-2), pruebas puntuales (PRB-5), REV-1, decisiones DEC-9. La entrega por celular pasó a v1.1 |
-| 1c · Gobernanza | **En curso.** Hechos: bajas con reasignación y rotación a 72 h, transferencia de la Raíz, salud de credenciales, ancla diaria de auditoría y su verificación diaria contra la base, particionado mensual, lectura real de la auditoría (`/audit`, con alcance por permiso), tareas de rotación con su pantalla y cierre automático, panel de alertas `/alerts` (correo, Telegram de infraestructura y SMTP por organización) | Exportación y línea de tiempo de la auditoría (COD-19, COD-20), acceso temporal (COD-6), alertas críticas (COD-7), retiro de particiones (COD-9), acceso de emergencia (COD-14, según DEC-16) |
+| 1c · Gobernanza | **En curso.** Hechos: bajas con reasignación y rotación a 72 h, transferencia de la Raíz, salud de credenciales, ancla diaria de auditoría y su verificación diaria contra la base, particionado mensual, lectura real de la auditoría (`/audit`, con alcance por permiso), tareas de rotación con su pantalla y cierre automático, panel de alertas `/alerts` (correo, Telegram de infraestructura y SMTP por organización) | Exportación y línea de tiempo de la auditoría (COD-19, COD-20), acceso temporal (COD-6), alertas críticas (COD-7), retiro de particiones (COD-9), acceso de emergencia (COD-14, antes de producción) |
 | 2 · Proveedor OIDC (SSO) | **Construida, apagada por defecto** (`OIDC_ENABLED`). Clientes por organización, claves de firma cifradas y auditadas, consentimiento, reautenticación, cascada de revocación y cierre por canal trasero | COD-11, REV-2, OPS-10 (cliente real, modelo de amenazas de `federation`) |
 | 4 · Códigos entrantes | **Construida salvo la operación real.** Sondeo IMAP en proceso propio, vistas filtradas por plantilla, compartición, revelado auditado de restablecimientos, borrado y vista previa del correo a petición | PRB-3, OPS-8 (servidor IMAP real), DEC-10 (revisión legal). El SMS pasó a v1.1 |
 | Puerta de producción | **No iniciada.** **No se carga ninguna credencial real** | Lista completa en `TODO.md`, «Puerta de producción» |
@@ -22,7 +22,7 @@ Se actualiza cuando cambia el estado de una fase. Última verificación contra e
 ## 2. Qué sigue, en orden
 
 1. **Mantener la suite en verde:** PRB-1 (la latencia de auditoría corre aparte con `pnpm test:latency`; decisión del 2026-11-30).
-2. **Decisiones del dueño que destraban trabajo:** DEC-1 (prueba de penetración), DEC-3 (CI), DEC-16 (acceso de emergencia y restablecimiento de factores) (diseño perdido en la unión), DEC-5 (sesiones al cambiar roles) y DEC-2 (guardia, antes de COD-7).
+2. **Decisiones del dueño que siguen abiertas:** DEC-1 (prueba de penetración) y DEC-10 (revisión legal del correo entrante, A10). Las demás se cerraron el 2026-12-01 (§5).
 3. **Cerrar la fase 1c:** COD-6, COD-7 y COD-9 (todas en rutas protegidas: piden el encargo una sola vez para el lote).
 4. **COD-4**, aislar el generador de TOTP.
 5. **Pruebas y revisión:** PRB-2, PRB-3, PRB-6 y REV-1.
@@ -89,6 +89,15 @@ Solo la decisión y dónde está su detalle; lo abierto está en `TODO.md` como 
 | SSO | `oidc-provider` con una sola sesión de Compass como raíz; apagado por defecto | [ADR 0050](adr/0050-sso-libraries-evidence-and-saml-conditions.md) a [0052](adr/0052-oidc-provider-storage-clients-and-signing-keys.md) |
 | Cambio de roles | No cierra sesiones: el servidor recalcula los permisos en cada petición y la pantalla se actualiza sola al recibir un 403 por permiso (decisión de la persona dueña, 2026-11-30). Suspender, desactivar y cambiar el rango sí cierran sesiones | `odd/tasks/phase-1a-closure.md` L7, `docs/business/authentication.md` AU-9 |
 | Prueba de penetración | Su alcance incluye los códigos entrantes | DEC-1 |
+| Simplicidad | La seguridad no suma pasos visibles al usar el sistema; simple primero, supuesto en vez de decisión, versión 1 mínima (2026-12-01) | `CLAUDE.md` «Simplicidad» |
+| Generador de TOTP | Opción B: proceso aparte, en un segundo contenedor, que descifra él mismo; canal por socket local con permisos; falla cerrada; registrar, confirmar y exportar siguen en la API (2026-12-01) | [ADR 0053](adr/0053-totp-generator-isolation.md), COD-4 |
+| Recuperación de personas | El restablecimiento de factores por el responsable (COD-15) y el acceso de emergencia (COD-14) entran antes de producción; COD-15 primero (2026-12-01) | COD-14, COD-15 |
+| Contraseña inicial de la Raíz | Enlace de un solo uso; se regenera con un comando de terminal, sin imprimir contraseña (2026-12-01) | COD-22 |
+| Avisos de seguridad | Solo «dispositivo nuevo», por cookie; el resto diferido (2026-12-01) | COD-23, `odd/tasks/security-notices.md` |
+| Alertas críticas | Destinatarios configurables por organización y por tipo, todos a la vez (2026-12-01) | COD-7 |
+| CI | Condición de la puerta: una ejecución verde antes de producción (2026-12-01) | OPS-11 |
+| Supuestos de lectura de auditoría y de tareas de rotación | Confirmados tal como están: la opción más estrecha, reversible sin migración (2026-12-01) | `odd/tasks/phase-1c-governance-batch.md` |
+| OIDC | Encargo dado para la migración del retiro de claves; el diálogo del secreto cierra con Escape (2026-12-01) | COD-11 |
 
 ## 6. Cómo se trabaja aquí
 

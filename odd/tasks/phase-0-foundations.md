@@ -1,6 +1,6 @@
 # Fase 0 · Fundaciones
 
-**Estado (2026-11-30):** HECHO. Pendiente: OPS-11 (primera ejecución del CI en GitHub, según DEC-3) (ver TODO.md).
+**Estado (2026-11-30):** HECHO. Pendiente: OPS-11 (primera ejecución del CI en GitHub, una ejecución verde antes de producción, decidido el 2026-12-01) (ver TODO.md).
 
 Objetivo: monorepo funcional con backend (NestJS), frontend (React), diseño de base de datos, ADR y documentación. Rama: `main` (repo nuevo, trunk-based). Entrega: commits convencionales por parte terminada. Runner de pruebas: Vitest (`pnpm test`, vía Turborepo). Método de iteración (Ralph): hasta 5 iteraciones por tarea grande (implementar → ejecutar lint/tipos/pruebas → corregir).
 

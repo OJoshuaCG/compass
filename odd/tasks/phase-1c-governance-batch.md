@@ -1,6 +1,6 @@
 # Cierre de la fase 1c: auditoría, bajas, particiones y ancla
 
-**Estado (2026-12-01):** EN CURSO. Pendiente: COD-9 (etapa 2) y los pendientes nuevos de COD-5, COD-8 y COD-16 (COD-19, COD-20, COD-21, PRB-7, DEC-20, DEC-21; ver TODO.md).
+**Estado (2026-12-01):** EN CURSO. Pendiente: COD-9 (etapa 2) y los pendientes nuevos de COD-5, COD-8 y COD-16 (COD-19, COD-20, COD-21, PRB-7; los supuestos DEC-20 y DEC-21 quedaron confirmados el 2026-12-01; ver TODO.md).
 
 ClickUp: [Consulta real de la bitácora de auditoría](https://app.clickup.com/t/1dfm34y9hpk) [Verificación diaria de la copia inmutable](https://app.clickup.com/t/1dfm34y9mj7) y [Tareas de rotación tras una baja](https://app.clickup.com/t/1dfm34y9mr9).
 

@@ -1,6 +1,8 @@
 # ADR 0053: Aislamiento del generador de TOTP (propuesta para cumplir el requisito del ADR 0034)
 
-- **Estado**: Propuesta (2026-11-30). Escrita por el asistente a partir de lo que el código hace hoy; **la decisión es de la persona dueña** (toca criptografía y despliegue). Sin implementar.
+- **Estado**: Aceptada (2026-12-01).
+- **Actualización 2026-12-01:** la persona dueña eligió la opción B y la simplificó: el canal es un **socket local protegido por los permisos del sistema**, sin HMAC, marca de tiempo ni nonce (punto 4 de la decisión propuesta); la falla es cerrada; registrar, confirmar y exportar siguen en la API como riesgo residual aceptado; el generador corre en un segundo contenedor. Quitar el HMAC baja la defensa en profundidad: los jueces lo revisan al implementar (COD-4). Texto original de la propuesta:
+- **Estado original**: Propuesta (2026-11-30). Escrita por el asistente a partir de lo que el código hace hoy; **la decisión es de la persona dueña** (toca criptografía y despliegue). Sin implementar.
 - **Fecha**: 2026-11-30
 - **Referencias**: [ADR 0013](0013-server-side-totp-generation.md); [ADR 0034](0034-totp-generator-in-api-process.md) (exige aislar antes de la puerta de producción); [ADR 0005](0005-in-memory-dek-cache.md); [ADR 0039](0039-single-instance-until-redis.md); [ADR 0043](0043-kms-encryption-context-bound-to-organization.md); [ADR 0045](0045-inbound-codes-mail-and-sms.md) (precedente de proceso con rol propio); `TODO.md` COD-4 y DEC-19.
 
