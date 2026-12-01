@@ -20,6 +20,9 @@ export const PERMISSION_CEILING: Readonly<Record<Permission, Rank>> = {
   'user.change_rank': 1,
   'user.transfer': 2,
   'user.deactivate': 2,
+  // Restablecer los factores de una persona que perdió todo (AU-13): techo 2, como dar de baja; el motor además
+  // exige que la persona esté en el subárbol de quien actúa (su responsable o la Raíz), nunca la Raíz.
+  'user.reset_factors': 2,
   'role.assign': 2,
   'group.create': 2,
   'group.manage_members': 2,
@@ -83,6 +86,8 @@ export const ACTION_POLICY: Readonly<Partial<Record<Permission, ActionPolicy>>> 
   // reciente y cada entrega queda auditada (`user.invitation_link_revealed`).
   'user.invite_link': { reauth: true, writtenReason: false, criticalAudit: false },
   'role.assign': { reauth: true, writtenReason: false, criticalAudit: false },
+  // Abre la cuenta de otra persona a un factor nuevo: mismo molde que exportar el 2FA.
+  'user.reset_factors': { reauth: true, writtenReason: true, criticalAudit: true },
   'vault.emergency_access': { reauth: true, writtenReason: true, criticalAudit: true },
   // Sin motivo escrito (decisión del dueño): la reautenticación, el tope por hora y la auditoría bastan.
   'credential.reveal_password': { reauth: true, writtenReason: false, criticalAudit: false },

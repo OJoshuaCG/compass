@@ -923,6 +923,15 @@ export function buildContainer(options: ContainerOptions) {
       directory,
       sessions: sessionRepository,
       invitations,
+      // Restablecer factores (AU-13): identidad quita app, llaves y códigos; el aviso sale por el outbox.
+      factors: { revokeAllOfUser: (userId, at) => credentials.revokeSecondFactor(userId, at) },
+      factorsResetNotices: (() => {
+        const queue = new PgSecurityNoticeQueue(uow);
+        return {
+          enqueue: ({ userId, occurredAt }) =>
+            queue.enqueue({ userId, kind: 'factors_reset', occurredAt }),
+        };
+      })(),
       roles: new RankRoleAdjuster({ roles }),
       sharedBy: {
         listLiveGrantedBy: (userId, now, limit) =>

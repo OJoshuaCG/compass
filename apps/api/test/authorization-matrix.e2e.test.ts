@@ -73,6 +73,7 @@ const EXPECTED_ROUTES: Readonly<Record<string, Access>> = {
   'POST /users/:id/suspend': 'full-session',
   'POST /users/:id/reactivate': 'full-session',
   'POST /users/:id/deactivate': 'full-session',
+  'POST /users/:id/factors/reset': 'full-session',
   'GET /root-transfer': 'full-session',
   'POST /root-transfer': 'full-session',
   'POST /root-transfer/accept': 'full-session',

@@ -95,6 +95,7 @@ Cómo leer el techo:
 | Editar usuarios | Editar perfil y estado de personas que gestiona | 2 | Mantener datos y suspender cuando haga falta |
 | Cambiar el rango | Cambiar el rango de personas que gestiona | 1 | Cambia la autoridad; por eso lo limita a Administradores |
 | Transferir responsable | Cambiar el responsable de una persona | 2 | Reorganizar equipos |
+| Restablecer factores | Quitar los factores de una persona de su subárbol que lo perdió todo (aplicación, llaves y códigos), para que entre con su contraseña y registre uno nuevo; exige reautenticación y un motivo escrito | 2 | Abre la cuenta de otra persona a un factor nuevo; no aplica a la Raíz |
 | Suspender o desactivar usuarios | Suspender o desactivar a personas que gestiona | 2 | Cortar el acceso de alguien que se va o es sospechoso |
 | Asignar roles | Asignar roles a personas que gestiona | 2 | Dar capacidades a un equipo |
 | Crear grupos | Crear grupos | 2 | Agrupar personas para compartir cuentas |

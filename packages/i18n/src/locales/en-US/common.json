@@ -298,6 +298,7 @@
   "audit.action.user.suspended": "Suspended a person",
   "audit.action.user.reactivated": "Reactivated a person",
   "audit.action.user.deactivated": "Deactivated a person",
+  "audit.action.user.factors_reset": "Reset a person's factors",
   "audit.action.user.sessions_revoked": "Closed the sessions of a person",
   "audit.action.role.created": "Created a role",
   "audit.action.role.updated": "Edited a role",

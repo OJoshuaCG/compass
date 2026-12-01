@@ -55,6 +55,11 @@ export function createTeamApi(client: ApiClient = apiClient) {
     suspend: (id: string) => post(id, 'suspend'),
     reactivate: (id: string) => post(id, 'reactivate'),
     deactivate: (id: string) => post(id, 'deactivate'),
+    /**
+     * Restablece los factores de una persona que perdió todo (204); exige `user.reset_factors`, reautenticación y un
+     * motivo escrito. La persona conserva su contraseña y sus comparticiones.
+     */
+    resetFactors: (id: string, reason: string) => post(id, 'factors/reset', { reason }),
     /** Cierra TODAS las sesiones de la persona (204); exige `user.deactivate`, sin reautenticación. */
     closeSessions: (id: string) => post(id, 'sessions/revoke'),
     // Responde 200 con el resultado del cambio: roles retirados, plantilla asignada y comparticiones a revisar.

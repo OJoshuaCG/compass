@@ -25,6 +25,10 @@ const COPY: Record<SecurityNoticeMessage['locale'], Record<SecurityNoticeKind, N
       subject: 'Iniciaste sesión desde un navegador nuevo',
       what: 'Se inició sesión en tu cuenta desde un navegador que no habíamos visto antes.',
     },
+    factors_reset: {
+      subject: 'Se restablecieron tus factores de acceso',
+      what: 'Tu responsable o la Raíz restableció tus factores de acceso. Inicia sesión con tu contraseña y registra uno nuevo; conservas tus cuentas compartidas.',
+    },
   },
   'en-US': {
     recovery_code_used: {
@@ -46,6 +50,10 @@ const COPY: Record<SecurityNoticeMessage['locale'], Record<SecurityNoticeKind, N
     new_device: {
       subject: 'You signed in from a new browser',
       what: 'Your account was signed in from a browser we had not seen before.',
+    },
+    factors_reset: {
+      subject: 'Your sign-in factors were reset',
+      what: 'Your manager or the Root reset your sign-in factors. Sign in with your password and register a new one; you keep your shared accounts.',
     },
   },
 };

@@ -62,6 +62,17 @@ export const changeRankRequestSchema = z.object({
 });
 export type ChangeRankRequest = z.infer<typeof changeRankRequestSchema>;
 
+/**
+ * Restablecer los factores de una persona que lo perdió todo (COD-15, AU-13). Exige reautenticación y un motivo
+ * escrito de al menos `FACTORS_RESET_REASON_MIN_LENGTH` caracteres (evita un «x»): va a la auditoría.
+ */
+export const FACTORS_RESET_REASON_MIN_LENGTH = 10;
+export const FACTORS_RESET_REASON_MAX_LENGTH = 500;
+export const resetFactorsRequestSchema = z.object({
+  reason: safeText({ min: FACTORS_RESET_REASON_MIN_LENGTH, max: FACTORS_RESET_REASON_MAX_LENGTH }),
+});
+export type ResetFactorsRequest = z.infer<typeof resetFactorsRequestSchema>;
+
 const roleSummarySchema = z.object({ id: z.uuid(), name: z.string() });
 
 /**

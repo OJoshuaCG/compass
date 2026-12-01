@@ -50,6 +50,8 @@ export const AUDIT_METADATA_ALLOWLIST: Readonly<Record<string, readonly string[]
   'account.offboarding_reassigned': ['leaverId', 'receiverId', 'reason', 'notified', 'grant'],
   'account.offboarding_unassigned': ['leaverId'],
   'user.suspended': [],
+  // Restablecimiento de factores (AU-13): `reason` es el motivo escrito de quien lo hizo.
+  'user.factors_reset': ['reason'],
   'user.reactivated': [],
   // Cambio de rango: `reason` es el motivo escrito (hasta 500, ver abajo). `removedRoles` es una lista de ids
   // de rol separados por coma, TRUNCADA a ids completos para caber en 256 caracteres; el total real va en

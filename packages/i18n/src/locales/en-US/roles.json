@@ -76,6 +76,7 @@
   "permission.user.change_rank": "Change user rank",
   "permission.user.transfer": "Transfer users",
   "permission.user.deactivate": "Deactivate users",
+  "permission.user.reset_factors": "Reset the factors of someone who lost everything",
   "permission.role.assign": "Assign roles",
   "permission.group.create": "Create groups",
   "permission.group.manage_members": "Manage group members",

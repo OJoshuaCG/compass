@@ -76,6 +76,7 @@
   "permission.user.change_rank": "Cambiar el rango de usuarios",
   "permission.user.transfer": "Transferir usuarios",
   "permission.user.deactivate": "Dar de baja usuarios",
+  "permission.user.reset_factors": "Restablecer los factores de una persona que lo perdió todo",
   "permission.role.assign": "Asignar roles",
   "permission.group.create": "Crear grupos",
   "permission.group.manage_members": "Gestionar miembros de grupos",

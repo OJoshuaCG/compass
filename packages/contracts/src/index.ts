@@ -59,6 +59,8 @@ export type {
 } from './invitations.js';
 export {
   DIRECTORY_SORT_FIELDS,
+  FACTORS_RESET_REASON_MAX_LENGTH,
+  FACTORS_RESET_REASON_MIN_LENGTH,
   RANK_CHANGE_MAX_SHARED_ACCOUNTS,
   RANK_CHANGE_REASON_MAX_LENGTH,
   USER_STATUSES,
@@ -66,11 +68,13 @@ export {
   directoryUserSchema,
   managedUserSchema,
   rankChangeResponseSchema,
+  resetFactorsRequestSchema,
   transferManagerRequestSchema,
   userStatusSchema,
 } from './users.js';
 export type {
   ChangeRankRequest,
+  ResetFactorsRequest,
   DirectorySortField,
   DirectoryUser,
   ManagedUser,

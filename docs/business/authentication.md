@@ -148,7 +148,7 @@ Las acciones más sensibles piden haber verificado un factor **en los últimos 5
 | Situación | Qué hace la persona | Quién interviene | Exigencias |
 | --- | --- | --- | --- |
 | Perdió su passkey o su aplicación autenticadora, pero conserva sus códigos de recuperación | Usa un código de recuperación y registra un nuevo factor | Nadie más (autoservicio) | Se notifica a la persona y a su responsable |
-| Perdió todos sus factores y no tiene códigos | Pide ayuda | Su responsable o la Raíz restablece sus factores (**pendiente**: todavía no existe) | Reautenticación y motivo escrito de quien restablece |
+| Perdió todos sus factores y no tiene códigos | Pide ayuda | Su responsable o la Raíz restablece sus factores desde «Equipo» → «Restablecer factores» | Reautenticación y motivo escrito de quien restablece (mínimo 10 caracteres, queda en la auditoría); la persona recibe un aviso por correo |
 | Es la Raíz y perdió todos sus factores | Usa uno de los códigos de emergencia custodiados, después de su contraseña | Las dos personas custodias; ningún Administrador puede restablecer la Raíz | Alerta a todos los Administradores y evento crítico (ver [`actors-and-hierarchy.md`](actors-and-hierarchy.md)) |
 
 **Decisión del dueño (2026-10-27).** Solo las personas que custodian los códigos pueden restablecer la Raíz; ningún Administrador puede hacerlo y solo recibe la alerta. Si un Administrador pudiera restablecer la Raíz, sería un camino para tomar la cuenta de mayor privilegio.
@@ -179,18 +179,18 @@ No se usa en la primera versión. El sistema solo deja preparado el punto de con
 | AU-10 | Cada persona ve y cierra sus sesiones; su responsable puede cerrarlas todas |
 | AU-11 | Las acciones sensibles exigen haber verificado un factor en los últimos 5 minutos |
 | AU-12 | Los errores de ingreso no revelan si el usuario existe; el bloqueo por fallos es temporal |
-| AU-13 | Sin factores y sin códigos, solo el responsable (o la Raíz) restablece los factores, con reautenticación y motivo; las comparticiones se conservan. **Aún no implementado** |
+| AU-13 | Sin factores y sin códigos, solo el responsable (o la Raíz) restablece los factores, con reautenticación y motivo; las comparticiones se conservan. **Implementado** (permiso `user.reset_factors`, techo 2): quita la aplicación, las llaves y los códigos de recuperación, cierra sus sesiones y la deja pendiente para entrar con su contraseña y registrar un factor nuevo. No aplica a la Raíz, ni a quien está suspendido o dado de baja, ni fuera del subárbol de quien lo hace |
 | AU-14 | La Raíz sin factores se recupera con los códigos de emergencia custodiados |
 
 **Estado de las reglas en la fase 1a.**
 
 | Estado | Reglas |
 | --- | --- |
-| Se cumplen hoy | AU-1, AU-2, AU-3, AU-4 (el alta inicial usa la aplicación autenticadora; la passkey se agrega después y es opcional), AU-6, AU-8, AU-10, AU-11, AU-12, AU-14 (incluida la Raíz que además olvida su contraseña, con el concurso de las dos personas custodias; no cubre la pérdida total de los códigos de emergencia) |
+| Se cumplen hoy | AU-1, AU-2, AU-3, AU-4 (el alta inicial usa la aplicación autenticadora; la passkey se agrega después y es opcional), AU-6, AU-8, AU-10, AU-11, AU-12, AU-13, AU-14 (incluida la Raíz que además olvida su contraseña, con el concurso de las dos personas custodias; no cubre la pérdida total de los códigos de emergencia) |
 | Se cumplen parcialmente | AU-9 (suspender, desactivar y cambiar el rango cierran las sesiones; cambiar roles no, por decisión del 2026-11-30) |
 | Se cumple la parte que ya existe | AU-5 (no se usan mensajes de texto ni correo como segundo factor) |
 | Se cumplen parcialmente (adicional) | AU-7 (la persona recibe el aviso; falta avisar a su responsable) |
-| Pendientes | AU-13 |
+| Pendientes | Ninguna |
 
 ## 10. Preguntas abiertas
 
