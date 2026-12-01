@@ -110,6 +110,7 @@ export function AppLayout() {
   const canManageRoles = usePermission('role.manage');
   const canReadAllAudit = usePermission('audit.read_all');
   const canReadScopeAudit = usePermission('audit.read_scope');
+  // Solo comodidad: el enlace se ofrece a quien puede leer la auditoría (toda o la de su ámbito).
   const canReadAudit = canReadAllAudit || canReadScopeAudit;
   // Solo comodidad: el enlace se ofrece a quien puede leer códigos; el servidor decide siempre.
   const canReadInboundCodes = usePermission('inbound.read_codes');
@@ -128,15 +129,13 @@ export function AppLayout() {
   const sidebarVisible: boolean = sidebarState.visible;
   const closeSidebar: () => void = sidebarState.close;
   const showCatalog: boolean = import.meta.env.DEV;
-  // Vista previa con eventos ficticios: solo en desarrollo hasta que exista la lectura (R1).
-  const showAuditPreview: boolean = import.meta.env.DEV && canReadAudit;
   // El grupo Acceso se oculta entero cuando ninguno de sus enlaces aplica a la persona.
   const showAccessGroup: boolean =
     canManageRoles ||
     canManageInfraAlerts ||
     canSeeRootTransfer ||
     canManageSsoClients ||
-    showAuditPreview ||
+    canReadAudit ||
     showCatalog;
 
   return (
@@ -272,7 +271,7 @@ export function AppLayout() {
                   {t('nav.ssoClients')}
                 </NavLink>
               ) : null}
-              {showAuditPreview ? (
+              {canReadAudit ? (
                 <NavLink onNavigate={closeSidebar} to="/audit" icon={ScrollText}>
                   {t('nav.audit')}
                 </NavLink>

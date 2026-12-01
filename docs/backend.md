@@ -199,6 +199,21 @@ Compass es un proveedor OpenID Connect (ADR 0050 a 0052; seguimiento en `odd/tas
 - **Aviso de cierre de sesión por canal trasero**: al revocar se encola en el outbox un evento `oidc.backchannel_logout` por cada aplicación con sesión abierta (solo `clientId` y `sid`). El manejador firma el `logout_token` en cada intento (`NodeJwtSigner`, módulo de criptografía) y lo envía con un cliente HTTPS con guardia SSRF: solo `https`, sin redirecciones y con el host validado. Los clientes marcados con red privada permitida usan un segundo guardia limitado por `OIDC_BACKCHANNEL_PRIVATE_NETWORKS` (vacío por defecto). Las fallas de red, 408, 429 y 5xx se reintentan; el resto va a cuarentena.
 - **Qué no hace la biblioteca**: no se usa su envío de logout (se saltaría el guardia SSRF ni el outbox).
 
+### 3.10 Lectura de la auditoría (COD-5)
+
+Dos rutas con sesión completa, en `modules/audit/interface/audit.controller.ts`; el contrato está en `packages/contracts/src/audit.ts` y no hay migración (la tabla y su política de lectura ya existían).
+
+| Ruta | Qué hace |
+| --- | --- |
+| `GET /audit/events` | Página de eventos del más reciente al más antiguo, con cursor opaco (`limit`, `cursor`), filtro `type` (`reveal`, `totp`, `share`, `people`, `session`, `denied`), periodo `range` (`24h`, `7d`, `30d`, por omisión `7d`, contra el reloj del servidor) y búsqueda `q` por nombre de la persona o por la acción. Sin total ni conteos por tipo. Un cursor manipulado se ignora y devuelve la primera página; un valor de filtro desconocido responde `422` |
+| `GET /audit/chain` | Último eslabón de la cadena (número de eventos, último hash y su fecha). Exige `audit.read_all` |
+
+- **El alcance lo decide el servidor** (`ReadAuditEvents`), nunca un parámetro: con `audit.read_all`, toda la organización; con solo `audit.read_scope`, lo que hizo la persona o su subárbol de gestión, lo hecho sobre esas personas y lo hecho sobre los recursos que ella gestiona (nivel MANAGE en `effective_access`, solo los suyos y no los de su subárbol): cuentas y sus credenciales, y fuentes y vistas de correo, que se enlazan por los `sourceId` y `viewId` de los metadatos. Los eventos sin persona (sistema o previos a iniciar sesión) solo los ve quien lee toda la auditoría. Sin ninguno de los dos permisos, el motor audita la negación (`authz.denied`) y no se lee nada.
+- **Nombres:** el de las personas se resuelve siempre; el de cuentas y credenciales, solo para `audit.read_all`, porque quien lee su ámbito puede no tener acceso a esa cuenta.
+- **Leer no escribe un evento** por consulta; las negaciones sí quedan. Una acción sin categoría (`credential.username_copied`, `account.*`, `integration.*`) solo aparece sin filtro de tipo.
+- **Aislamiento:** la consulta filtra por la organización de la petición y RLS lo impone por debajo; las pruebas de `test/audit-read.integration.test.ts` y `test/audit-read.e2e.test.ts` (marcadas `SENSIBLE`) cubren dos organizaciones, el subárbol a tres niveles, MANAGE por grupo, vencido o revocado, y el cursor fuera de rango.
+- Pendiente: exportación a CSV, línea de tiempo por persona, cuenta y credencial (`TODO.md` COD-19 y COD-20) y medir la consulta con volumen real (PRB-7).
+
 ## 4. Dominio
 
 - **TypeScript puro**, sin lecturas directas de la hora ni de azar: el tiempo y los identificadores llegan por el reloj y el generador de identificadores, para que las pruebas sean deterministas.

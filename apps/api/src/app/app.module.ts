@@ -19,6 +19,8 @@ import {
 } from '../modules/directory/index.js';
 import { GroupsController } from '../modules/directory/interface/groups.controller.js';
 import { RootTransferController } from '../modules/directory/interface/root-transfer.controller.js';
+import { ReadAuditEvents } from '../modules/audit/index.js';
+import { AuditController } from '../modules/audit/interface/audit.controller.js';
 import { UsersController } from '../modules/directory/interface/users.controller.js';
 import {
   AcceptInvitation,
@@ -125,6 +127,7 @@ export class AppModule {
       { provide: RevokeMySession, useValue: container.revokeMySession },
       { provide: ListDirectory, useValue: container.listDirectory },
       { provide: ListManaged, useValue: container.listManaged },
+      { provide: ReadAuditEvents, useValue: container.readAuditEvents },
       { provide: ManageUsers, useValue: container.manageUsers },
       { provide: ManageGroups, useValue: container.manageGroups },
       { provide: ManageOidcClients, useValue: container.manageOidcClients },
@@ -180,6 +183,7 @@ export class AppModule {
         PersonRolesController,
         DataKeyController,
         UsersController,
+        AuditController,
         RootTransferController,
         GroupsController,
         OidcClientsController,

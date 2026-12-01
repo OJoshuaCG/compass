@@ -49,6 +49,8 @@ La auditoría es el registro de **quién hizo qué y cuándo**. Es la evidencia 
 
 La interfaz ofrece una línea de tiempo por persona, por cuenta y por credencial, con filtros y exportación a CSV.
 
+> **Estado hoy:** la pantalla de auditoría lee la bitácora real (más reciente primero, con filtros por tipo y periodo y búsqueda por persona o acción), con el alcance de la tabla de arriba. «Sus propios recursos» son las cuentas, credenciales, fuentes y vistas de correo que la persona gestiona (nivel de gestor). Faltan la exportación a CSV y la línea de tiempo por persona, cuenta y credencial (COD-19 y COD-20 en [`TODO.md`](../../TODO.md)).
+
 ### 1.4 Retención
 
 **6 meses en línea** (decidido el 2026-10-28), más al menos 2 años en el archivo externo. El dueño fijó el plazo del archivo el 2026-11-10 y ya no se espera validación del área legal.

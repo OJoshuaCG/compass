@@ -49,3 +49,18 @@ export {
 export type { PartitionSummary } from './application/ensure-audit-partitions.js';
 export type { AuditPartitionAdmin } from './application/ports/audit-partition-ports.js';
 export { PgAuditPartitionAdmin } from './infrastructure/pg-audit-partition-admin.js';
+export { ReadAuditEvents } from './application/read-audit-events.js';
+export type {
+  AuditEventsPageView,
+  AuditReadAuthorizer,
+  ReadAuditEventsQuery,
+} from './application/read-audit-events.js';
+export type {
+  AuditChainHead,
+  AuditEventPage,
+  AuditEventReadQuery,
+  AuditEventReader,
+  AuditEventRow,
+} from './application/ports/audit-event-reader.js';
+export type { AuditReadScope } from './domain/audit-categories.js';
+export { PgAuditEventReader } from './infrastructure/pg-audit-event-reader.js';

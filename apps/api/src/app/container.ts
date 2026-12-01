@@ -18,7 +18,12 @@ import {
   REAUTH_WINDOW_MS,
   RootRoleHandoverAdapter,
 } from '../modules/access/index.js';
-import { PgAuditEventRepository, RecordAuditEvent } from '../modules/audit/index.js';
+import {
+  PgAuditEventReader,
+  PgAuditEventRepository,
+  ReadAuditEvents,
+  RecordAuditEvent,
+} from '../modules/audit/index.js';
 import {
   API_PROCESS_AUDIT_ACTOR,
   DataKeyResolver,
@@ -314,6 +319,12 @@ export function buildContainer(options: ContainerOptions) {
   const createUser = new CreateUser({ directory, ids });
   const listDirectory = new ListDirectory({ directory, uow, authorizer });
   const listManaged = new ListManaged({ directory, uow, authorizer, roleNames: roles });
+  const readAuditEvents = new ReadAuditEvents({
+    reader: new PgAuditEventReader(uow),
+    uow,
+    authorizer,
+    clock,
+  });
   const shareRepository = new PgShareRepository(uow);
 
   // identity
@@ -615,6 +626,7 @@ export function buildContainer(options: ContainerOptions) {
     strength,
     listDirectory,
     listManaged,
+    readAuditEvents,
     passkeys: new Passkeys({
       context: requestContext,
       uow,

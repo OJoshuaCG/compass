@@ -1,9 +1,9 @@
 import { getRouteApi } from '@tanstack/react-router';
 
-import { AuditPreviewPage } from '../features/audit-preview';
+import { AuditPage } from '../features/audit';
 import { useMe } from '../shared/auth';
 
-import { auditPreviewSearchSchema } from './audit-preview-search';
+import { auditSearchSchema } from './audit-search';
 import { NotFoundPage } from './not-found-page';
 
 // `getRouteApi` evita importar la definición de la ruta (que carga este archivo de forma
@@ -12,9 +12,9 @@ const route = getRouteApi('/_app/audit');
 
 /**
  * Container de `/audit`: solo con permiso para leer la auditoría (toda o la de su ámbito); sin él
- * responde como una ruta inexistente. Es comodidad: la lectura real la decidirá el servidor (R1).
+ * responde como una ruta inexistente. Es comodidad: la lectura real la decide el servidor.
  */
-export function AuditPreviewRoutePage() {
+export function AuditRoutePage() {
   const me = useMe();
   const search = route.useSearch();
   const navigate = route.useNavigate();
@@ -23,11 +23,11 @@ export function AuditPreviewRoutePage() {
     me.permissions.includes('audit.read_all') || me.permissions.includes('audit.read_scope');
   if (!canRead) return <NotFoundPage />;
   return (
-    <AuditPreviewPage
+    <AuditPage
       search={search}
       onSearchChange={(patch) => {
         void navigate({
-          search: (previous) => auditPreviewSearchSchema.parse({ ...previous, ...patch }),
+          search: (previous) => auditSearchSchema.parse({ ...previous, ...patch }),
         });
       }}
     />

@@ -93,6 +93,12 @@ test.describe.serial('WCAG 2.2 A/AA scan with axe in a real browser (signed in a
     await expectNoWcagViolations(page, 'Security (en-US)');
   });
 
+  test('audit (en-US)', async () => {
+    await page.getByRole('link', { name: 'Audit', exact: true }).click();
+    await waitForScreen(page, 'Audit');
+    await expectNoWcagViolations(page, 'Audit (en-US)');
+  });
+
   test('credentials of an account (en-US)', async () => {
     test.setTimeout(120_000);
     await page.getByRole('link', { name: 'Accounts', exact: true }).click();
@@ -128,6 +134,10 @@ test.describe.serial('WCAG 2.2 A/AA scan with axe in a real browser (signed in a
     await page.getByRole('link', { name: 'Seguridad', exact: true }).click();
     await waitForScreen(page, 'Seguridad');
     await expectNoWcagViolations(page, 'Seguridad (es-MX)');
+
+    await page.getByRole('link', { name: 'Auditoría', exact: true }).click();
+    await waitForScreen(page, 'Auditoría');
+    await expectNoWcagViolations(page, 'Auditoría (es-MX)');
 
     expect(violations).toEqual([]);
   });

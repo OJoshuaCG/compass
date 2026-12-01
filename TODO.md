@@ -16,7 +16,6 @@ Estado verificado contra el código el 2026-11-30, sin ejecutar pruebas porque n
 | ID | Qué falta | Área | Puerta | Protegida | Antes | Detalle |
 | --- | --- | --- | --- | --- | --- | --- |
 | COD-4 | Aislar el generador de TOTP en su propio proceso; hoy corre dentro de la API (`container.ts`). El ADR 0034 lo exige antes de producción. **Ya hay un borrador de cómo** ([ADR 0053](docs/adr/0053-totp-generator-isolation.md), opción B recomendada); falta tu decisión (DEC-19). Tamaño M a L | Bóveda | sí | sí | N4 | `docs/adr/0053-totp-generator-isolation.md` |
-| COD-5 | API de lectura de auditoría con alcance (toda la organización o subárbol) y pantalla real. `/audit` hoy es una maqueta con datos ficticios, solo en desarrollo | Gobernanza | sí | sí | R1 | `docs/business/governance.md` |
 | COD-6 | Acceso temporal (solicitud, aprobación, vencimiento, auditoría y pantalla). Solo existe la tabla `access_requests` | Gobernanza | sí | sí | P3 | `docs/business/governance.md` |
 | COD-7 | Alertas críticas que faltan: cadena de auditoría rota (conectar `verify-audit-chain` a la cola de alertas), fallo de `audit-partitions`, picos de fallos o negaciones, errores del KMS, desfase del reloj y rotaciones vencidas; canal de seguridad por Telegram para Administradores, con su pantalla | Gobernanza | sí | sí (auditoría) | R2, integrations T4 | `odd/tasks/integrations.md`, `docs/business/governance.md` §5 |
 | COD-8 | Huecos de las bajas: informe para quien recibe la cuenta con lo que la persona conocía (hoy va a quien dio la baja y solo con conteos), medición de la duración, y API y pantalla para atender las tareas de rotación | Gobernanza | sí | sí | P1 | `odd/tasks/offboarding.md` |
@@ -27,7 +26,8 @@ Estado verificado contra el código el 2026-11-30, sin ejecutar pruebas porque n
 | COD-15 | Restablecer los factores de una persona que perdió TOTP, passkeys y códigos: lo hace su responsable (o la Raíz) con reautenticación y motivo, conservando sus comparticiones. Depende de DEC-16 | Identidad | según DEC-16 | sí | AU-13 | `docs/business/authentication.md` |
 | COD-16 | Verificador diario del ancla: comparar el bucket con la base (el evento anclado sigue existiendo con ese hash y la cadena no retrocede). `verify-audit-chain` solo revisa la cadena dentro de la base | Gobernanza | sí | sí (auditoría) | H1 (verificador) | `docs/runbooks/anchor-audit.md` |
 | COD-17 | Invalidar una versión de clave de datos recién creada si su rotación sale mal (hoy no hay vuelta atrás y las versiones son inmutables). Necesita ADR | Criptografía | sí | sí | F4a | `docs/ops-commands/rotate-dek.md`, `docs/adr/0040-dek-rotation-and-cache-coherence.md` |
-| COD-18 | Cambiar el comentario de `apps/api/src/modules/access/domain/system-roles.ts:35`: cita `docs/business/roadmap-and-status.md`, que ya no existe (ahora `docs/business/future-phases.md` y `docs/handoff.md` §5). Solo comentario; ruta protegida, necesita el encargo de la persona dueña | Acceso | no | sí | — | `docs/business/future-phases.md` |
+| COD-19 | Exportar la auditoría a CSV (governance §1.3). Saca datos de la bitácora: necesita decidir reautenticación, motivo escrito, tope de filas y que la propia exportación quede auditada (evento crítico) | Gobernanza | no | sí | COD-5 | `docs/business/governance.md` §1.3 |
+| COD-20 | Línea de tiempo de la auditoría por persona, por cuenta y por credencial, y el enlace «Ver en auditoría» desde roles y cuentas (hoy la pantalla filtra por tipo, periodo y búsqueda, no por objeto) | Gobernanza | no | no | COD-5 | `docs/business/governance.md` §1.3, `docs/frontend.md` |
 
 ## Pruebas
 
@@ -37,6 +37,7 @@ Estado verificado contra el código el 2026-11-30, sin ejecutar pruebas porque n
 | PRB-2 | e2e de navegador que todavía no existen: compartir con persona y con grupo (necesita una segunda persona registrada); flujos del 2FA que faltan (el bloqueo escalonado tras códigos incorrectos y su desbloqueo por otra persona, que necesita una segunda persona); permisos especiales y diálogo «Acceso»; enlace de invitación; `/setup` (necesita otra pila con `FIRST_SETUP_TOKEN`); borrado y vista previa de correo (necesita un servidor IMAP de pruebas); flujo SSO real. Ya cubiertos el 2026-11-30: etiquetas, búsqueda, vistas guardadas, inventario, grupos y el segundo factor (clave manual, código incorrecto, código a demanda, exportar con motivo y retirar) | Transversal | sí | `odd/tasks/e2e-import-specs.md`, `e2e/tests/vault-accounts-search.spec.ts` |
 | PRB-3 | e2e HTTP de `POST /setup` y de las rutas de `/inbound/receipts/…` | Identidad, correo | sí | `odd/tasks/first-root-setup.md`, `odd/tasks/inbound-mail-delete.md` |
 | PRB-6 | Jueces ciegos y mutación que no tienen registro: enlace de invitación; auditoría de plataforma de claves OIDC (T13, se revisó sin jueces); integraciones T3 | Identidad, OIDC, integraciones | sí | `odd/tasks/invitation-link.md`, `odd/tasks/phase-2-oidc-sso.md`, `odd/tasks/integrations.md` |
+| PRB-7 | Medir con volumen real (millones de eventos, 30 días) la consulta de lectura de auditoría con alcance de subárbol: las condiciones `or` con subconsultas pueden impedir el uso de los índices por objeto y por persona. Con `EXPLAIN (ANALYZE, BUFFERS)` en una copia, no en producción | Gobernanza | sí | `apps/api/src/modules/audit/infrastructure/pg-audit-event-reader.ts` |
 
 ## Revisión humana
 
@@ -82,6 +83,7 @@ Estado verificado contra el código el 2026-11-30, sin ejecutar pruebas porque n
 | DEC-16 | ¿El acceso de emergencia (COD-14) y el restablecimiento de factores por el responsable (COD-15) entran antes de producción o se difieren? Hoy una persona sin factores ni códigos no tiene recuperación dentro del sistema | COD-14, COD-15 | `docs/business/permissions-and-sharing.md` §9, `docs/business/authentication.md` |
 | DEC-17 | Canal seguro para entregar la contraseña inicial regenerada de la Raíz (hoy no hay comando propio para regenerarla) | OPS-5 | `docs/runbooks/regenerate-root-initial-password.md` |
 | DEC-19 | Aislamiento del generador de TOTP (ADR 0053): ¿opción B (proceso aparte que descifra él mismo) o C (con clave KMS propia)?, ¿es aceptable que registrar, confirmar y exportar sigan viendo la semilla en la API?, ¿falla cerrada si el generador cae? y ¿segundo contenedor o segundo proceso? Mi recomendación está en el ADR | COD-4 | `docs/adr/0053-totp-generator-isolation.md` |
+| DEC-20 | Lectura de la auditoría (COD-5), tres supuestos a confirmar: 1) «sus propios recursos» de `audit.read_scope` = lo que la persona gestiona con nivel MANAGE, **hoy**, de forma retroactiva (ve el historial previo de ese recurso y pierde el de uno cuyo MANAGE se le retira); 2) quien lee un recurso gestionado ve también la IP y los metadatos (por ejemplo, el motivo escrito de una revelación) de quienes actuaron fuera de su subárbol; 3) leer la auditoría no deja un evento propio. Se tomó la opción más estrecha que cumple el documento; todo es reversible sin migración | — | `odd/tasks/phase-1c-governance-batch.md` |
 
 ## Diferido o descartado (no se trabaja)
 
@@ -99,7 +101,7 @@ Estado verificado contra el código el 2026-11-30, sin ejecutar pruebas porque n
 
 No se carga ninguna credencial real hasta cumplir todo esto:
 
-1. Código: COD-4 a COD-9, COD-16, COD-17, y COD-14 y COD-15 si DEC-16 los incluye.
+1. Código: COD-4, COD-6 a COD-9, COD-16, COD-17, y COD-14 y COD-15 si DEC-16 los incluye.
 2. Pruebas: PRB-1, PRB-2, PRB-3 y PRB-6 en verde, con fecha.
 3. Revisión humana de las pruebas `SENSIBLE` (REV-1).
 4. Operación: OPS-1 a OPS-9 hechos y ensayados.
