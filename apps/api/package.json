@@ -20,6 +20,7 @@
     "check-quarantined-events": "node dist/main.check-quarantined-events.js",
     "complete-root-transfers": "node dist/main.complete-root-transfers.js",
     "reissue-emergency-codes": "node dist/main.reissue-emergency-codes.js",
+    "regenerate-root-password": "node dist/main.regenerate-root-password.js",
     "anchor-audit": "node dist/main.anchor-audit.js",
     "verify-audit-anchors": "node dist/main.verify-audit-anchors.js",
     "audit-partitions": "node dist/main.audit-partitions.js",

@@ -1,6 +1,6 @@
 # Runbook: Regenerar la contraseña inicial extraviada de la Raíz
 
-> **Borrador, pendiente de ensayo antes de producción.** **No existe un comando propio** para regenerar la contraseña inicial (`provision-organization.md` lo dice). Este runbook describe las dos salidas reales de hoy y marca **por definir** lo que falta.
+> **Borrador, pendiente de ensayo antes de producción.** Hay un comando propio para el caso más común (la Raíz nunca entró): `regenerate-root-password`, la **Salida 0**. Las otras dos salidas cubren a una Raíz que ya entró y marcan **por definir** lo que falta.
 
 Referencias: [Dar de alta una organización](provision-organization.md); [Recuperar a la Raíz](recover-root.md); [ADR 0037](../adr/0037-root-recovery-dual-custody.md); [ADR 0027](../adr/0027-emergency-codes-root-reset-model.md).
 
@@ -25,11 +25,21 @@ Que la Raíz recién dada de alta, que perdió o nunca recibió su contraseña i
 - Acceso de operaciones a la conexión de administración (`PROVISION_DATABASE_URL`). La API nunca ejecuta estos comandos.
 - Saber **si se conservan los códigos de emergencia** de los dos custodios (grupos A y B).
 - Identidad de la Raíz y motivo verificados por un canal independiente.
-- Canal de entrega: un enlace de un solo uso, sin contraseña impresa (decidido el 2026-12-01; falta el comando que lo genera, COD-22 en `TODO.md`; los custodios Compa1 y Compa2 ya están decididos).
+- Canal de entrega: uno distinto al del correo de invitación, por ejemplo una llamada o un mensaje que se borra. La contraseña es de un solo uso y se cambia al primer ingreso. Un enlace de un solo uso en lugar de la contraseña impresa quedó diferido (ver «Diferido» en `TODO.md`).
 
 ## Pasos
 
 Elige la salida según el caso.
+
+### Salida 0: la Raíz nunca completó su alta (lo más común)
+
+Sirve mientras la Raíz está `invited` y todavía no registró ningún factor (ni app de autenticación ni passkey). No necesita a los custodios ni sus códigos.
+
+1. Define `PROVISION_DATABASE_URL` y `ORG_SLUG` y ejecuta `pnpm --filter @iam/api regenerate-root-password` (en el despliegue, `node dist/main.regenerate-root-password.js`).
+2. Copia la contraseña inicial que imprime: se muestra una sola vez y la anterior deja de servir.
+3. Entrégala por el canal de las precondiciones. La Raíz entra, la cambia y registra su segundo factor.
+
+El comando también cierra las sesiones que la Raíz tuviera abiertas con la contraseña vieja. Si no hay organización ni Raíz, si la Raíz ya entró, si está suspendida o si `recover-root` la dejó pendiente, el comando se rechaza (`ROOT_PASSWORD_REGENERATION_REJECTED`, con un mensaje único que no dice cuál fue la causa) y, si la Raíz existe, deja una negación en la auditoría. Una Raíz que ya entró exige a los dos custodios: sigue con la Salida 1.
 
 ### Salida 1: se conservan los códigos de los dos custodios
 

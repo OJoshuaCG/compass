@@ -92,7 +92,7 @@ Solo la decisión y dónde está su detalle; lo abierto está en `TODO.md` como 
 | Simplicidad | La seguridad no suma pasos visibles al usar el sistema; simple primero, supuesto en vez de decisión, versión 1 mínima (2026-12-01) | `CLAUDE.md` «Simplicidad» |
 | Generador de TOTP | Opción B: proceso aparte, en un segundo contenedor, que descifra él mismo; canal por socket local con permisos; falla cerrada; registrar, confirmar y exportar siguen en la API (2026-12-01) | [ADR 0053](adr/0053-totp-generator-isolation.md), COD-4 |
 | Recuperación de personas | El restablecimiento de factores por el responsable (COD-15) y el acceso de emergencia (COD-14) entran antes de producción; COD-15 primero (2026-12-01) | COD-14, COD-15 |
-| Contraseña inicial de la Raíz | Enlace de un solo uso; se regenera con un comando de terminal, sin imprimir contraseña (2026-12-01) | COD-22 |
+| Contraseña inicial de la Raíz | Se regenera con un comando de terminal mientras la Raíz nunca completó su alta (`regenerate-root-password`); el enlace de un solo uso queda diferido (2026-12-01) | `docs/runbooks/regenerate-root-initial-password.md` |
 | Avisos de seguridad | Solo «dispositivo nuevo», por cookie; el resto diferido (2026-12-01) | COD-23, `odd/tasks/security-notices.md` |
 | Alertas críticas | Destinatarios configurables por organización y por tipo, todos a la vez (2026-12-01) | COD-7 |
 | CI | Condición de la puerta: una ejecución verde antes de producción (2026-12-01) | OPS-11 |

@@ -157,6 +157,8 @@ export const AUDIT_METADATA_ALLOWLIST: Readonly<Record<string, readonly string[]
   'auth.security_notice_failed': ['kind'],
   'auth.root_recovered': ['codesIssued', 'alertRecipients'],
   'auth.root_recovery_rejected': [],
+  'auth.root_password_regenerated': [],
+  'auth.root_password_regeneration_rejected': [],
   'auth.emergency_codes_reissued': ['codesIssued'],
   'auth.totp_enrolled': [],
   'auth.reauthenticated': [],

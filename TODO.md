@@ -26,7 +26,6 @@ Estado verificado contra el código el 2026-11-30, sin ejecutar pruebas porque n
 | COD-19 | Exportar la auditoría a CSV (governance §1.3). Saca datos de la bitácora: necesita decidir reautenticación, motivo escrito, tope de filas y que la propia exportación quede auditada (evento crítico) | Gobernanza | no | sí | COD-5 | `docs/business/governance.md` §1.3 |
 | COD-20 | Línea de tiempo de la auditoría por persona, por cuenta y por credencial, y el enlace «Ver en auditoría» desde roles y cuentas (hoy la pantalla filtra por tipo, periodo y búsqueda, no por objeto) | Gobernanza | no | no | COD-5 | `docs/business/governance.md` §1.3, `docs/frontend.md` |
 | COD-21 | Endurecer el verificador del ancla (`verify-audit-anchors`): listar versiones y marcadores de borrado del bucket (`ListObjectVersions`, con `s3:ListBucketVersions` en la credencial de lectura) y reportar claves con más de una versión o con un marcador de borrado. Hoy es un límite documentado en el runbook | Gobernanza | no | sí (auditoría) | COD-16 | `docs/runbooks/verify-audit-anchors.md` |
-| COD-22 | Comando de terminal para regenerar el enlace de invitación de una Raíz que nunca entró (reutiliza el enlace de un solo uso de las invitaciones y de `/setup`; no se imprime ninguna contraseña). Decidido el 2026-12-01 | Identidad | no | sí | — | `docs/runbooks/regenerate-root-initial-password.md` |
 | COD-23 | Aviso por correo de inicio de sesión desde un dispositivo nuevo: un navegador es nuevo si no trae una cookie con identificador aleatorio de larga duración; sin IP ni reglas adicionales. Reutiliza `OUTBOX_SECURITY_NOTICE_KINDS`. Decidido el 2026-12-01 | Identidad | no | sí | — | `odd/tasks/security-notices.md` |
 
 ## Pruebas
@@ -91,6 +90,7 @@ Estado verificado contra el código el 2026-11-30, sin ejecutar pruebas porque n
 | Botón para regenerar los códigos de recuperación | Diferido: quien los pierde usa COD-15 (2026-12-01) |
 | Aviso al responsable por eventos de seguridad de su gente | Diferido (2026-12-01) |
 | Aviso a la Raíz cuando `recover-root` le quita el TOTP | Diferido: hoy avisa a los Administradores (2026-12-01) |
+| Enlace de un solo uso para la Raíz en lugar de la contraseña impresa | Diferido (2026-12-01): las invitaciones no pueden crear una Raíz (rango 1 a 3) y un enlace propio pide una tabla de tokens, una ruta pública y una pantalla. La v1 es el comando `regenerate-root-password` |
 
 ## Puerta de producción
 

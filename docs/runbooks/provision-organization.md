@@ -1,6 +1,6 @@
 # Runbook: Dar de alta una organización
 
-> **Borrador, pendiente de ensayo antes de producción.** El comando existe y está probado; lo que falta por definir es el canal con el que operaciones entrega la contraseña inicial y quiénes son los dos custodios de los códigos de emergencia (decisiones del equipo).
+> **Borrador, pendiente de ensayo antes de producción.** El comando existe y está probado; el canal de entrega de la contraseña inicial es uno distinto al del correo de invitación (llamada o mensaje que se borra).
 
 Referencias: [`plan.md`](../../plan.md) ("Autenticación del propio sistema" y reglas de jerarquía sobre la Raíz); [`docs/backend.md`](../backend.md) §3.6 (módulo `provisioning`); [ADR 0027](../adr/0027-emergency-codes-root-reset-model.md).
 
@@ -44,7 +44,7 @@ Crear una organización con su persona Raíz, sus roles del sistema y los códig
 ## Rollback
 
 - Si el comando falla a la mitad, no queda una organización parcial: el alta ocurre en una sola transacción. Corrige la causa y repite.
-- Si se perdió la salida antes de copiarla, no hay manera de recuperar la contraseña ni los códigos. Los códigos de emergencia se reemiten solo con [la recuperación de la Raíz](recover-root.md), que exige dos códigos vigentes; la contraseña inicial extraviada no tiene comando. La organización recién creada, sin uso, se descarta con una intervención directa de administración de la base de datos (por definir) y se repite el alta con otro identificador.
+- Si se perdió la salida antes de copiarla, no hay manera de recuperar la contraseña ni los códigos. Los códigos de emergencia se reemiten solo con [la recuperación de la Raíz](recover-root.md), que exige dos códigos vigentes; la contraseña inicial extraviada se regenera con `regenerate-root-password` mientras la Raíz no haya entrado ([runbook](regenerate-root-initial-password.md), Salida 0). La organización recién creada, sin uso, se descarta con una intervención directa de administración de la base de datos (por definir) y se repite el alta con otro identificador.
 - Si un código o la contraseña pudo verse por alguien no autorizado, trátalo como un compromiso y sigue [Usuario o servidor comprometido](compromised-user-or-server-response.md).
 
 ## Después de desplegar una versión que cambia las plantillas de roles
