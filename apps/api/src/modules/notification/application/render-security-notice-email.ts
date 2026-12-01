@@ -21,6 +21,10 @@ const COPY: Record<SecurityNoticeMessage['locale'], Record<SecurityNoticeKind, N
       subject: 'Se quitó la app de autenticación de tu cuenta',
       what: 'Se quitó la app de autenticación (segundo factor) de tu cuenta de acceso.',
     },
+    new_device: {
+      subject: 'Iniciaste sesión desde un navegador nuevo',
+      what: 'Se inició sesión en tu cuenta desde un navegador que no habíamos visto antes.',
+    },
   },
   'en-US': {
     recovery_code_used: {
@@ -38,6 +42,10 @@ const COPY: Record<SecurityNoticeMessage['locale'], Record<SecurityNoticeKind, N
     totp_removed: {
       subject: 'The authenticator app was removed from your account',
       what: 'The authenticator app (second factor) was removed from your sign-in account.',
+    },
+    new_device: {
+      subject: 'You signed in from a new browser',
+      what: 'Your account was signed in from a browser we had not seen before.',
     },
   },
 };

@@ -37,6 +37,7 @@ import {
   RateLimited,
   unwrap,
 } from '../../../shared/http/http-decorators.js';
+import { hasKnownDeviceCookie, markDeviceAsKnown } from './device-cookie.js';
 import { clearSessionCookie, setSessionCookie } from './session-cookie.js';
 import { ZodValidationPipe } from '../../../shared/http/zod-validation.pipe.js';
 import { REAUTH_WINDOW_MS } from '../../access/index.js';
@@ -92,8 +93,13 @@ export class AuthController {
     @Req() request: FastifyRequest,
     @Res({ passthrough: true }) reply: FastifyReply,
   ): Promise<void> {
-    const rotated = unwrap(await this.secondFactor.verifyPasskey(body.response));
+    const rotated = unwrap(
+      await this.secondFactor.verifyPasskey(body.response, {
+        isNewDevice: !hasKnownDeviceCookie(request),
+      }),
+    );
     setRotatedSessionCookie(reply, request, rotated.sessionToken);
+    markDeviceAsKnown(request, reply, () => this.secondFactor.issueDeviceId());
   }
 
   @Public()
@@ -143,8 +149,13 @@ export class AuthController {
     @Req() request: FastifyRequest,
     @Res({ passthrough: true }) reply: FastifyReply,
   ): Promise<void> {
-    const rotated = unwrap(await this.secondFactor.verifyTotp(body.code));
+    const rotated = unwrap(
+      await this.secondFactor.verifyTotp(body.code, {
+        isNewDevice: !hasKnownDeviceCookie(request),
+      }),
+    );
     setRotatedSessionCookie(reply, request, rotated.sessionToken);
+    markDeviceAsKnown(request, reply, () => this.secondFactor.issueDeviceId());
   }
 
   @PartialSession()
@@ -157,6 +168,8 @@ export class AuthController {
   ): Promise<void> {
     const rotated = unwrap(await this.secondFactor.verifyRecoveryCode(body.code));
     setRotatedSessionCookie(reply, request, rotated.sessionToken);
+    // Un código de recuperación ya tiene su propio aviso a la persona: aquí solo se marca el navegador.
+    markDeviceAsKnown(request, reply, () => this.secondFactor.issueDeviceId());
   }
 
   @PartialSession()
@@ -177,6 +190,9 @@ export class AuthController {
   ): Promise<TotpConfirmResponse> {
     const result = unwrap(await this.secondFactor.confirmTotpEnrollment(body.code));
     setRotatedSessionCookie(reply, request, result.sessionToken);
+    // El alta es el primer inicio de sesión completo de la persona: marcar el navegador evita avisarle de su
+    // propio estreno.
+    markDeviceAsKnown(request, reply, () => this.secondFactor.issueDeviceId());
     return { recoveryCodes: result.recoveryCodes };
   }
 

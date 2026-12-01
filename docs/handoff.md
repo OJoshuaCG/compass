@@ -93,7 +93,7 @@ Solo la decisión y dónde está su detalle; lo abierto está en `TODO.md` como 
 | Generador de TOTP | Opción B: proceso aparte, en un segundo contenedor, que descifra él mismo; canal por socket local con permisos; falla cerrada; registrar, confirmar y exportar siguen en la API (2026-12-01) | [ADR 0053](adr/0053-totp-generator-isolation.md), COD-4 |
 | Recuperación de personas | El restablecimiento de factores por el responsable (COD-15) y el acceso de emergencia (COD-14) entran antes de producción; COD-15 primero (2026-12-01) | COD-14, COD-15 |
 | Contraseña inicial de la Raíz | Se regenera con un comando de terminal mientras la Raíz nunca completó su alta (`regenerate-root-password`); el enlace de un solo uso queda diferido (2026-12-01) | `docs/runbooks/regenerate-root-initial-password.md` |
-| Avisos de seguridad | Solo «dispositivo nuevo», por cookie; el resto diferido (2026-12-01) | COD-23, `odd/tasks/security-notices.md` |
+| Avisos de seguridad | Solo «navegador nuevo», por cookie `__Host-device` (hecho); el resto diferido (2026-12-01) | `odd/tasks/security-notices.md` |
 | Alertas críticas | Destinatarios configurables por organización y por tipo, todos a la vez (2026-12-01) | COD-7 |
 | CI | Condición de la puerta: una ejecución verde antes de producción (2026-12-01) | OPS-11 |
 | Supuestos de lectura de auditoría y de tareas de rotación | Confirmados tal como están: la opción más estrecha, reversible sin migración (2026-12-01) | `odd/tasks/phase-1c-governance-batch.md` |

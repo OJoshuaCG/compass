@@ -9,6 +9,7 @@ const KINDS: readonly SecurityNoticeKind[] = [
   'passkey_added',
   'passkey_removed',
   'totp_removed',
+  'new_device',
 ];
 
 describe('renderSecurityNoticeEmail', () => {

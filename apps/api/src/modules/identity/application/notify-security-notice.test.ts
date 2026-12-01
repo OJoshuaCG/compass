@@ -53,6 +53,18 @@ function buildHandler(
 }
 
 describe('NotifySecurityNotice', () => {
+  it('sends the new-browser notice with its own kind', async () => {
+    const { handler, mailer } = buildHandler();
+
+    await handler.handle({
+      eventId: EVENT_ID,
+      payload: { ...PAYLOAD, kind: 'new_device' },
+    });
+
+    expect(mailer.notices).toHaveLength(1);
+    expect(mailer.notices[0]?.kind).toBe('new_device');
+  });
+
   it('emails only the account owner in their language and records the receipt', async () => {
     const { handler, mailer, markDelivered } = buildHandler();
 

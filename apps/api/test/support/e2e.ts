@@ -155,6 +155,18 @@ export interface ApiResponse<T = unknown> {
 /** Cliente HTTP de pruebas con su propio "navegador" (cookie jar) y las cabeceras que exige el CSRF. */
 export class TestClient {
   cookie: string | null = null;
+  /** Cookie de «navegador ya visto» (COD-23); se conserva como la de un navegador real. */
+  deviceCookie: string | null = null;
+  /** Las cookies que puso la última respuesta, con sus banderas, para probar cómo se emiten. */
+  lastSetCookies: readonly {
+    name: string;
+    value: string;
+    httpOnly?: boolean;
+    secure?: boolean;
+    sameSite?: string;
+    path?: string;
+    maxAge?: number;
+  }[] = [];
 
   constructor(
     private readonly env: E2eEnvironment,
@@ -172,7 +184,7 @@ export class TestClient {
       ...(method !== 'GET'
         ? { 'x-requested-with': 'test', origin: APP_ORIGIN, 'idempotency-key': randomUUID() }
         : {}),
-      ...(this.cookie === null ? {} : { cookie: `__Host-session=${this.cookie}` }),
+      ...this.cookieHeader(),
       ...headers,
     };
     // Una clave de idempotencia vacía en `headers` significa «sin la cabecera»: el navegador solo la
@@ -185,8 +197,10 @@ export class TestClient {
       remoteAddress: this.ip,
       headers: requestHeaders,
     });
+    this.lastSetCookies = response.cookies;
     for (const set of response.cookies) {
       if (set.name === '__Host-session') this.cookie = set.value === '' ? null : set.value;
+      if (set.name === '__Host-device') this.deviceCookie = set.value === '' ? null : set.value;
     }
     const text = response.body;
     return {
@@ -194,6 +208,14 @@ export class TestClient {
       body: (text === '' ? undefined : JSON.parse(text)) as T,
       headers: response.headers,
     };
+  }
+
+  private cookieHeader(): { cookie?: string } {
+    const cookies = [
+      this.cookie === null ? null : `__Host-session=${this.cookie}`,
+      this.deviceCookie === null ? null : `__Host-device=${this.deviceCookie}`,
+    ].filter((cookie): cookie is string => cookie !== null);
+    return cookies.length === 0 ? {} : { cookie: cookies.join('; ') };
   }
 
   get = <T = unknown>(url: string) => this.request<T>('GET', url);

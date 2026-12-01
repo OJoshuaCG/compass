@@ -25,6 +25,7 @@ export const SECURITY_NOTICE_HANDLER_KEY = 'identity.security-notice';
  */
 export const OUTBOX_SECURITY_NOTICE_KINDS = [
   'totp_removed',
+  'new_device',
 ] as const satisfies readonly SecurityNoticeKind[];
 
 export type OutboxSecurityNoticeKind = (typeof OUTBOX_SECURITY_NOTICE_KINDS)[number];
