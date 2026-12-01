@@ -1,6 +1,6 @@
 # Fase 1b · Bóveda y segundo factor
 
-**Estado (2026-11-30):** HECHO. Pendiente: COD-4 (aislar el generador de TOTP, exigido antes de producción por el ADR 0034), PRB-2, REV-1, DEC-9. La entrega por celular (S11, parte de B5) pasó a v1.1 (ADR 0017) (ver TODO.md).
+**Estado (2026-11-30):** HECHO. Pendiente: PRB-2, REV-1, DEC-9. La entrega por celular (S11, parte de B5) pasó a v1.1 (ADR 0017) (ver TODO.md).
 
 Objetivo: guardar cuentas y credenciales de plataformas externas, compartirlas por persona y por grupo, revelar contraseñas con auditoría y generar códigos del segundo factor en el servidor. Rama: `main`. Runner: Vitest (`pnpm test`, `pnpm e2e`). Método: Ralph (hasta 5 iteraciones por porción) + Judgment Day (dos jueces ciegos, máximo dos rondas) en lo sensible, con mutación manual. Las tablas ya existen (migraciones 0005, 0006 y 0007); esta fase construye los casos de uso, la API y las pantallas.
 

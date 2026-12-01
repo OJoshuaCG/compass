@@ -15,7 +15,6 @@ Estado verificado contra el código el 2026-11-30, sin ejecutar pruebas porque n
 
 | ID | Qué falta | Área | Puerta | Protegida | Antes | Detalle |
 | --- | --- | --- | --- | --- | --- | --- |
-| COD-4 | Aislar el generador de TOTP en su propio proceso; hoy corre dentro de la API (`container.ts`). El ADR 0034 lo exige antes de producción. **Decidido el 2026-12-01** ([ADR 0053](docs/adr/0053-totp-generator-isolation.md), opción B con canal por socket local). Tamaño M a L | Bóveda | sí | sí | N4 | `docs/adr/0053-totp-generator-isolation.md` |
 | COD-6 | Acceso temporal (solicitud, aprobación, vencimiento, auditoría y pantalla). Solo existe la tabla `access_requests` | Gobernanza | sí | sí | P3 | `docs/business/governance.md` |
 | COD-7 | Alertas críticas que faltan: cadena de auditoría rota (conectar `verify-audit-chain` a la cola de alertas), fallo de `audit-partitions`, picos de fallos o negaciones, errores del KMS, desfase del reloj y rotaciones vencidas; canal de seguridad por Telegram para Administradores, con su pantalla. Los destinatarios se configuran por organización y por tipo de alerta, todos a la vez y sin escalamiento (decidido el 2026-12-01) | Gobernanza | sí | sí (auditoría) | R2, integrations T4 | `odd/tasks/integrations.md`, `docs/business/governance.md` §5 |
 | COD-9 | Retiro y archivo de particiones de auditoría, ETAPA 2: el exportador al archivo inmutable de 2 años (bucket nuevo con Object Lock y credenciales propias, recomendado en la opción A del ADR 0024), el rol `iam_audit_archiver` con login propio y su política de lectura sobre cada partición, el comando periódico (exportar, verificar, registrar la exportación, separar y, tras 30 días, eliminar) y su runbook. La etapa 1 (puntos de control, bitácora del ciclo de vida y funciones con todas las guardas) está hecha en la migración `0048`; sin exportación registrada no retira nada. La etapa 2 también debe: hacer que `verify-audit-anchors` use los puntos de control y perdone las anclas de eventos retirados solo con la exportación comprobada en el archivo inmutable (hoy las reporta como `ANCHORED_EVENT_MISSING`, a propósito); que el manifiesto de cada paquete lleve el hash del anterior (ADR 0024, contenido de la exportación); validar el nombre de partición y limitar `audit_partition_summary` al rol de archivado al concederlo; y decidir qué hacer con una organización inactiva que retrasa el retiro (por ejemplo un evento periódico por organización). Hasta mediados de 2027 no hay ninguna partición retirable | Gobernanza | sí | sí | ADR 0024 | `docs/adr/0024-audit-retention-vs-revoke-delete.md`, `docs/runbooks/audit-partitions.md` |
@@ -94,7 +93,7 @@ Estado verificado contra el código el 2026-11-30, sin ejecutar pruebas porque n
 
 No se carga ninguna credencial real hasta cumplir todo esto:
 
-1. Código: COD-4, COD-6 a COD-9, COD-17 y COD-14 (decidido el 2026-12-01).
+1. Código: COD-6 a COD-9, COD-17 y COD-14 (decidido el 2026-12-01).
 2. Pruebas: PRB-1, PRB-2, PRB-3 y PRB-6 en verde, con fecha.
 3. Revisión humana de las pruebas `SENSIBLE` (REV-1).
 4. Operación: OPS-1 a OPS-9 hechos y ensayados.

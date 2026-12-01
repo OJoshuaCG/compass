@@ -1,6 +1,7 @@
 # ADR 0053: Aislamiento del generador de TOTP (propuesta para cumplir el requisito del ADR 0034)
 
 - **Estado**: Aceptada (2026-12-01).
+- **Actualización 2026-12-01 (implementada):** COD-4 está construido: `GenerateTotpCode` (el único que descifra la semilla para emitir códigos), el proceso `main.totp-generator.ts` con el rol `iam_totp_generator` (migración `0051`: solo lectura, solo la versión vigente de `totp_uri`), el canal por socket Unix y el cliente `RemoteTotpCodeSource`; producción exige `TOTP_GENERATOR_MODE=remote`. Despliegue en el [runbook](../runbooks/totp-generator.md). Un hallazgo para la persona dueña: el generador no audita cada código ni aplica el tope por minuto (eso lo hace la API); quien tenga acceso al socket puede pedirle códigos sin esos controles, aunque nunca obtiene la semilla.
 - **Actualización 2026-12-01:** la persona dueña eligió la opción B y la simplificó: el canal es un **socket local protegido por los permisos del sistema**, sin HMAC, marca de tiempo ni nonce (punto 4 de la decisión propuesta); la falla es cerrada; registrar, confirmar y exportar siguen en la API como riesgo residual aceptado; el generador corre en un segundo contenedor. Quitar el HMAC baja la defensa en profundidad: los jueces lo revisan al implementar (COD-4). Texto original de la propuesta:
 - **Estado original**: Propuesta (2026-11-30). Escrita por el asistente a partir de lo que el código hace hoy; **la decisión es de la persona dueña** (toca criptografía y despliegue). Sin implementar.
 - **Fecha**: 2026-11-30

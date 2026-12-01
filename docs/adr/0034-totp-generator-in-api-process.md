@@ -22,4 +22,4 @@ El ADR 0013 fija que el servidor genera los códigos TOTP, por lo que el proceso
 
 - **Positivas**: avance rápido en 1b sin cerrar la puerta al aislamiento.
 - **Negativas**: mientras no se ejecute N4, un compromiso del proceso de la API expone semillas en memoria.
-- **Pendiente**: N4 (hoy `TODO.md` COD-4); no cargar credenciales reales antes de cerrarla.
+- **Pendiente**: ninguno en el código. N4 (COD-4) se construyó el 2026-12-01 según el [ADR 0053](0053-totp-generator-isolation.md); falta ensayar el despliegue del generador y su simulacro de caída ([runbook](../runbooks/totp-generator.md)).
