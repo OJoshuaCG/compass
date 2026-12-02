@@ -1,6 +1,6 @@
 # Alta del primer usuario Raíz por enlace único
 
-**Estado (2026-11-30):** HECHO. Pendiente: PRB-2 (e2e de navegador de `/setup`), PRB-3 (e2e HTTP de `POST /setup`), OPS-7 (alta en staging), REV-1 (ver TODO.md).
+**Estado (2026-12-02):** HECHO. El e2e HTTP de `POST /setup` está en `apps/api/test/first-setup.e2e.test.ts` (PRB-3). Pendiente: PRB-2 (e2e de navegador de `/setup`), OPS-7 (alta en staging), REV-1 (ver TODO.md).
 
 Objetivo: crear la primera organización y su usuario Raíz desde el navegador con un enlace de un solo uso, sin rol con `BYPASSRLS` ni superusuario. Rama: `main` (sin rama nueva, no se pidió). Estrategia de entrega: `ask-on-risk`. Ejecutor de pruebas: `test-runner` (`~/.claude/scripts/run-tests.sh`). ClickUp: 1dfm34y07zm. Toca rutas protegidas con encargo explícito del usuario (Log L2).
 

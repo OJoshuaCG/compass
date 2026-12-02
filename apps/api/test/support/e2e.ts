@@ -55,6 +55,8 @@ export interface StartEnvironmentOptions {
   readonly logDestination?: DestinationStream;
   /** Monta el proveedor OIDC real (claves de firma, adaptador PG y rutas de interacción). */
   readonly oidc?: boolean;
+  /** `FIRST_SETUP_TOKEN` (ADR 0046): sin valor, `POST /setup` queda cerrado como en producción sin la variable. */
+  readonly firstSetupToken?: string;
   /**
    * Origen de los códigos TOTP al emitirlos (COD-4). Sin él, la API los genera ella misma. Recibe la base y el KMS de
    * la prueba para poder levantar un generador real con el rol `iam_totp_generator`.
@@ -91,6 +93,7 @@ export async function startEnvironment(
     ...(options.totpCodeSource === undefined
       ? {}
       : { totpCodeSource: options.totpCodeSource({ db, kms }) }),
+    ...(options.firstSetupToken === undefined ? {} : { firstSetupToken: options.firstSetupToken }),
   });
   const oidc =
     options.oidc === true

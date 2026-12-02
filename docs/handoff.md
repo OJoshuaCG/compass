@@ -9,11 +9,11 @@ Se actualiza cuando cambia el estado de una fase. Última verificación contra e
 | Fase | Estado | Qué falta (IDs de `TODO.md`) |
 | --- | --- | --- |
 | 0 · Fundaciones | **Hecha.** Monorepo, aislamiento por organización en todas las tablas, criptografía, auditoría encadenada, interfaz bilingüe | Primera ejecución del CI en GitHub (OPS-11, una ejecución verde antes de producción) |
-| 1a · Identidad | **Hecha en lo funcional.** Invitación con enlace, contraseña, 2FA obligatorio (TOTP y passkeys opcionales), sesiones, reautenticación con TOTP o passkey, gestión de personas, cambio de rango, roles y permisos especiales, alta de la primera organización por enlace, códigos de emergencia y recuperación de la Raíz por dos custodios | e2e de navegador (PRB-2, PRB-3), revisión humana (REV-1), decisiones DEC-7 y DEC-8 |
+| 1a · Identidad | **Hecha en lo funcional.** Invitación con enlace, contraseña, 2FA obligatorio (TOTP y passkeys opcionales), sesiones, reautenticación con TOTP o passkey, gestión de personas, cambio de rango, roles y permisos especiales, alta de la primera organización por enlace, códigos de emergencia y recuperación de la Raíz por dos custodios | e2e de navegador (PRB-2), revisión humana (REV-1), decisiones DEC-7 y DEC-8 |
 | 1b · Bóveda y 2FA | **Hecha en lo funcional.** Cuentas, credenciales con versiones y restauración, revelado con reautenticación y límite por hora, compartición con personas y grupos, 2FA en el servidor (clave manual, imagen, captura de pestaña, Google Authenticator), importación por CSV, búsqueda con índice ciego, vistas guardadas y etiquetas | Ensayar en Dokploy el generador de TOTP aislado (COD-4 está construido), e2e de navegador (PRB-2), pruebas puntuales (PRB-5), REV-1, decisiones DEC-9. La entrega por celular pasó a v1.1 |
 | 1c · Gobernanza | **En curso.** Hechos: bajas con reasignación y rotación a 72 h, transferencia de la Raíz, salud de credenciales, ancla diaria de auditoría y su verificación diaria contra la base, particionado mensual, lectura real de la auditoría (`/audit`, con alcance por permiso), tareas de rotación con su pantalla y cierre automático, panel de alertas `/alerts` (correo, Telegram de infraestructura y SMTP por organización), acceso de emergencia de 1 hora (COD-14), aviso de eventos críticos a la Raíz y por Telegram a quien vincule su chat, con la pantalla `/security-alerts` (COD-25) | Exportación y línea de tiempo de la auditoría (COD-19, COD-20), acceso temporal (COD-6), alertas críticas que faltan (COD-24), retiro de particiones (COD-9) |
 | 2 · Proveedor OIDC (SSO) | **Construida, apagada por defecto** (`OIDC_ENABLED`). Clientes por organización, claves de firma cifradas y auditadas, consentimiento, reautenticación, cascada de revocación y cierre por canal trasero | REV-2, OPS-10 (cliente real, modelo de amenazas de `federation`) |
-| 4 · Códigos entrantes | **Construida salvo la operación real.** Sondeo IMAP en proceso propio, vistas filtradas por plantilla, compartición, revelado auditado de restablecimientos, borrado y vista previa del correo a petición | PRB-3, OPS-8 (servidor IMAP real), DEC-10 (revisión legal). El SMS pasó a v1.1 |
+| 4 · Códigos entrantes | **Construida salvo la operación real.** Sondeo IMAP en proceso propio, vistas filtradas por plantilla, compartición, revelado auditado de restablecimientos, borrado y vista previa del correo a petición | OPS-8 (servidor IMAP real), DEC-10 (revisión legal). El SMS pasó a v1.1 |
 | Puerta de producción | **No iniciada.** **No se carga ninguna credencial real** | Lista completa en `TODO.md`, «Puerta de producción» |
 | 3, 5, 6 y 7 | No iniciadas | Ver `plan.md`; reevaluarlas tras la prueba de penetración (DEC-15) |
 
@@ -24,7 +24,7 @@ Se actualiza cuando cambia el estado de una fase. Última verificación contra e
 1. **Mantener la suite en verde:** PRB-1 (la latencia de auditoría corre aparte con `pnpm test:latency`; decisión del 2026-11-30).
 2. **Decisiones del dueño que siguen abiertas:** DEC-1 (prueba de penetración) y DEC-10 (revisión legal del correo entrante, A10). Las demás se cerraron el 2026-12-01 (§5).
 3. **Cerrar la fase 1c:** COD-6, COD-9, COD-24 y COD-25 (todas en rutas protegidas: piden el encargo una sola vez para el lote).
-5. **Pruebas y revisión:** PRB-2, PRB-3 y REV-1.
+5. **Pruebas y revisión:** PRB-2 y REV-1.
 6. **Operación en staging:** OPS-1 a OPS-9, con los runbooks ensayados.
 7. **Prueba de penetración externa** y, si pasa, la puerta de producción.
 

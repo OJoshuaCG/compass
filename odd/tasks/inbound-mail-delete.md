@@ -1,6 +1,6 @@
 # Borrado de correo a petición del buzón real
 
-**Estado (2026-11-30):** HECHO. Las 5 rutas de `/inbound/receipts/…` ya están en la matriz de autorización (2026-11-30). Pendiente: PRB-2, PRB-3, OPS-8 (UIDPLUS y permiso de borrar en el IMAP real), DEC-10 (solo la revisión legal A10; los supuestos L12 y L13 quedaron confirmados el 2026-12-01), REV-1, REV-2 (ver TODO.md).
+**Estado (2026-11-30):** HECHO. Las 5 rutas de `/inbound/receipts/…` ya están en la matriz de autorización (2026-11-30). El e2e HTTP de las rutas de `/inbound/receipts/…` está en `apps/api/test/inbound-mail-requests.e2e.test.ts` (PRB-3, 2026-12-02). Pendiente: PRB-2, OPS-8 (UIDPLUS y permiso de borrar en el IMAP real), DEC-10 (solo la revisión legal A10; los supuestos L12 y L13 quedaron confirmados el 2026-12-01), REV-1, REV-2 (ver TODO.md).
 
 Ruta protegida (acceso, auditoría, migración con aislamiento, revelación): encargada por el dueño. Rama: `main`. Pruebas: solo por `test-runner`, dirigidas. Ver la enmienda «borrado de correo a petición» del ADR 0045.
 
