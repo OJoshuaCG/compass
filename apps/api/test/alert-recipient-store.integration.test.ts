@@ -319,4 +319,91 @@ describe('PgAlertRecipientStore', () => {
       expect([before, after, consumed]).toEqual([true, false, false]);
     });
   });
+
+  describe('a quién avisar de un evento', () => {
+    async function linkedPerson(
+      organization: string,
+      userId: string,
+      chatId: string,
+      eventCodes?: string[],
+    ): Promise<void> {
+      await inOrg(organization, () => store.startLink(userId, CODE_HASH, EXPIRES_AT));
+      await db.admin.query(
+        `update alert_recipients
+            set status = 'linked', chat_id = $3, link_code_hash = null, link_expires_at = null,
+                linked_at = now(), event_codes = coalesce($4::text[], event_codes)
+          where organization_id = $1 and user_id = $2`,
+        [organization, userId, chatId, eventCodes ?? null],
+      );
+    }
+
+    it('devuelve a quienes están vinculados y eligieron ese evento', async () => {
+      const fixture = await seedFixture('notify-a');
+      await linkedPerson(fixture.organization, fixture.person, '101', ['totp_exported']);
+      await linkedPerson(fixture.organization, fixture.colleague, '102', ['root_transfer']);
+
+      const forExport = await inOrg(fixture.organization, () =>
+        store.listLinkedForEvent('totp_exported'),
+      );
+      const forTransfer = await inOrg(fixture.organization, () =>
+        store.listLinkedForEvent('root_transfer'),
+      );
+
+      expect(forExport).toEqual([{ userId: fixture.person, chatId: '101' }]);
+      expect(forTransfer).toEqual([{ userId: fixture.colleague, chatId: '102' }]);
+    });
+
+    // SENSIBLE (revisión humana): quien no está vinculada, está dada de baja o ya no es activa no recibe avisos.
+    it('omite a quien está pendiente, dada de baja o desactivada', async () => {
+      const fixture = await seedFixture('notify-b');
+      await inOrg(fixture.organization, () =>
+        store.startLink(fixture.person, CODE_HASH, EXPIRES_AT),
+      );
+      await linkedPerson(fixture.organization, fixture.colleague, '103');
+      await db.admin.query("update users set status = 'deactivated' where id = $1", [
+        fixture.colleague,
+      ]);
+
+      const targets = await inOrg(fixture.organization, () =>
+        store.listLinkedForEvent('totp_exported'),
+      );
+
+      expect(targets).toEqual([]);
+    });
+
+    // SENSIBLE (revisión humana): el permiso tiene techo de Administrador; quien esté por debajo no recibe avisos.
+    it('omite a quien está por debajo del rango de Administrador o no está activa', async () => {
+      const fixture = await seedFixture('notify-e');
+      const lowerRank = await db.admin.query<{ id: string }>(
+        `insert into users (organization_id, email, display_name, rank, status, managed_by, created_by)
+         values ($1, 'operador-notify-e@example.test', 'Operador', 3, 'active', $2, $2) returning id`,
+        [fixture.organization, fixture.colleague],
+      );
+      const lowerRankId = lowerRank.rows[0]?.id ?? '';
+      await linkedPerson(fixture.organization, lowerRankId, '105');
+      await linkedPerson(fixture.organization, fixture.colleague, '106');
+      await db.admin.query("update users set status = 'suspended' where id = $1", [
+        fixture.colleague,
+      ]);
+
+      const targets = await inOrg(fixture.organization, () =>
+        store.listLinkedForEvent('totp_exported'),
+      );
+
+      expect(targets).toEqual([]);
+    });
+
+    // SENSIBLE (revisión humana): una organización nunca recibe los chats de otra.
+    it('no devuelve a los destinatarios de otra organización', async () => {
+      const mine = await seedFixture('notify-c');
+      const theirs = await seedFixture('notify-d');
+      await linkedPerson(theirs.organization, theirs.person, '104');
+
+      const targets = await inOrg(mine.organization, () =>
+        store.listLinkedForEvent('totp_exported'),
+      );
+
+      expect(targets).toEqual([]);
+    });
+  });
 });

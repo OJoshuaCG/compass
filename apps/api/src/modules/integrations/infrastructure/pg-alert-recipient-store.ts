@@ -134,4 +134,26 @@ export class PgAlertRecipientStore implements AlertRecipientStore {
     );
     return result.rows[0]?.user_id ?? null;
   }
+
+  async listLinkedForEvent(
+    eventCode: SecurityAlertEventCode,
+  ): Promise<readonly { readonly userId: string; readonly chatId: string }[]> {
+    // El rango es una red de seguridad: el permiso no se puede dar por debajo de Administrador, y la persona que
+    // pierde el rol sigue vinculada hasta COD-26. Un chat ilegible nunca se devuelve.
+    const result = await this.transactions.current().query<{ user_id: string; chat_id: string }>(
+      `select alert_recipients.user_id, alert_recipients.chat_id
+         from alert_recipients
+         join users
+           on users.organization_id = alert_recipients.organization_id
+          and users.id = alert_recipients.user_id
+        where alert_recipients.status = 'linked'
+          and alert_recipients.chat_id is not null
+          and $1 = any(alert_recipients.event_codes)
+          and users.status = 'active'
+          and users.rank <= 1
+        order by alert_recipients.user_id`,
+      [eventCode],
+    );
+    return result.rows.map((row) => ({ userId: row.user_id, chatId: row.chat_id }));
+  }
 }

@@ -32,7 +32,9 @@ En la misma corrida, el comando lee la auditoría de la última hora y avisa **u
 
 `root_transfer` avisa de la solicitud y de la ejecución; la aceptación, la cancelación y el vencimiento quedan solo en la auditoría. `credential.reveal_limit_exceeded` se registra como negación y por eso es la única que se lee con resultado `denied`. Dos corridas solapadas no duplican el aviso (candado por organización).
 
-El aviso llega con el retraso del cron (hasta 5 minutos), no dentro de la transacción del evento. Lleva solo el texto fijo del código, la hora y el id opaco del evento de auditoría (nunca el actor, la cuenta ni el motivo); para saber quién fue, la Raíz abre la auditoría. La ventana de lectura (`CRITICAL_EVENT_LOOKBACK_MS`, 1 hora) cubre que el cron falle algunas corridas, pero si el vigilante está parado más de una hora, los eventos de ese hueco no se avisan (quedan en la auditoría). Algunos de estos eventos ya avisan además a los gestores o a los Administradores desde su propio caso de uso; el de la Raíz es adicional.
+El mismo evento avisa también, por Telegram, a quienes vincularon su propio chat y eligieron ese evento (COD-25, [`telegram-recipient-linking.md`](telegram-recipient-linking.md)): solo personas activas de rango Administrador o superior, con el mismo texto fijo y un acuse por persona. Si el bot de seguridad no está configurado o nadie se vinculó, no hay a quién avisar y el evento se da por atendido; si Telegram rechaza el token, el evento va a cuarentena y la Raíz lo ve en `events_quarantined`.
+
+El aviso llega con el retraso del cron (hasta 5 minutos), no dentro de la transacción del evento. Lleva solo el texto fijo del código, la hora y el id opaco del evento de auditoría (nunca el actor, la cuenta ni el motivo); para saber quién fue, la Raíz abre la auditoría. La ventana de lectura (`CRITICAL_EVENT_LOOKBACK_MS`, 1 hora) cubre que el cron falle algunas corridas, pero si el vigilante está parado más de una hora, los eventos de ese hueco no se avisan (quedan en la auditoría). Algunos de estos eventos ya avisan además a los gestores o a los Administradores por correo desde su propio caso de uso; el de la Raíz y el de Telegram son adicionales.
 
 Los umbrales son constantes con nombre en `apps/api/src/modules/maintenance/application/check-operational-signals.ts` (decididos el 2026-12-01). Cambiarlos es cambiar el código, no una variable de entorno.
 
@@ -62,7 +64,7 @@ Cada 5 minutos coincide con la ventana de los picos, así que un pico no se esca
 
 ## Qué NO cubre todavía
 
-Quedan fuera de esta entrega (`TODO.md`, COD-24 y COD-25): errores del servicio de claves, el fallo de `audit-partitions` (corre con otro rol, sin alcance por organización), el aviso de eventos críticos a los gestores del recurso por Telegram, el canal de seguridad por Telegram para Administradores y los destinatarios configurables por tipo de alerta. Hoy todas las alertas van a la Raíz por los canales de `/alerts`.
+Quedan fuera de esta entrega (`TODO.md`, COD-24 y COD-25): errores del servicio de claves, el fallo de `audit-partitions` (corre con otro rol, sin alcance por organización), el aviso de eventos críticos a los gestores del recurso, el canal de seguridad por Telegram para Administradores y los destinatarios configurables por tipo de alerta. Hoy todas las alertas van a la Raíz por los canales de `/alerts`.
 
 ## Historial de ensayos
 

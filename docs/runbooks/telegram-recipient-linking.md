@@ -38,7 +38,7 @@ Una línea con solo conteos: organizaciones, consultadas, chats vinculados y org
 
 ## Qué NO cubre todavía
 
-Este comando solo vincula. El envío de los avisos a los destinatarios y la pantalla son las siguientes etapas de COD-25; al desactivar a una persona o quitarle el permiso su chat no se borra solo (COD-26, `TODO.md`).
+Este comando solo vincula; el envío lo hace la API desde el outbox (`NotifySecurityAlert`, con `OUTBOX_WORKER_ENABLED=true`) cuando el vigilante detecta un evento crítico ([`operational-signals.md`](operational-signals.md)). Falta la pantalla (COD-25); al desactivar a una persona o quitarle el permiso su chat no se borra solo (COD-26, `TODO.md`).
 
 ## Historial de ensayos
 

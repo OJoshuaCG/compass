@@ -12,8 +12,10 @@ import { Pool } from 'pg';
 import { z } from 'zod';
 
 import {
+  CriticalEventAlertQueue,
   PgInfrastructureAlertHistory,
   PgInfrastructureAlertQueue,
+  PgSecurityAlertQueue,
 } from './modules/integrations/index.js';
 import {
   AlertCriticalEvents,
@@ -41,6 +43,8 @@ try {
   const uow = new PgUnitOfWork(pool, requestContext, independentPool);
   const alertQueue = new PgInfrastructureAlertQueue(uow);
   const alertHistory = new PgInfrastructureAlertHistory(uow);
+  // Un evento crítico avisa a la Raíz y a los destinatarios de seguridad en la misma transacción.
+  const criticalEventQueue = new CriticalEventAlertQueue(alertQueue, new PgSecurityAlertQueue(uow));
   const scope = new PgTenantScope(requestContext, uow);
   const organizations = new PgOrganizationLister(pool);
   const ids = new UuidV7Generator();
@@ -61,7 +65,7 @@ try {
     history: { hasAlertForAuditEvent: (id) => alertHistory.hasAlertForAuditEvent(id) },
     alerter: {
       alert: (event) =>
-        alertQueue.enqueue({
+        criticalEventQueue.enqueue({
           code: event.code,
           occurredAt: event.occurredAt,
           auditEventId: event.auditEventId,

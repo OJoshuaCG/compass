@@ -35,4 +35,12 @@ export interface AlertRecipientStore {
    * no existe, ya se usó o caducó, la persona ya no está activa o ese chat ya está vinculado a otra persona.
    */
   completeLink(codeHash: Uint8Array, chatId: string, now: Date): Promise<string | null>;
+  /**
+   * A quién avisar de un evento: personas vinculadas que eligieron recibirlo, activas y de rango de
+   * Administrador o superior (el permiso `alerts.security.manage` tiene techo 1). Es el único método que devuelve
+   * el chat; solo lo usa quien envía, y el chat jamás se registra.
+   */
+  listLinkedForEvent(
+    eventCode: SecurityAlertEventCode,
+  ): Promise<readonly { readonly userId: string; readonly chatId: string }[]>;
 }

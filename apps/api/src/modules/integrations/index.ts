@@ -72,3 +72,7 @@ export type {
   TelegramUpdatesResult,
 } from './application/ports/telegram-updates-reader.js';
 export { TelegramUpdatesClient } from './infrastructure/telegram-updates-client.js';
+export { NotifySecurityAlert } from './application/notify-security-alert.js';
+export { CriticalEventAlertQueue } from './application/critical-event-alert-queue.js';
+export { PgSecurityAlertQueue } from './infrastructure/pg-security-alert-queue.js';
+export { SECURITY_ALERT_EVENT_TYPE } from './domain/security-alert.js';

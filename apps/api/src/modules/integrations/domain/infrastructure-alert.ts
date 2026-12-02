@@ -175,12 +175,10 @@ export function parseInfrastructureAlertPayload(payload: unknown): Infrastructur
 }
 
 /** Texto plano de la alerta: etiqueta fija, descripción en ambos idiomas y la hora en UTC. */
-export function buildInfrastructureAlertText(alert: InfrastructureAlertPayload): string {
+export function buildInfrastructureAlertText(
+  alert: InfrastructureAlertPayload,
+  heading = '[Compass] Infraestructura / Infrastructure',
+): string {
   const text = ALERT_TEXT[alert.code];
-  return [
-    '[Compass] Infraestructura / Infrastructure',
-    text.esMx,
-    text.enUs,
-    `UTC: ${alert.occurredAt.toISOString()}`,
-  ].join('\n');
+  return [heading, text.esMx, text.enUs, `UTC: ${alert.occurredAt.toISOString()}`].join('\n');
 }

@@ -7,8 +7,10 @@
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 
 import {
+  CriticalEventAlertQueue,
   PgInfrastructureAlertHistory,
   PgInfrastructureAlertQueue,
+  PgSecurityAlertQueue,
 } from '../src/modules/integrations/index.js';
 import {
   AlertCriticalEvents,
@@ -31,7 +33,10 @@ let uow: PgUnitOfWork;
 const requestContext = new AsyncLocalRequestContext();
 
 function alerter(): AlertCriticalEvents {
-  const queue = new PgInfrastructureAlertQueue(uow);
+  const queue = new CriticalEventAlertQueue(
+    new PgInfrastructureAlertQueue(uow),
+    new PgSecurityAlertQueue(uow),
+  );
   const history = new PgInfrastructureAlertHistory(uow);
   return new AlertCriticalEvents({
     organizations: new PgOrganizationLister(db.appPool),
@@ -62,6 +67,15 @@ async function addAuditEvent(
     [organizationId, action, outcome],
   );
   return String(result.rows[0]?.id);
+}
+
+async function securityAlertsOf(organizationId: string): Promise<Record<string, unknown>[]> {
+  const result = await db.admin.query<{ payload: Record<string, unknown> }>(
+    `select payload from outbox_events
+      where organization_id = $1 and type = 'integration.security_alert' order by created_at`,
+    [organizationId],
+  );
+  return result.rows.map((row) => row.payload);
 }
 
 async function alertsOf(organizationId: string): Promise<Record<string, unknown>[]> {
@@ -103,6 +117,8 @@ describe('avisos de eventos críticos contra la base real', () => {
     });
     expect(Object.keys(alertsA[0] ?? {}).sort()).toEqual(['auditEventId', 'code', 'occurredAt']);
     expect(JSON.stringify(alertsA)).not.toContain('secreto-que-no-debe-salir');
+    // El mismo evento crítico avisa también a los destinatarios de seguridad, con el mismo contenido.
+    expect(await securityAlertsOf(orgA)).toEqual(alertsA);
     const alertsB = await alertsOf(orgB);
     expect(alertsB).toMatchObject([{ code: 'totp_exported', auditEventId: exportId }]);
   });
