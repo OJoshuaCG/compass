@@ -31,6 +31,11 @@ describe('renderInfrastructureAlertEmail', () => {
     'denials_spike',
     'clock_skew',
     'rotations_overdue',
+    'emergency_access_granted',
+    'totp_exported',
+    'root_transfer',
+    'emergency_code_used',
+    'reveal_limit_exceeded',
   ] as const)('tiene texto propio para el código %s', (code) => {
     const spanish = renderInfrastructureAlertEmail({ ...BASE_MESSAGE, code });
     const english = renderInfrastructureAlertEmail({ ...BASE_MESSAGE, code, locale: 'en-US' });

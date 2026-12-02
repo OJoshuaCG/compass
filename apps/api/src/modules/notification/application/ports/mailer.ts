@@ -113,7 +113,12 @@ export interface InfrastructureAlertMessage {
     | 'login_failures_spike'
     | 'denials_spike'
     | 'clock_skew'
-    | 'rotations_overdue';
+    | 'rotations_overdue'
+    | 'emergency_access_granted'
+    | 'totp_exported'
+    | 'root_transfer'
+    | 'emergency_code_used'
+    | 'reveal_limit_exceeded';
   readonly occurredAt: Date;
 }
 

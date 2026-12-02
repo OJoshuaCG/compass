@@ -29,6 +29,15 @@ const COPY: Readonly<
       clock_skew:
         'El reloj del servidor se desfasó más de 2 segundos respecto al de la base de datos.',
       rotations_overdue: 'Hay tareas de rotación de credenciales vencidas sin cerrar.',
+      emergency_access_granted:
+        'Alguien se concedió acceso de emergencia a una cuenta. Revisa la auditoría.',
+      totp_exported:
+        'Se exportó el secreto de un segundo factor guardado en la bóveda. Revisa la auditoría.',
+      root_transfer: 'Hubo un movimiento en la transferencia de la Raíz. Revisa la auditoría.',
+      emergency_code_used:
+        'Se usó un código de emergencia de la Raíz. Revisa la auditoría de inmediato.',
+      reveal_limit_exceeded:
+        'Una persona superó el límite de revelaciones por hora. Revisa la auditoría.',
     },
     when: (date) => `Ocurrió el ${date}.`,
     action:
@@ -46,6 +55,13 @@ const COPY: Readonly<
       denials_spike: 'There is a spike in actions denied for lack of permission.',
       clock_skew: 'The server clock drifted more than 2 seconds from the database clock.',
       rotations_overdue: 'There are overdue credential rotation tasks that are still open.',
+      emergency_access_granted:
+        'Someone granted themselves emergency access to an account. Review the audit log.',
+      totp_exported:
+        'A second-factor secret stored in the vault was exported. Review the audit log.',
+      root_transfer: 'There was activity in the Root transfer. Review the audit log.',
+      emergency_code_used: 'A Root emergency code was used. Review the audit log right away.',
+      reveal_limit_exceeded: 'A person exceeded the hourly reveal limit. Review the audit log.',
     },
     when: (date) => `It happened on ${date}.`,
     action:

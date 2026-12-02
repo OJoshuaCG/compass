@@ -47,8 +47,16 @@ export {
   SPIKE_WINDOW_MS,
 } from './application/check-operational-signals.js';
 export type { OperationalSignalsSummary } from './application/check-operational-signals.js';
+export { AlertCriticalEvents } from './application/alert-critical-events.js';
+export { CRITICAL_EVENT_LOOKBACK_MS } from './application/alert-critical-events.js';
+export type { CriticalEventAlertSummary } from './application/alert-critical-events.js';
 export { AlertBrokenAuditChains } from './application/alert-broken-audit-chains.js';
 export type {
+  CriticalAuditEvent,
+  CriticalEventAlertHistory,
+  CriticalEventAlerter,
+  CriticalEventCode,
+  CriticalEventReader,
   DatabaseClockProbe,
   OperationalAlertHistory,
   OperationalAlerter,
@@ -56,6 +64,7 @@ export type {
   OperationalSignalReader,
 } from './application/ports/operational-signal-ports.js';
 export {
+  PgCriticalEventReader,
   PgDatabaseClockProbe,
   PgOperationalSignalReader,
 } from './infrastructure/pg-operational-signal-reader.js';

@@ -26,4 +26,18 @@ export class PgInfrastructureAlertHistory implements InfrastructureAlertHistory 
     );
     return result.rows[0]?.found === true;
   }
+
+  /** Si ya hay aviso en el outbox para ese evento de auditoría (el id va en el contenido del aviso). */
+  async hasAlertForAuditEvent(auditEventId: string): Promise<boolean> {
+    const result = await this.transactions.current().query<{ found: boolean }>(
+      `select exists (
+         select 1
+           from outbox_events
+          where type = $1
+            and payload ->> 'auditEventId' = $2
+       ) as found`,
+      [INFRASTRUCTURE_ALERT_EVENT_TYPE, auditEventId],
+    );
+    return result.rows[0]?.found === true;
+  }
 }

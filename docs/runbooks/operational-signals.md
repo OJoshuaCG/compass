@@ -1,6 +1,6 @@
 # Runbook: Señales de operación y alertas a la Raíz
 
-> **Borrador, pendiente de ensayo antes de producción.** El vigilante y su aviso por cadena rota están construidos y probados contra PostgreSQL real (COD-7, [`governance.md`](../business/governance.md) §5); **no se han programado en el servidor ni se ha ensayado la entrega** por correo o Telegram.
+> **Borrador, pendiente de ensayo antes de producción.** El vigilante, su aviso por cadena rota y el aviso de eventos críticos están construidos y probados contra PostgreSQL real (COD-7, [`governance.md`](../business/governance.md) §5); **no se han programado en el servidor ni se ha ensayado la entrega** por correo o Telegram.
 
 Referencias: [`governance.md`](../business/governance.md) §5, [`audit-partitions.md`](audit-partitions.md), [`deployment.md`](../deployment.md) §2.1.
 
@@ -17,6 +17,22 @@ Que la Raíz de cada organización se entere por su canal de alertas (correo, Te
 | Desfase del reloj | **Más de 2 segundos** entre el reloj del servidor y el de la base de datos, en cualquier sentido | `clock_skew` | 6 horas |
 | Rotaciones vencidas | **Cualquier** tarea de rotación `pending` o `in_progress` con el plazo ya vencido | `rotations_overdue` | 24 horas |
 | Cadena de auditoría rota | Una organización con la cadena rota en `verify-audit-chain` | `audit_chain_broken` | 20 horas (menos que el cron diario, para no saltarse un día) |
+
+### Eventos críticos (aviso por evento)
+
+En la misma corrida, el comando lee la auditoría de la última hora y avisa **una vez por evento** de estas acciones exitosas ([`governance.md`](../business/governance.md) §1.5). Una negación no avisa. Si el aviso ya existe en el outbox, no se repite.
+
+| Acción de auditoría | Código del aviso |
+| --- | --- |
+| `share.emergency_granted` | `emergency_access_granted` |
+| `credential.totp_exported` | `totp_exported` |
+| `root_transfer.requested`, `root_transfer.completed` | `root_transfer` |
+| `auth.emergency_code_used` | `emergency_code_used` |
+| `credential.reveal_limit_exceeded` | `reveal_limit_exceeded` |
+
+`root_transfer` avisa de la solicitud y de la ejecución; la aceptación, la cancelación y el vencimiento quedan solo en la auditoría. `credential.reveal_limit_exceeded` se registra como negación y por eso es la única que se lee con resultado `denied`. Dos corridas solapadas no duplican el aviso (candado por organización).
+
+El aviso llega con el retraso del cron (hasta 5 minutos), no dentro de la transacción del evento. Lleva solo el texto fijo del código, la hora y el id opaco del evento de auditoría (nunca el actor, la cuenta ni el motivo); para saber quién fue, la Raíz abre la auditoría. La ventana de lectura (`CRITICAL_EVENT_LOOKBACK_MS`, 1 hora) cubre que el cron falle algunas corridas, pero si el vigilante está parado más de una hora, los eventos de ese hueco no se avisan (quedan en la auditoría). Algunos de estos eventos ya avisan además a los gestores o a los Administradores desde su propio caso de uso; el de la Raíz es adicional.
 
 Los umbrales son constantes con nombre en `apps/api/src/modules/maintenance/application/check-operational-signals.ts` (decididos el 2026-12-01). Cambiarlos es cambiar el código, no una variable de entorno.
 
@@ -41,11 +57,12 @@ Cada 5 minutos coincide con la ventana de los picos, así que un pico no se esca
 - **`denials_spike`:** alguien o algo está intentando acciones que no puede. Mira la auditoría (`authz.denied`); puede ser una persona probando permisos.
 - **`clock_skew`:** corrige la sincronización de hora del servidor (NTP). Con el reloj desfasado fallan los códigos de segundo factor y se desordenan los eventos.
 - **`rotations_overdue`:** hay contraseñas que se debían cambiar tras una baja o una revocación y siguen sin cambiarse. Revisa «Tareas de rotación».
+- **Eventos críticos** (`emergency_access_granted`, `totp_exported`, `root_transfer`, `emergency_code_used`, `reveal_limit_exceeded`): abre la auditoría, confirma que la persona y el motivo son los esperados y, si no lo son, sigue el runbook de sospecha de persona comprometida.
 - **`audit_chain_broken`:** **crítica.** La bitácora pudo alterarse. Sigue [`audit-partitions.md`](audit-partitions.md) y el [runbook de fuga de la base de datos](data-breach-response.md); no la ignores aunque el aviso no se repita hasta mañana.
 
 ## Qué NO cubre todavía
 
-Quedan fuera de esta entrega (`TODO.md`, COD-24 y COD-25): errores del servicio de claves, el fallo de `audit-partitions` (corre con otro rol, sin alcance por organización), el aviso en tiempo real a la Raíz de los eventos críticos (como el acceso de emergencia), el canal de seguridad por Telegram para Administradores y los destinatarios configurables por tipo de alerta. Hoy todas las alertas van a la Raíz por los canales de `/alerts`.
+Quedan fuera de esta entrega (`TODO.md`, COD-24 y COD-25): errores del servicio de claves, el fallo de `audit-partitions` (corre con otro rol, sin alcance por organización), el aviso de eventos críticos a los gestores del recurso por Telegram, el canal de seguridad por Telegram para Administradores y los destinatarios configurables por tipo de alerta. Hoy todas las alertas van a la Raíz por los canales de `/alerts`.
 
 ## Historial de ensayos
 

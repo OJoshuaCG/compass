@@ -38,3 +38,32 @@ export interface OperationalAlertHistory {
 export interface OperationalAlerter {
   alert(code: OperationalSignalCode, occurredAt: Date): Promise<void>;
 }
+
+/** Lista cerrada de eventos críticos (governance §1.5) que avisan a la Raíz en tiempo casi real. */
+export type CriticalEventCode =
+  | 'emergency_access_granted'
+  | 'totp_exported'
+  | 'root_transfer'
+  | 'emergency_code_used'
+  | 'reveal_limit_exceeded';
+
+/** Un evento crítico ya ocurrido: solo su id opaco, qué es y cuándo. Nunca el actor, el objetivo ni los metadatos. */
+export interface CriticalAuditEvent {
+  readonly auditEventId: string;
+  readonly code: CriticalEventCode;
+  readonly occurredAt: Date;
+}
+
+export interface CriticalEventReader {
+  /** Eventos críticos exitosos de la organización en curso desde un instante, del más viejo al más nuevo. */
+  listCriticalEventsSince(since: Date): Promise<readonly CriticalAuditEvent[]>;
+}
+
+export interface CriticalEventAlertHistory {
+  /** Si ya se encoló un aviso para ese evento de auditoría. */
+  hasAlertForAuditEvent(auditEventId: string): Promise<boolean>;
+}
+
+export interface CriticalEventAlerter {
+  alert(event: CriticalAuditEvent): Promise<void>;
+}
