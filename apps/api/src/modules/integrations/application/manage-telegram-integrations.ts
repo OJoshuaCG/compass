@@ -34,6 +34,7 @@ import {
 import type { TelegramIntegrationKind } from '../domain/integration-config.js';
 import { integrationSecretContext } from '../domain/integration-secret-context.js';
 import type { IntegrationRecord, IntegrationRepository } from './ports/integration-repository.js';
+import { recordOrThrow } from './record-or-throw.js';
 import type { TelegramSendResult, TelegramSender } from './ports/telegram-sender.js';
 
 const FIRST_SECRET_VERSION = 1;
@@ -116,6 +117,15 @@ export class ManageTelegramIntegrations {
         chatId: chatId.value,
         createdBy: actorId,
       });
+      if (created === 'conflict') {
+        // Otra persona creó el canal entre la comprobación de arriba y esta escritura.
+        return err(
+          new DomainError(
+            'INTEGRATIONS.CHANNEL_ALREADY_ACTIVE',
+            'An active channel of this kind already exists',
+          ),
+        );
+      }
       await this.storeBotToken(created.id, FIRST_SECRET_VERSION, input.botToken);
       await audit.record({
         action: 'integration.created',
@@ -229,9 +239,10 @@ export class ManageTelegramIntegrations {
    * Envía un mensaje fijo al chat configurado para comprobar token y chat. Un fallo del envío NO es un error
    * de la operación: se informa en el resultado y se audita; solo configuración faltante responde con `err`.
    */
-  sendTest(integrationId: string): Promise<Result<TestSendOutcome, DomainError>> {
+  async sendTest(integrationId: string): Promise<Result<TestSendOutcome, DomainError>> {
     const { uow, integrations, cipher, sender, audit, context } = this.deps;
-    return uow.run(async () => {
+    // Transacción corta: autoriza, lee y descifra. El bloqueo de la fila termina antes de tocar la red.
+    const prepared = await uow.run(async () => {
       const current = await this.loadManageable(integrationId);
       if (!current.ok) return current;
       const existing = current.value;
@@ -263,31 +274,37 @@ export class ManageTelegramIntegrations {
       );
       // Un token que no se abre es un fallo del servicio de llaves, no de la persona: se LANZA.
       if (!opened.ok) throw opened.error;
-
-      let result: TelegramSendResult;
-      try {
-        result = await sender.send({
-          botToken: textDecoder.decode(opened.value),
-          chatId: existing.chatId,
-          text: TEST_MESSAGE_TEXT,
-        });
-      } finally {
-        opened.value.fill(0);
-      }
-      const outcome: TestSendOutcome = result.ok ? 'sent' : result.code;
-      await audit.record({
-        action: 'integration.test_sent',
+      const botToken = textDecoder.decode(opened.value);
+      opened.value.fill(0);
+      return ok({
+        integrationId: existing.id,
+        kind: existing.kind,
         actorId,
+        botToken,
+        chatId: existing.chatId,
+      });
+    });
+    if (!prepared.ok) return prepared;
+    const { botToken, chatId } = prepared.value;
+
+    // Sin transacción abierta: DNS, TCP y TLS pueden tardar decenas de segundos y no deben retener una conexión
+    // del pool ni el bloqueo de la integración (ADR 0047, enmienda del SMTP).
+    const result = await sender.send({ botToken, chatId, text: TEST_MESSAGE_TEXT });
+    const outcome: TestSendOutcome = result.ok ? 'sent' : result.code;
+    await uow.run(() =>
+      recordOrThrow(audit, {
+        action: 'integration.test_sent',
+        actorId: prepared.value.actorId,
         targetType: AUDIT_TARGET_TYPE,
-        targetId: existing.id,
+        targetId: prepared.value.integrationId,
         outcome: result.ok ? 'success' : 'failure',
         reasonCode: result.ok ? null : result.code,
         ip: null,
         requestId: context.current().requestId,
-        metadata: { kind: existing.kind, outcome },
-      });
-      return ok(outcome);
-    });
+        metadata: { kind: prepared.value.kind, outcome },
+      }),
+    );
+    return ok(outcome);
   }
 
   /**

@@ -108,13 +108,18 @@ export class PgIntegrationRepository implements IntegrationRepository {
     return result.rows.map(toRecord);
   }
 
-  async insert(integration: NewIntegration): Promise<IntegrationRecord> {
+  async insert(integration: NewIntegration): Promise<IntegrationRecord | 'conflict'> {
+    // `on conflict do nothing` sobre el índice único parcial de un canal activo por tipo: una carrera entre dos
+    // altas no revienta la transacción con un 23505, la segunda simplemente no inserta.
     const result = await this.transactions.current().query<IntegrationRow>(
       `with inserted as (
          insert into integrations (organization_id, kind, name, config, created_by)
          values (nullif(current_setting('app.org_id', true), '')::uuid, $1, $2,
                  case when $3::text is null then '{}'::jsonb
                       else jsonb_build_object('chatId', $3::text) end, $4)
+         on conflict (organization_id, kind)
+           where status = 'active' and kind in ('telegram_infra', 'telegram_security')
+         do nothing
          returning id, organization_id, kind, name, status, config, created_at, updated_at
        )
        select inserted.id,
@@ -128,7 +133,8 @@ export class PgIntegrationRepository implements IntegrationRepository {
          from inserted`,
       [integration.kind, integration.name, integration.chatId, integration.createdBy],
     );
-    return requireRow(result.rows[0], 'insert');
+    const row = result.rows[0];
+    return row === undefined ? 'conflict' : toRecord(row);
   }
 
   async update(

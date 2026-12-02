@@ -21,11 +21,15 @@ const HEADER_NAME_PATTERN = /^[A-Za-z0-9-]+$/;
 const LAST_C0_CONTROL_CODE = 0x1f;
 const DELETE_CODE = 0x7f;
 
-/** Un valor de encabezado no puede traer saltos de línea ni caracteres de control. */
+const LAST_LATIN1_CODE = 0xff;
+
+/** Un valor de encabezado no puede traer saltos de línea, caracteres de control ni caracteres fuera de Latin-1. */
 function hasControlCharacter(value: string): boolean {
   for (const character of value) {
     const code: number = character.codePointAt(0) ?? 0;
-    if (code <= LAST_C0_CONTROL_CODE || code === DELETE_CODE) return true;
+    // Node solo acepta Latin-1 en un valor de encabezado: más allá de eso `https.request` lanza al construirse.
+    if (code <= LAST_C0_CONTROL_CODE || code === DELETE_CODE || code > LAST_LATIN1_CODE)
+      return true;
   }
   return false;
 }

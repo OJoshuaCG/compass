@@ -87,7 +87,9 @@ function buildHarness(options: Options = {}) {
     return Promise.resolve([]);
   });
   const actorPermissions = vi.fn(() => Promise.resolve(allowed));
-  const record = vi.fn<(event: Record<string, unknown>) => Promise<void>>(() => Promise.resolve());
+  const record = vi.fn<(event: Record<string, unknown>) => Promise<{ ok: true }>>(() =>
+    Promise.resolve({ ok: true }),
+  );
   const encrypt = vi.fn<
     (
       context: Record<string, unknown>,
@@ -101,9 +103,13 @@ function buildHarness(options: Options = {}) {
         : { ok: true as const, value: new TextEncoder().encode(BOT_TOKEN) },
     ),
   );
-  const send = vi.fn<(message: TelegramMessage) => Promise<TelegramSendResult>>(() =>
-    Promise.resolve(options.sendResult ?? { ok: true }),
-  );
+  // Cuántas transacciones hay abiertas en cada momento: el envío a la red no debe ocurrir dentro de ninguna.
+  let openTransactions = 0;
+  const transactionsOpenDuringSend: number[] = [];
+  const send = vi.fn<(message: TelegramMessage) => Promise<TelegramSendResult>>(() => {
+    transactionsOpenDuringSend.push(openTransactions);
+    return Promise.resolve(options.sendResult ?? { ok: true });
+  });
 
   const deps = {
     context: {
@@ -115,7 +121,14 @@ function buildHarness(options: Options = {}) {
       }),
     },
     uow: {
-      run: <T>(fn: () => Promise<T>) => fn(),
+      run: async <T>(fn: () => Promise<T>) => {
+        openTransactions += 1;
+        try {
+          return await fn();
+        } finally {
+          openTransactions -= 1;
+        }
+      },
       runIndependent: <T>(fn: () => Promise<T>) => fn(),
     },
     authorizer: { require, actorPermissions },
@@ -136,6 +149,7 @@ function buildHarness(options: Options = {}) {
     record,
     encrypt,
     send,
+    transactionsOpenDuringSend,
   };
 }
 
@@ -166,6 +180,43 @@ describe('ManageTelegramIntegrations.create', () => {
       expect.objectContaining({ field: 'bot_token', secretVersion: 1, rotatedAt: NOW }),
     );
     expect(result).toMatchObject({ ok: true, value: { hasBotToken: true } });
+  });
+
+  // Hallazgo de los jueces ciegos (PRB-6): una carrera entre dos altas no es un 500.
+  it('answers INTEGRATIONS.CHANNEL_ALREADY_ACTIVE when another creation wins the race, writing nothing else', async () => {
+    const harness = buildHarness();
+    harness.insert.mockResolvedValueOnce('conflict' as never);
+
+    const result = await harness.useCase.create(createInput);
+
+    expect(result).toMatchObject({
+      ok: false,
+      error: { code: 'INTEGRATIONS.CHANNEL_ALREADY_ACTIVE' },
+    });
+    expect(harness.putSecret).not.toHaveBeenCalled();
+    expect(harness.record).not.toHaveBeenCalled();
+  });
+
+  // SENSIBLE (revisión humana): la auditoría es el último paso (ADR 0023): si algo antes falla, no queda rastro.
+  it('audits only after the integration and its token are written', async () => {
+    const harness = buildHarness();
+
+    await harness.useCase.create(createInput);
+
+    const [insertedAt] = harness.insert.mock.invocationCallOrder;
+    const [storedAt] = harness.putSecret.mock.invocationCallOrder;
+    const [auditedAt] = harness.record.mock.invocationCallOrder;
+    expect(insertedAt).toBeLessThan(storedAt ?? 0);
+    expect(storedAt).toBeLessThan(auditedAt ?? 0);
+  });
+
+  it('writes no audit event when the token cannot be sealed', async () => {
+    const harness = buildHarness();
+    harness.encrypt.mockRejectedValueOnce(new Error('kms down'));
+
+    await expect(harness.useCase.create(createInput)).rejects.toThrow('kms down');
+
+    expect(harness.record).not.toHaveBeenCalled();
   });
 
   it('uses the security permission for the security channel, which has no chat of its own', async () => {
@@ -329,6 +380,38 @@ describe('ManageTelegramIntegrations.update', () => {
     expect(harness.update).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ['name', { name: '   ', chatId: CHAT_ID }],
+    ['name', { name: 'x'.repeat(201), chatId: CHAT_ID }],
+    ['chatId', { name: 'Alertas', chatId: '@canal_publico' }],
+    ['chatId', { name: 'Alertas', chatId: '12 34' }],
+  ])(
+    'rejects an invalid %s on update before any write and never echoes the value',
+    async (field, input) => {
+      const harness = buildHarness();
+
+      const result = await harness.useCase.update(infraRecord().id, input);
+
+      expect(result).toMatchObject({
+        ok: false,
+        error: { code: 'VALIDATION.FAILED', meta: { field } },
+      });
+      expect(JSON.stringify(result)).not.toContain(input.chatId);
+      expect(harness.update).not.toHaveBeenCalled();
+      expect(harness.record).not.toHaveBeenCalled();
+    },
+  );
+
+  it('audits an update only after writing it', async () => {
+    const harness = buildHarness();
+
+    await harness.useCase.update(infraRecord().id, { name: 'Otro', chatId: CHAT_ID });
+
+    expect(harness.update.mock.invocationCallOrder[0]).toBeLessThan(
+      harness.record.mock.invocationCallOrder[0] ?? 0,
+    );
+  });
+
   it('does not write or audit when nothing changed', async () => {
     const harness = buildHarness();
 
@@ -422,6 +505,16 @@ describe('ManageTelegramIntegrations.sendTest', () => {
     expect(result).toMatchObject({ ok: false, error: { code: 'INTEGRATIONS.TEST_NOT_SUPPORTED' } });
     expect(harness.send).not.toHaveBeenCalled();
     expect(harness.record).not.toHaveBeenCalled();
+  });
+
+  // Hallazgo de los jueces ciegos (PRB-6): el ADR pide que la prueba de envío no retenga una transacción abierta.
+  it('talks to the network outside any transaction, and audits afterwards in a short one', async () => {
+    const harness = buildHarness();
+
+    await harness.useCase.sendTest(infraRecord().id);
+
+    expect(harness.transactionsOpenDuringSend).toEqual([0]);
+    expect(harness.record).toHaveBeenCalledOnce();
   });
 
   it('sends a fixed text with the decrypted token and audits success', async () => {

@@ -31,7 +31,6 @@ Estado verificado contra el código el 2026-11-30, sin ejecutar pruebas porque n
 | PRB-1 | Dejar `pnpm test` y `pnpm e2e` completos en verde. Corrida del 2026-11-30 (ver `docs/handoff.md` §1): todo en verde; la latencia de auditoría corre aparte con `pnpm test:latency` (decisión de la persona dueña, 2026-11-30) | Transversal | sí | — |
 | PRB-2 | e2e de navegador que todavía no existen: compartir con persona y con grupo (necesita una segunda persona registrada); flujos del 2FA que faltan (el bloqueo escalonado tras códigos incorrectos y su desbloqueo por otra persona, que necesita una segunda persona); permisos especiales y diálogo «Acceso»; enlace de invitación; `/setup` (necesita otra pila con `FIRST_SETUP_TOKEN`); borrado y vista previa de correo (necesita un servidor IMAP de pruebas); flujo SSO real. Ya cubiertos el 2026-11-30: etiquetas, búsqueda, vistas guardadas, inventario, grupos y el segundo factor (clave manual, código incorrecto, código a demanda, exportar con motivo y retirar) | Transversal | sí | `odd/tasks/e2e-import-specs.md`, `e2e/tests/vault-accounts-search.spec.ts` |
 | PRB-3 | e2e HTTP de `POST /setup` y de las rutas de `/inbound/receipts/…` | Identidad, correo | sí | `odd/tasks/first-root-setup.md`, `odd/tasks/inbound-mail-delete.md` |
-| PRB-6 | Jueces ciegos y mutación que no tienen registro: enlace de invitación; auditoría de plataforma de claves OIDC (T13, se revisó sin jueces); integraciones T3 | Identidad, OIDC, integraciones | sí | `odd/tasks/invitation-link.md`, `odd/tasks/phase-2-oidc-sso.md`, `odd/tasks/integrations.md` |
 | PRB-7 | Medir con volumen real (millones de eventos, 30 días) la consulta de lectura de auditoría con alcance de subárbol: las condiciones `or` con subconsultas pueden impedir el uso de los índices por objeto y por persona. Con `EXPLAIN (ANALYZE, BUFFERS)` en una copia, no en producción | Gobernanza | sí | `apps/api/src/modules/audit/infrastructure/pg-audit-event-reader.ts` |
 
 ## Revisión humana
@@ -71,6 +70,7 @@ Estado verificado contra el código el 2026-11-30, sin ejecutar pruebas porque n
 | DEC-13 | ¿Se da por cerrado el «punto de entrada del worker» con el diseño actual (outbox dentro de la API y comandos periódicos aparte)? | — | `docs/adr/0035-transactional-outbox-for-events.md` |
 | DEC-14 | Bajas: confirmar el supuesto de que la Raíz no sirve de respaldo fuera de la rama (L12) | — | `odd/tasks/owner-decisions-2026-11-04.md` |
 | DEC-15 | Reevaluar las fases 3 y 7 después de la prueba de penetración | — | `plan.md` |
+| DEC-16 | Auditoría de plataforma (claves de firma OIDC, PRB-6): (a) ¿el comando `signing-keys` usa un rol de base de datos propio? Hoy el actor lo manda quien llama y `iam_app` (la API) puede ejecutar las funciones con un actor inventado; (b) ¿`platform_audit_events` lleva cadena de hash y ancla como `audit_events`? Hoy un superusuario puede deshabilitar los disparadores sin que nada lo delate; (c) ¿se auditan también las negaciones de plataforma (retirar la última clave, una clave inexistente)? Recomendación: (a) sí, antes de activar el SSO; (b) y (c) diferir | Activar el SSO (OPS-10) | `docs/adr/0052-*`, `odd/tasks/phase-2-oidc-sso.md` |
 
 ## Diferido o descartado (no se trabaja)
 
@@ -93,7 +93,7 @@ Estado verificado contra el código el 2026-11-30, sin ejecutar pruebas porque n
 No se carga ninguna credencial real hasta cumplir todo esto:
 
 1. Código: COD-6 a COD-9 y COD-17.
-2. Pruebas: PRB-1, PRB-2, PRB-3 y PRB-6 en verde, con fecha.
+2. Pruebas: PRB-1, PRB-2 y PRB-3 en verde, con fecha.
 3. Revisión humana de las pruebas `SENSIBLE` (REV-1).
 4. Operación: OPS-1 a OPS-9 hechos y ensayados.
 5. Prueba de penetración externa sin hallazgos altos ni críticos abiertos (DEC-1) y revisión legal del correo entrante (DEC-10).

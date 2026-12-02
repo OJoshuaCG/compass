@@ -109,6 +109,8 @@ describe('GuardedHttpsClient', () => {
     ['Proxy-Authorization', 'Basic abc'],
     ['Sec-Fetch-Mode', 'cors'],
     ['X-Valido', 'linea1\r\nX-Inyectado: 1'],
+    // Fuera de Latin-1 `https.request` lanza al construirse (hallazgo de los jueces ciegos, PRB-6).
+    ['X-Valido', 'ñandú ✓'],
     ['Nombre con espacio', 'valor'],
   ])('rechaza el encabezado %s', async (name: string, value: string) => {
     const transport = buildTransport();

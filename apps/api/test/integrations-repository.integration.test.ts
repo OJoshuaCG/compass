@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 
 import { PgIntegrationRepository } from '../src/modules/integrations/index.js';
+import type { IntegrationRecord } from '../src/modules/integrations/application/ports/integration-repository.js';
 import { PgUnitOfWork } from '../src/modules/organization/index.js';
 import { AsyncLocalRequestContext } from '../src/shared/infrastructure/async-local-request-context.js';
 import { asUserId } from '../src/shared/kernel/index.js';
@@ -60,11 +61,20 @@ async function seedFixture(slug: string): Promise<Fixture> {
   return { organization, root };
 }
 
+/** Inserta y falla si hubo conflicto: casi todas las pruebas parten de un alta que no choca. */
+async function insertedOrFail(
+  input: Parameters<PgIntegrationRepository['insert']>[0],
+): Promise<IntegrationRecord> {
+  const created = await repository.insert(input);
+  if (created === 'conflict') throw new Error('unexpected conflict');
+  return created;
+}
+
 describe('PgIntegrationRepository', () => {
   it('inserta una integración sin token y guarda el chat en la configuración', async () => {
     const fixture = await seedFixture('integ-insert');
     const created = await inOrg(fixture.organization, () =>
-      repository.insert({
+      insertedOrFail({
         kind: 'telegram_infra',
         name: 'Alertas',
         chatId: CHAT_ID,
@@ -80,10 +90,50 @@ describe('PgIntegrationRepository', () => {
     });
   });
 
+  // Hallazgo de los jueces ciegos (PRB-6): dos altas simultáneas del mismo canal no deben terminar en un 500.
+  it('una segunda alta del mismo canal activo devuelve conflicto sin romper la transacción', async () => {
+    const fixture = await seedFixture('integ-conflict');
+    const input = {
+      kind: 'telegram_infra' as const,
+      name: 'Alertas',
+      chatId: CHAT_ID,
+      createdBy: asUserId(fixture.root),
+    };
+
+    const outcome = await inOrg(fixture.organization, async () => {
+      const first = await repository.insert(input);
+      const second = await repository.insert({ ...input, name: 'Otra' });
+      // La transacción sigue viva: se puede seguir leyendo después del conflicto.
+      const listed = await repository.listByKinds(['telegram_infra']);
+      return { first, second, listed };
+    });
+
+    expect(outcome.first).not.toBe('conflict');
+    expect(outcome.second).toBe('conflict');
+    expect(outcome.listed.map((integration) => integration.name)).toEqual(['Alertas']);
+  });
+
+  it('un canal archivado no impide dar de alta otro activo del mismo tipo', async () => {
+    const fixture = await seedFixture('integ-conflict-archived');
+    const input = {
+      kind: 'telegram_infra' as const,
+      name: 'Vieja',
+      chatId: CHAT_ID,
+      createdBy: asUserId(fixture.root),
+    };
+    const archived = await inOrg(fixture.organization, async () => {
+      const first = await insertedOrFail(input);
+      await repository.archive(first.id, new Date('2026-12-02T10:00:00Z'));
+      return repository.insert({ ...input, name: 'Nueva' });
+    });
+
+    expect(archived).not.toBe('conflict');
+  });
+
   it('el canal de seguridad no tiene chat propio: se crea y se renombra sin chat', async () => {
     const fixture = await seedFixture('integ-no-chat');
     const created = await inOrg(fixture.organization, () =>
-      repository.insert({
+      insertedOrFail({
         kind: 'telegram_security',
         name: 'Seguridad',
         chatId: null,
@@ -109,7 +159,7 @@ describe('PgIntegrationRepository', () => {
   it('guarda y reemplaza el secreto, y las lecturas solo informan que existe', async () => {
     const fixture = await seedFixture('integ-secret');
     const created = await inOrg(fixture.organization, () =>
-      repository.insert({
+      insertedOrFail({
         kind: 'telegram_security',
         name: 'Seguridad',
         chatId: CHAT_ID,
@@ -152,7 +202,7 @@ describe('PgIntegrationRepository', () => {
   it('actualiza nombre y chat, y archiva sin borrar el secreto', async () => {
     const fixture = await seedFixture('integ-archive');
     const created = await inOrg(fixture.organization, () =>
-      repository.insert({
+      insertedOrFail({
         kind: 'telegram_infra',
         name: 'Alertas',
         chatId: CHAT_ID,
@@ -190,7 +240,7 @@ describe('PgIntegrationRepository', () => {
     const fixture = await seedFixture('integ-unique');
     const insertOne = (): Promise<unknown> =>
       inOrg(fixture.organization, () =>
-        repository.insert({
+        insertedOrFail({
           kind: 'telegram_infra',
           name: 'Alertas',
           chatId: CHAT_ID,
@@ -205,7 +255,7 @@ describe('PgIntegrationRepository', () => {
     const first = await seedFixture('integ-iso-a');
     const second = await seedFixture('integ-iso-b');
     const created = await inOrg(first.organization, () =>
-      repository.insert({
+      insertedOrFail({
         kind: 'telegram_infra',
         name: 'Alertas',
         chatId: CHAT_ID,

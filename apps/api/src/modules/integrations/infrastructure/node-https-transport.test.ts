@@ -1,5 +1,6 @@
 import { createServer, request as httpRequest } from 'node:http';
 import type { IncomingMessage, Server, ServerResponse } from 'node:http';
+import type https from 'node:https';
 import type { AddressInfo } from 'node:net';
 
 import { afterEach, describe, expect, it } from 'vitest';
@@ -175,5 +176,53 @@ describe('createNodeHttpsTransport', () => {
     expect(failure).toBeInstanceOf(TransportFailure);
     expect((failure as TransportFailure).code).toBe('NETWORK_ERROR');
     expect((failure as TransportFailure).message).toBe('NETWORK_ERROR');
+  });
+
+  // Hallazgo de los jueces ciegos (PRB-6): si `https.request` lanza al construirse, el temporizador no puede quedar
+  // vivo y caer después sobre una petición que nunca existió (tumbaría el proceso).
+  it('si la petición no se puede construir, falla con un código estable y no deja el temporizador vivo', async () => {
+    const uncaught: unknown[] = [];
+    const onUncaught = (error: unknown): void => {
+      uncaught.push(error);
+    };
+    process.on('uncaughtException', onUncaught);
+    const throwing = createNodeHttpsTransport(() => {
+      throw new TypeError('Invalid character in header content');
+    });
+
+    const failure: unknown = await throwing(buildRequest(1, { timeoutMs: 40 })).catch(
+      (error: unknown) => error,
+    );
+    // Más que el plazo del temporizador: si siguiera vivo, ya habría disparado.
+    await new Promise<void>((resolve) => setTimeout(resolve, 120));
+    process.off('uncaughtException', onUncaught);
+
+    expect(failure).toBeInstanceOf(TransportFailure);
+    expect((failure as TransportFailure).code).toBe('NETWORK_ERROR');
+    expect(uncaught).toEqual([]);
+  });
+
+  // SENSIBLE (revisión humana): el token del bot viaja por esta conexión. El certificado se verifica contra el
+  // NOMBRE (no contra la IP) y nunca se desactiva la verificación ni se reutiliza una conexión entre destinos.
+  it('verifica el certificado contra el nombre, sin desactivar la verificación ni compartir agente', async () => {
+    const seen: https.RequestOptions[] = [];
+    const capturing = createNodeHttpsTransport((options, callback) => {
+      seen.push(options);
+      return httpRequest(options, callback);
+    });
+    const { port } = await startServer((_request, response) => response.end('ok'));
+
+    await capturing(buildRequest(port));
+    await capturing(buildRequest(port, { hostname: LOOPBACK_ADDRESS }));
+
+    expect(seen[0]).toMatchObject({
+      host: LOOPBACK_ADDRESS,
+      servername: ORIGINAL_HOSTNAME,
+      agent: false,
+    });
+    expect(seen[0]).not.toHaveProperty('rejectUnauthorized');
+    // Una IP literal no se manda como SNI.
+    expect(seen[1]).not.toHaveProperty('servername');
+    expect(seen[1]).not.toHaveProperty('rejectUnauthorized');
   });
 });

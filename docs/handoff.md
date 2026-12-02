@@ -24,7 +24,7 @@ Se actualiza cuando cambia el estado de una fase. Última verificación contra e
 1. **Mantener la suite en verde:** PRB-1 (la latencia de auditoría corre aparte con `pnpm test:latency`; decisión del 2026-11-30).
 2. **Decisiones del dueño que siguen abiertas:** DEC-1 (prueba de penetración) y DEC-10 (revisión legal del correo entrante, A10). Las demás se cerraron el 2026-12-01 (§5).
 3. **Cerrar la fase 1c:** COD-6, COD-9, COD-24 y COD-25 (todas en rutas protegidas: piden el encargo una sola vez para el lote).
-5. **Pruebas y revisión:** PRB-2, PRB-3, PRB-6 y REV-1.
+5. **Pruebas y revisión:** PRB-2, PRB-3 y REV-1.
 6. **Operación en staging:** OPS-1 a OPS-9, con los runbooks ensayados.
 7. **Prueba de penetración externa** y, si pasa, la puerta de producción.
 
