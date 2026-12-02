@@ -197,6 +197,36 @@ describe('platform_audit_events (tabla de plataforma)', () => {
     expect(await sqlState(app, 'delete from platform_audit_events')).toBe(NO_PRIVILEGE);
   });
 
+  // Hallazgo de los jueces ciegos (PRB-6): el rol dueño de las funciones solo necesita insertar el contenido.
+  it('el rol de las funciones solo inserta las columnas de contenido y no lee la tabla', async () => {
+    const privileges = await admin.query<{ can_select: boolean; can_insert_table: boolean }>(
+      `select has_table_privilege('iam_auth_reader', 'platform_audit_events', 'select') as can_select,
+              has_table_privilege('iam_auth_reader', 'platform_audit_events', 'insert') as can_insert_table`,
+    );
+    expect(privileges.rows[0]).toEqual({ can_select: false, can_insert_table: false });
+
+    for (const column of ['event_type', 'subject', 'details', 'actor']) {
+      const allowed = await admin.query<{ allowed: boolean }>(
+        `select has_column_privilege('iam_auth_reader', 'platform_audit_events', $1, 'insert') as allowed`,
+        [column],
+      );
+      expect(allowed.rows[0]?.allowed, column).toBe(true);
+    }
+    for (const column of ['id', 'occurred_at']) {
+      const allowed = await admin.query<{ allowed: boolean }>(
+        `select has_column_privilege('iam_auth_reader', 'platform_audit_events', $1, 'insert') as allowed`,
+        [column],
+      );
+      expect(allowed.rows[0]?.allowed, column).toBe(false);
+    }
+    const policies = await admin.query<{ policyname: string }>(
+      `select policyname from pg_policies where tablename = 'platform_audit_events' order by policyname`,
+    );
+    expect(policies.rows.map((row) => row.policyname)).toEqual([
+      'platform_audit_events_writer_insert',
+    ]);
+  });
+
   it('es de solo agregar: ni el administrador puede modificar, borrar ni truncar', async () => {
     await addKey('audit-append-only');
 
