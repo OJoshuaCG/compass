@@ -137,6 +137,13 @@ export const AUDIT_METADATA_ALLOWLIST: Readonly<Record<string, readonly string[]
   'integration.archived': ['kind'],
   // Mensaje de prueba: `outcome` es `sent` o un código estable de fallo; nunca el texto de la respuesta.
   'integration.test_sent': ['kind', 'outcome'],
+  // Destinatarios de los avisos de seguridad por Telegram (COD-25, migración 0052). Nunca el identificador de chat
+  // ni el código de vinculación. `self` indica que la persona se dio de baja a sí misma; `eventCodes` son los
+  // códigos de la lista cerrada de eventos que eligió recibir.
+  'integration.recipient_link_started': ['replacedLink'],
+  'integration.recipient_linked': [],
+  'integration.recipient_unlinked': ['self'],
+  'integration.recipient_events_updated': ['eventCodes'],
   // Canales de las alertas de infraestructura de la Raíz (migración 0034): solo booleanos y la versión.
   'integration.alert_settings_updated': ['infraEmail', 'infraTelegram', 'version'],
   // Proveedor OIDC (ADR 0052). Solo el `client_id` público y banderas: nunca el secreto, las URI ni tokens.

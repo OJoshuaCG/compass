@@ -26,7 +26,23 @@ describe('audit metadata allowlist for integrations', () => {
     ).toEqual({ infraEmail: true, infraTelegram: false, version: 2 });
   });
 
+  it('accepts the documented fields of the recipient actions of the security channel', () => {
+    expect(sanitizeMetadata('integration.recipient_link_started', { replacedLink: true })).toEqual({
+      replacedLink: true,
+    });
+    expect(sanitizeMetadata('integration.recipient_unlinked', { self: false })).toEqual({
+      self: false,
+    });
+    expect(
+      sanitizeMetadata('integration.recipient_events_updated', { eventCodes: 'totp_exported' }),
+    ).toEqual({ eventCodes: 'totp_exported' });
+  });
+
   it.each([
+    ['integration.recipient_link_started', 'code'],
+    ['integration.recipient_linked', 'chatId'],
+    ['integration.recipient_unlinked', 'chatId'],
+    ['integration.recipient_events_updated', 'codeHash'],
     ['integration.created', 'botToken'],
     ['integration.updated', 'chatId'],
     ['integration.secret_rotated', 'value'],

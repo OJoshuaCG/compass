@@ -168,3 +168,51 @@ export type SmtpSettingsResponse = z.infer<typeof smtpSettingsResponseSchema>;
 /** Resultado de la prueba: `sent` o un código estable de fallo, nunca el texto del servidor SMTP. */
 export const smtpTestResultSchema = z.object({ outcome: z.string().min(1) });
 export type SmtpTestResult = z.infer<typeof smtpTestResultSchema>;
+
+/**
+ * Destinatarios de los avisos de seguridad por Telegram (COD-25, ADR 0047). La lista de eventos es la misma
+ * lista cerrada que la restricción de `alert_recipients.event_codes`. El chat de cada persona nunca sale.
+ */
+export const SECURITY_ALERT_EVENT_CODE_VALUES = [
+  'emergency_access_granted',
+  'totp_exported',
+  'root_transfer',
+  'emergency_code_used',
+  'reveal_limit_exceeded',
+] as const;
+export const securityAlertEventCodeSchema = z.enum(SECURITY_ALERT_EVENT_CODE_VALUES);
+export type SecurityAlertEventCodeValue = z.infer<typeof securityAlertEventCodeSchema>;
+
+export const securityRecipientSchema = z.object({
+  userId: z.uuid(),
+  displayName: z.string(),
+  /** pending: espera el código en el bot; linked: chat confirmado; unlinked: dada de baja. */
+  status: z.enum(['pending', 'linked', 'unlinked']),
+  eventCodes: z.array(securityAlertEventCodeSchema),
+  /** Hasta cuándo vale el código pendiente; `null` si no hay uno. */
+  linkExpiresAt: z.iso.datetime().nullable(),
+  linkedAt: z.iso.datetime().nullable(),
+  /** La fila es la de quien consulta. */
+  isSelf: z.boolean(),
+});
+export type SecurityRecipient = z.infer<typeof securityRecipientSchema>;
+
+export const securityRecipientsResponseSchema = z.object({
+  data: z.array(securityRecipientSchema),
+});
+export type SecurityRecipientsResponse = z.infer<typeof securityRecipientsResponseSchema>;
+
+/** El código se muestra una sola vez: la plataforma guarda solo su huella. */
+export const securityLinkCodeResponseSchema = z.object({
+  code: z.string(),
+  expiresAt: z.iso.datetime(),
+});
+export type SecurityLinkCodeResponse = z.infer<typeof securityLinkCodeResponseSchema>;
+
+/** Al menos un evento; la lista exacta la valida el caso de uso. */
+export const updateSecurityRecipientEventsRequestSchema = z.object({
+  eventCodes: z.array(z.string().min(1).max(60)).min(1).max(20),
+});
+export type UpdateSecurityRecipientEventsRequest = z.infer<
+  typeof updateSecurityRecipientEventsRequestSchema
+>;

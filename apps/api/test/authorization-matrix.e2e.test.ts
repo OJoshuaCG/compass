@@ -177,6 +177,10 @@ const EXPECTED_ROUTES: Readonly<Record<string, Access>> = {
   'PUT /integrations/smtp/:settingsId/password': 'full-session',
   'POST /integrations/smtp/:settingsId/test': 'full-session',
   'DELETE /integrations/smtp/:settingsId': 'full-session',
+  'GET /integrations/security-recipients': 'full-session',
+  'POST /integrations/security-recipients/link': 'full-session',
+  'PUT /integrations/security-recipients/me/events': 'full-session',
+  'DELETE /integrations/security-recipients/:userId': 'full-session',
   'PUT /integrations/telegram/:integrationId': 'full-session',
   'PUT /integrations/telegram/:integrationId/bot-token': 'full-session',
 };

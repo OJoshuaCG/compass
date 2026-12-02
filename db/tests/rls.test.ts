@@ -49,6 +49,7 @@ const PHASE1_TENANT_TABLES = [
   // SENSIBLE (revisión humana): puntos de control de la cadena al retirar particiones de auditoría (migración 0048, ADR 0024).
   'audit_chain_checkpoints',
   // SENSIBLE (revisión humana): canales de alerta de la Raíz (migración 0034).
+  'alert_recipients',
   'alert_settings',
   // SENSIBLE (revisión humana): traspaso de la Raíz (0035) y vistas guardadas de «Mis cuentas» (0036); faltaban aquí.
   'root_transfers',

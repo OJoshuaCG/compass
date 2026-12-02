@@ -1,0 +1,31 @@
+import type { AlertRecipientStatus, SecurityAlertEventCode } from '../../domain/alert-recipient.js';
+
+/**
+ * Un destinatario tal como lo ve quien administra el canal. NO incluye el identificador de chat (dato personal)
+ * ni la huella del código: solo si ya está vinculado.
+ */
+export interface AlertRecipientRecord {
+  readonly userId: string;
+  readonly displayName: string;
+  readonly status: AlertRecipientStatus;
+  readonly eventCodes: readonly SecurityAlertEventCode[];
+  /** Hasta cuándo vale el código pendiente; `null` si no hay uno. */
+  readonly linkExpiresAt: Date | null;
+  readonly linkedAt: Date | null;
+}
+
+/** Destinatarios de la organización fijada por el aislamiento por filas. */
+export interface AlertRecipientStore {
+  /** Las personas activas con fila de destinatario, ordenadas por nombre. */
+  list(): Promise<readonly AlertRecipientRecord[]>;
+  /** Bloquea la fila hasta el fin de la transacción; `null` si la persona nunca se registró. */
+  findForUpdate(userId: string): Promise<AlertRecipientRecord | null>;
+  /**
+   * Deja a la persona esperando un código: crea la fila o la reinicia (si estaba vinculada, el chat anterior se
+   * borra). Guarda solo la huella del código.
+   */
+  startLink(userId: string, codeHash: Uint8Array, expiresAt: Date): Promise<void>;
+  /** Da de baja: borra el chat, la huella y la caducidad. La fila se conserva (la auditoría apunta a ella). */
+  unlink(userId: string): Promise<void>;
+  setEventCodes(userId: string, eventCodes: readonly SecurityAlertEventCode[]): Promise<void>;
+}

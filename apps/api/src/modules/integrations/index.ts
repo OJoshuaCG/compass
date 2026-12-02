@@ -52,3 +52,12 @@ export { PgSmtpSettingsStore } from './infrastructure/pg-smtp-settings-store.js'
 export { ResolveOrganizationSmtp } from './application/resolve-organization-smtp.js';
 export { openGuardedSmtpTransport } from './infrastructure/guarded-smtp-transport.js';
 export { NodemailerSmtpTestSender } from './infrastructure/nodemailer-smtp-test-sender.js';
+export { ManageAlertRecipients } from './application/manage-alert-recipients.js';
+export type { LinkCodeIssued, ManagedRecipient } from './application/manage-alert-recipients.js';
+export type {
+  AlertRecipientRecord,
+  AlertRecipientStore,
+} from './application/ports/alert-recipient-store.js';
+export { PgAlertRecipientStore } from './infrastructure/pg-alert-recipient-store.js';
+export { SECURITY_ALERT_EVENT_CODES } from './domain/alert-recipient.js';
+export type { SecurityAlertEventCode } from './domain/alert-recipient.js';
