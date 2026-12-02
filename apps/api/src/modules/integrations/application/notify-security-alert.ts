@@ -5,8 +5,8 @@
  * reintento solo reenvía a quien faltó. Entre un aviso duplicado y uno perdido se elige el duplicado.
  *
  * Invariantes de seguridad
- * - Solo llega a quien vinculó su propio chat, eligió ese evento y sigue activa y de rango Administrador o
- *   superior. El chat sale únicamente del almacén de destinatarios y viaja solo al adaptador.
+ * - Solo llega a quien vinculó su propio chat, eligió ese evento, sigue activa, es de rango Administrador o
+ *   superior y conserva HOY el permiso `alerts.security.manage` (lo decide el motor de acceso, no el rango). El chat sale únicamente del almacén de destinatarios y viaja solo al adaptador.
  * - El token se descifra solo aquí, en memoria, y el búfer en claro se borra. Nada del contenido del evento, del
  *   token, de los chats ni de la respuesta de Telegram se escribe en un registro o en un error: el texto sale de
  *   plantillas fijas por código.
@@ -15,7 +15,7 @@
  *   NADIE, el evento va a cuarentena para que la Raíz se entere por `events_quarantined`: un canal roto no se
  *   calla. Un chat rechazado (la persona bloqueó el bot) se omite sin frenar a los demás.
  */
-import type { OrganizationId } from '../../../shared/kernel/index.js';
+import type { OrganizationId, Rank, UserId } from '../../../shared/kernel/index.js';
 import type { SecretCipher } from '../../crypto/index.js';
 import { isSecurityAlertEventCode } from '../domain/alert-recipient.js';
 import {
@@ -38,8 +38,14 @@ export interface SecurityAlertDeliveries {
   markDelivered(eventId: string, destinationKey: string): Promise<void>;
 }
 
+/** Si la persona conserva hoy el permiso de recibir avisos de seguridad (lo decide el motor de acceso). */
+export interface SecurityAlertPermission {
+  holdsPermission(userId: UserId, rank: Rank): Promise<boolean>;
+}
+
 export interface NotifySecurityAlertDeps {
   readonly recipients: Pick<AlertRecipientStore, 'listLinkedForEvent'>;
+  readonly permission: SecurityAlertPermission;
   readonly integrations: Pick<IntegrationRepository, 'findActiveByKind' | 'findSecret'>;
   readonly cipher: Pick<SecretCipher, 'decrypt'>;
   readonly sender: TelegramSender;
@@ -64,7 +70,14 @@ export class NotifySecurityAlert {
     // Un código que no es un evento crítico no debería llegar aquí: se manda a cuarentena para verlo.
     if (!isSecurityAlertEventCode(alert.code)) throw new InfrastructureAlertPayloadError();
 
-    const targets = await recipients.listLinkedForEvent(alert.code);
+    const linked = await recipients.listLinkedForEvent(alert.code);
+    // Quien perdió el permiso por un cambio de roles sigue vinculado hasta que se dé de baja: no se le avisa.
+    const targets: (typeof linked)[number][] = [];
+    for (const recipient of linked) {
+      if (await this.deps.permission.holdsPermission(recipient.userId, recipient.rank)) {
+        targets.push(recipient);
+      }
+    }
     if (targets.length === 0) return;
     const channel = await integrations.findActiveByKind('telegram_security');
     const stored =

@@ -36,9 +36,9 @@ Una línea con solo conteos: organizaciones, consultadas, chats vinculados y org
 - **Error del servicio de claves:** el token no se pudo abrir; sigue el runbook de claves.
 - **La persona no se vincula:** el código caducó o ya se usó (genera otro), mandó el código a otro bot, o el chat ya está vinculado a otra persona de la organización.
 
-## Qué NO cubre todavía
+## Qué hace y qué no hace el envío
 
-Este comando solo vincula; el envío lo hace la API desde el outbox (`NotifySecurityAlert`, con `OUTBOX_WORKER_ENABLED=true`) cuando el vigilante detecta un evento crítico ([`operational-signals.md`](operational-signals.md)). La pantalla es «Avisos de seguridad» (`/security-alerts`); al desactivar a una persona o quitarle el permiso su chat no se borra solo (COD-26, `TODO.md`).
+Este comando solo vincula; el envío lo hace la API desde el outbox (`NotifySecurityAlert`, con `OUTBOX_WORKER_ENABLED=true`) cuando el vigilante detecta un evento crítico ([`operational-signals.md`](operational-signals.md)). La pantalla es «Avisos de seguridad» (`/security-alerts`). Al desactivar a una persona o bajarla de Administrador, la base borra su chat (migración 0053); si pierde el permiso por un cambio de roles el chat sigue guardado pero el envío la ignora, y ella puede darse de baja.
 
 ## Historial de ensayos
 

@@ -76,3 +76,5 @@ export { NotifySecurityAlert } from './application/notify-security-alert.js';
 export { CriticalEventAlertQueue } from './application/critical-event-alert-queue.js';
 export { PgSecurityAlertQueue } from './infrastructure/pg-security-alert-queue.js';
 export { SECURITY_ALERT_EVENT_TYPE } from './domain/security-alert.js';
+export { AccessSecurityAlertPermission } from './infrastructure/access-security-alert-permission.js';
+export type { SecurityAlertPermission } from './application/notify-security-alert.js';

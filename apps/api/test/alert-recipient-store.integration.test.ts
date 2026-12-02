@@ -349,8 +349,8 @@ describe('PgAlertRecipientStore', () => {
         store.listLinkedForEvent('root_transfer'),
       );
 
-      expect(forExport).toEqual([{ userId: fixture.person, chatId: '101' }]);
-      expect(forTransfer).toEqual([{ userId: fixture.colleague, chatId: '102' }]);
+      expect(forExport).toEqual([{ userId: fixture.person, chatId: '101', rank: 0 }]);
+      expect(forTransfer).toEqual([{ userId: fixture.colleague, chatId: '102', rank: 1 }]);
     });
 
     // SENSIBLE (revisión humana): quien no está vinculada, está dada de baja o ya no es activa no recibe avisos.

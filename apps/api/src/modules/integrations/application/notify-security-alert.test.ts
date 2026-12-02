@@ -6,7 +6,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { DomainError } from '../../../shared/kernel/index.js';
-import type { OrganizationId } from '../../../shared/kernel/index.js';
+import type { OrganizationId, Rank, UserId } from '../../../shared/kernel/index.js';
 import { SECURITY_ALERT_HEADING, securityAlertTelegramKey } from '../domain/security-alert.js';
 import { NotifySecurityAlert } from './notify-security-alert.js';
 import type { NotifySecurityAlertDeps } from './notify-security-alert.js';
@@ -17,8 +17,8 @@ const BOT_TOKEN = '123456789:AAFakeTokenForTestsOnly_0123456789abcd';
 const EVENT_ID = 'event-1';
 const AUDIT_EVENT_ID = '0198cccc-0000-7000-8000-000000000001';
 const OCCURRED_AT = '2026-12-02T10:00:00.000Z';
-const ANA = { userId: 'user-ana', chatId: '1001' };
-const BETO = { userId: 'user-beto', chatId: '1002' };
+const ANA = { userId: 'user-ana' as UserId, chatId: '1001', rank: 1 as Rank };
+const BETO = { userId: 'user-beto' as UserId, chatId: '1002', rank: 1 as Rank };
 
 const payload = (code = 'totp_exported'): Record<string, string> => ({
   code,
@@ -27,7 +27,8 @@ const payload = (code = 'totp_exported'): Record<string, string> => ({
 });
 
 interface Options {
-  readonly targets?: readonly { userId: string; chatId: string }[];
+  readonly targets?: readonly { userId: UserId; chatId: string; rank: Rank }[];
+  readonly withoutPermission?: readonly string[];
   readonly hasChannel?: boolean;
   readonly hasSecret?: boolean;
   readonly decryptFails?: boolean;
@@ -54,6 +55,10 @@ function build(options: Options = {}) {
   );
   const deps = {
     recipients: { listLinkedForEvent },
+    permission: {
+      holdsPermission: (userId: string) =>
+        Promise.resolve(options.withoutPermission?.includes(userId) !== true),
+    },
     integrations: {
       findActiveByKind: vi.fn(() =>
         Promise.resolve(
@@ -137,6 +142,26 @@ describe('NotifySecurityAlert: a quién avisa', () => {
 
     await handle();
 
+    expect(decrypt).not.toHaveBeenCalled();
+  });
+});
+
+describe('NotifySecurityAlert: el permiso vigente', () => {
+  // SENSIBLE (revisión humana): quien perdió el permiso por un cambio de roles sigue vinculado pero no recibe avisos.
+  it('no avisa a quien ya no conserva el permiso y sí a las demás', async () => {
+    const { handle, send } = build({ withoutPermission: [ANA.userId] });
+
+    await handle();
+
+    expect(send.mock.calls.map(([message]) => message.chatId)).toEqual(['1002']);
+  });
+
+  it('si nadie conserva el permiso no hay a quién avisar y no se abre el token', async () => {
+    const { handle, send, decrypt } = build({ withoutPermission: [ANA.userId, BETO.userId] });
+
+    await expect(handle()).resolves.toBeUndefined();
+
+    expect(send).not.toHaveBeenCalled();
     expect(decrypt).not.toHaveBeenCalled();
   });
 });

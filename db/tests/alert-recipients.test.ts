@@ -18,6 +18,9 @@ let app: Client;
 let worker: Client;
 let a: Tenant;
 let b: Tenant;
+let c: Tenant;
+let d: Tenant;
+let e: Tenant;
 
 interface RecipientOverrides {
   userId?: string;
@@ -67,6 +70,9 @@ beforeAll(async () => {
   const db = await createMigratedDatabase(inject('adminUrl'));
   a = await seedTenant(db.appUrl, db.adminUrl, 'a');
   b = await seedTenant(db.appUrl, db.adminUrl, 'b');
+  c = await seedTenant(db.appUrl, db.adminUrl, 'c');
+  d = await seedTenant(db.appUrl, db.adminUrl, 'd');
+  e = await seedTenant(db.appUrl, db.adminUrl, 'e');
   admin = await connect(db.adminUrl);
   app = await connect(db.appUrl);
   worker = await connect(db.workerUrl);
@@ -180,5 +186,149 @@ describe('alert_recipients: privileges and isolation', () => {
     expect(await sqlState(worker, 'select id from alert_recipients', [], a.orgId)).toBe(
       NO_PRIVILEGE,
     );
+  });
+});
+
+describe('alert_recipients: el chat se borra al dejar de poder recibir avisos (0053)', () => {
+  async function linkedUser(userId: string, chatId: string): Promise<void> {
+    const tenant = [a, b, c, d, e].find((candidate) =>
+      [candidate.rootId, candidate.adminId, candidate.operatorId].includes(userId),
+    );
+    if (!tenant) throw new Error('unknown user');
+    expect(await recipientOutcome(tenant, linked(userId, chatId))).toBe(NO_FAILURE);
+  }
+
+  async function rowOfIn(
+    tenant: Tenant,
+    userId: string,
+  ): Promise<{ status: string; chat_id: string | null }> {
+    const { rows } = await admin.query<{ status: string; chat_id: string | null }>(
+      'select status, chat_id from alert_recipients where organization_id = $1 and user_id = $2',
+      [tenant.orgId, userId],
+    );
+    return rows[0] ?? { status: 'missing', chat_id: null };
+  }
+
+  async function rowOf(userId: string): Promise<{ status: string; chat_id: string | null }> {
+    const { rows } = await admin.query<{ status: string; chat_id: string | null }>(
+      'select status, chat_id from alert_recipients where organization_id = $1 and user_id = $2',
+      [c.orgId, userId],
+    );
+    const row = rows[0];
+    if (!row) throw new Error('recipient row missing');
+    return row;
+  }
+
+  it('desactivar a la persona borra su chat y conserva la fila', async () => {
+    await linkedUser(c.adminId, '9001');
+
+    await sqlState(
+      app,
+      "update users set status = 'deactivated' where id = $1",
+      [c.adminId],
+      c.orgId,
+    );
+
+    expect(await rowOf(c.adminId)).toEqual({ status: 'unlinked', chat_id: null });
+  });
+
+  it('bajarla de Administrador a un rango menor borra su chat', async () => {
+    await linkedUser(c.operatorId, '9002');
+
+    await sqlState(app, 'update users set rank = 3 where id = $1', [c.operatorId], c.orgId);
+
+    expect(await rowOf(c.operatorId)).toEqual({ status: 'unlinked', chat_id: null });
+  });
+
+  it('suspenderla, o cambiar otra cosa suya, no borra el chat', async () => {
+    await linkedUser(c.rootId, '9003');
+
+    await sqlState(app, "update users set status = 'suspended' where id = $1", [c.rootId], c.orgId);
+    await sqlState(
+      app,
+      "update users set display_name = 'Raíz' where id = $1",
+      [c.rootId],
+      c.orgId,
+    );
+
+    expect(await rowOf(c.rootId)).toEqual({ status: 'linked', chat_id: '9003' });
+  });
+
+  it('un Administrador (rango 1) conserva el chat al cambiar de rango entre 0 y 1', async () => {
+    await linkedUser(d.operatorId, '9004');
+
+    await sqlState(app, 'update users set rank = 1 where id = $1', [d.operatorId], d.orgId);
+
+    expect(await rowOfIn(d, d.operatorId)).toEqual({ status: 'linked', chat_id: '9004' });
+  });
+
+  it('el rango 2 ya no puede recibir avisos y también pierde el chat', async () => {
+    await sqlState(app, 'update users set rank = 2 where id = $1', [d.operatorId], d.orgId);
+
+    expect(await rowOfIn(d, d.operatorId)).toEqual({ status: 'unlinked', chat_id: null });
+  });
+
+  // Hallazgo de un juez: la recuperación de la Raíz deja a la persona `invited` y su chat pudo vincularse con una
+  // sesión comprometida.
+  it('pasar a `invited` (recuperación de la Raíz) borra el chat', async () => {
+    await linkedUser(d.rootId, '9005');
+
+    await sqlState(app, "update users set status = 'invited' where id = $1", [d.rootId], d.orgId);
+
+    expect(await rowOfIn(d, d.rootId)).toEqual({ status: 'unlinked', chat_id: null });
+  });
+
+  it('también libera a quien esperaba un código', async () => {
+    const inserted = await sqlState(
+      app,
+      `insert into alert_recipients (organization_id, user_id, status, link_code_hash, link_expires_at)
+       values ($1, $2, 'pending', $3, $4)`,
+      [d.orgId, d.adminId, sha256('pendiente'), CODE_EXPIRES_AT],
+      d.orgId,
+    );
+    expect(inserted).toBe(NO_FAILURE);
+
+    await sqlState(
+      app,
+      "update users set status = 'deactivated' where id = $1",
+      [d.adminId],
+      d.orgId,
+    );
+
+    const { rows } = await admin.query<{ status: string; link_code_hash: Buffer | null }>(
+      'select status, link_code_hash from alert_recipients where organization_id = $1 and user_id = $2',
+      [d.orgId, d.adminId],
+    );
+    expect(rows).toEqual([{ status: 'unlinked', link_code_hash: null }]);
+  });
+
+  // SENSIBLE (revisión humana): desactivar a alguien de una organización nunca toca a las de otra.
+  it('no toca los destinatarios de otra organización', async () => {
+    await linkedUser(e.adminId, '9006');
+    await sqlState(
+      app,
+      "update users set status = 'deactivated' where id = $1",
+      [b.operatorId],
+      b.orgId,
+    );
+
+    expect(await rowOfIn(e, e.adminId)).toEqual({ status: 'linked', chat_id: '9006' });
+  });
+
+  // SENSIBLE (revisión humana): desactivar a una persona no suelta el chat de sus compañeras de la misma organización.
+  it('solo libera a la persona que cambió, no a sus compañeras', async () => {
+    await linkedUser(e.operatorId, '9007');
+    await linkedUser(e.rootId, '9008');
+
+    await sqlState(
+      app,
+      "update users set status = 'deactivated' where id = $1",
+      [e.operatorId],
+      e.orgId,
+    );
+
+    expect(await rowOfIn(e, e.operatorId)).toEqual({ status: 'unlinked', chat_id: null });
+    expect(await rowOfIn(e, e.rootId)).toEqual({ status: 'linked', chat_id: '9008' });
+    expect(await rowOfIn(e, e.adminId)).toEqual({ status: 'linked', chat_id: '9006' });
   });
 });

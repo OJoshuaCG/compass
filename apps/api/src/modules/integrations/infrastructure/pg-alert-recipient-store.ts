@@ -4,10 +4,13 @@
  *   fijada; la organización se toma de `app.org_id`, nunca de un parámetro del llamador.
  * - Las lecturas de gestión nunca seleccionan el identificador de chat ni la huella del código.
  */
+import { isRank } from '../../../shared/kernel/index.js';
+import type { UserId } from '../../../shared/kernel/index.js';
 import type { TransactionProvider } from '../../organization/index.js';
 import type {
   AlertRecipientRecord,
   AlertRecipientStore,
+  LinkedRecipient,
 } from '../application/ports/alert-recipient-store.js';
 import type { AlertRecipientStatus, SecurityAlertEventCode } from '../domain/alert-recipient.js';
 
@@ -135,13 +138,14 @@ export class PgAlertRecipientStore implements AlertRecipientStore {
     return result.rows[0]?.user_id ?? null;
   }
 
-  async listLinkedForEvent(
-    eventCode: SecurityAlertEventCode,
-  ): Promise<readonly { readonly userId: string; readonly chatId: string }[]> {
+  async listLinkedForEvent(eventCode: SecurityAlertEventCode): Promise<readonly LinkedRecipient[]> {
     // El rango es una red de seguridad: el permiso no se puede dar por debajo de Administrador, y la persona que
-    // pierde el rol sigue vinculada hasta COD-26. Un chat ilegible nunca se devuelve.
-    const result = await this.transactions.current().query<{ user_id: string; chat_id: string }>(
-      `select alert_recipients.user_id, alert_recipients.chat_id
+    // pierde el rol conserva su chat guardado (COD-27); el envío comprueba además el permiso con el motor de
+    // acceso. Un chat ilegible nunca se devuelve.
+    const result = await this.transactions
+      .current()
+      .query<{ user_id: UserId; chat_id: string; rank: number }>(
+        `select alert_recipients.user_id, alert_recipients.chat_id, users.rank
          from alert_recipients
          join users
            on users.organization_id = alert_recipients.organization_id
@@ -152,8 +156,10 @@ export class PgAlertRecipientStore implements AlertRecipientStore {
           and users.status = 'active'
           and users.rank <= 1
         order by alert_recipients.user_id`,
-      [eventCode],
+        [eventCode],
+      );
+    return result.rows.flatMap((row) =>
+      isRank(row.rank) ? [{ userId: row.user_id, chatId: row.chat_id, rank: row.rank }] : [],
     );
-    return result.rows.map((row) => ({ userId: row.user_id, chatId: row.chat_id }));
   }
 }

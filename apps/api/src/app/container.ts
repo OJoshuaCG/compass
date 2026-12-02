@@ -198,6 +198,7 @@ import {
   ResolveOrganizationSmtp,
   openGuardedSmtpTransport,
   NotifyInfrastructureAlert,
+  AccessSecurityAlertPermission,
   NotifySecurityAlert,
   SECURITY_ALERT_EVENT_TYPE,
   PgAlertSettingsStore,
@@ -517,6 +518,7 @@ export function buildContainer(options: ContainerOptions) {
   // Avisos de seguridad (eventos críticos) a quienes vincularon su propio Telegram (COD-25, ADR 0047).
   const notifySecurityAlert = new NotifySecurityAlert({
     recipients: new PgAlertRecipientStore(uow),
+    permission: new AccessSecurityAlertPermission(new PgRoleRepository(uow)),
     integrations: new PgIntegrationRepository(uow),
     cipher,
     sender: telegramSender,

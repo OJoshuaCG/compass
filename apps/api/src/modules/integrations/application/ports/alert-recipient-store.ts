@@ -1,3 +1,4 @@
+import type { Rank, UserId } from '../../../../shared/kernel/index.js';
 import type { AlertRecipientStatus, SecurityAlertEventCode } from '../../domain/alert-recipient.js';
 
 /**
@@ -12,6 +13,13 @@ export interface AlertRecipientRecord {
   /** Hasta cuándo vale el código pendiente; `null` si no hay uno. */
   readonly linkExpiresAt: Date | null;
   readonly linkedAt: Date | null;
+}
+
+/** A quién se le puede mandar un aviso: su chat (dato personal) y el rango con que se calcula su permiso. */
+export interface LinkedRecipient {
+  readonly userId: UserId;
+  readonly chatId: string;
+  readonly rank: Rank;
 }
 
 /** Destinatarios de la organización fijada por el aislamiento por filas. */
@@ -40,7 +48,5 @@ export interface AlertRecipientStore {
    * Administrador o superior (el permiso `alerts.security.manage` tiene techo 1). Es el único método que devuelve
    * el chat; solo lo usa quien envía, y el chat jamás se registra.
    */
-  listLinkedForEvent(
-    eventCode: SecurityAlertEventCode,
-  ): Promise<readonly { readonly userId: string; readonly chatId: string }[]>;
+  listLinkedForEvent(eventCode: SecurityAlertEventCode): Promise<readonly LinkedRecipient[]>;
 }
