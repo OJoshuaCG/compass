@@ -159,8 +159,11 @@ async function provisionRoles(adminUrl: string): Promise<void> {
  * contenedor con durabilidad completa.
  */
 export default async function setup(project: TestProject): Promise<() => Promise<void>> {
-  const runId = randomUUID().replaceAll('-', '').slice(0, 12);
-  process.env.TEST_RUN_ID = runId;
+  // Un identificador por proceso, no por proyecto: desde la raíz varios proyectos comparten proceso
+  // y sus archivos heredan el mismo valor; si cada setup lo reescribiera, las bases de un proyecto
+  // quedarían con el prefijo de otro y nadie las borraría.
+  process.env.TEST_RUN_ID ??= randomUUID().replaceAll('-', '').slice(0, 12);
+  const runId = process.env.TEST_RUN_ID;
   const isLatencyRun = project.name === LATENCY_PROJECT_NAME;
   const reusableUrl = isLatencyRun ? undefined : await findReusableServerUrl();
   const cluster = reusableUrl
