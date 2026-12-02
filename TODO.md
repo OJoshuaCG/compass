@@ -23,7 +23,6 @@ Estado verificado contra el código el 2026-11-30, sin ejecutar pruebas porque n
 | COD-17 | Invalidar una versión de clave de datos recién creada si su rotación sale mal (hoy no hay vuelta atrás y las versiones son inmutables). Necesita ADR | Criptografía | sí | sí | F4a | `docs/ops-commands/rotate-dek.md`, `docs/adr/0040-dek-rotation-and-cache-coherence.md` |
 | COD-19 | Exportar la auditoría a CSV (governance §1.3). Saca datos de la bitácora: necesita decidir reautenticación, motivo escrito, tope de filas y que la propia exportación quede auditada (evento crítico) | Gobernanza | no | sí | COD-5 | `docs/business/governance.md` §1.3 |
 | COD-20 | Línea de tiempo de la auditoría por persona, por cuenta y por credencial, y el enlace «Ver en auditoría» desde roles y cuentas (hoy la pantalla filtra por tipo, periodo y búsqueda, no por objeto) | Gobernanza | no | no | COD-5 | `docs/business/governance.md` §1.3, `docs/frontend.md` |
-| COD-21 | Endurecer el verificador del ancla (`verify-audit-anchors`): listar versiones y marcadores de borrado del bucket (`ListObjectVersions`, con `s3:ListBucketVersions` en la credencial de lectura) y reportar claves con más de una versión o con un marcador de borrado. Hoy es un límite documentado en el runbook | Gobernanza | no | sí (auditoría) | COD-16 | `docs/runbooks/verify-audit-anchors.md` |
 
 ## Pruebas
 

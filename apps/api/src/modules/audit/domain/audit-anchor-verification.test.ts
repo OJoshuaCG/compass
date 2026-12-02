@@ -366,6 +366,73 @@ describe('findAnchorProblems', () => {
   });
 });
 
+describe('findAnchorProblems: versions and delete markers of the bucket', () => {
+  const version = (objectKey: string) => ({ objectKey, isDeleteMarker: false });
+  const marker = (objectKey: string) => ({ objectKey, isDeleteMarker: true });
+
+  it('reports nothing when every key has exactly one version and no delete marker', () => {
+    const chain = healthyChain(3);
+
+    expect(
+      codesOf({
+        ...evidenceOf(chain),
+        objectVersions: chain.map((m) => version(keyOf(m).objectKey)),
+      }),
+    ).toEqual([]);
+  });
+
+  it('reports a second version and a delete marker with the number of the manifest', () => {
+    const chain = healthyChain(3);
+    const [first, second] = [
+      keyOf(chain[0] as never).objectKey,
+      keyOf(chain[1] as never).objectKey,
+    ];
+
+    expect(
+      codesOf({
+        ...evidenceOf(chain),
+        objectVersions: [
+          ...chain.map((m) => version(keyOf(m).objectKey)),
+          version(first),
+          marker(second),
+        ],
+      }),
+    ).toEqual(['MANIFEST_HAS_MULTIPLE_VERSIONS:1', 'MANIFEST_HAS_DELETE_MARKER:2']);
+  });
+
+  it('counts the delete marker apart from the versions: a key with one version and a marker is only the marker', () => {
+    const chain = healthyChain(2);
+    const first = keyOf(chain[0] as never).objectKey;
+
+    expect(
+      codesOf({
+        ...evidenceOf(chain),
+        objectVersions: [
+          version(first),
+          marker(first),
+          version(keyOf(chain[1] as never).objectKey),
+        ],
+      }),
+    ).toEqual(['MANIFEST_HAS_DELETE_MARKER:1']);
+  });
+
+  it('reports a key that is not a manifest without a number, and ignores the folder placeholder', () => {
+    const chain = healthyChain(1);
+
+    expect(
+      codesOf({
+        ...evidenceOf(chain),
+        objectVersions: [
+          version(keyOf(chain[0] as never).objectKey),
+          version(`audit-anchors/${ORG}/`),
+          version(`audit-anchors/${ORG}/otra-cosa.txt`),
+          version(`audit-anchors/${ORG}/otra-cosa.txt`),
+        ],
+      }),
+    ).toEqual(['MANIFEST_HAS_MULTIPLE_VERSIONS']);
+  });
+});
+
 describe('findAnchorProblems: manifests published but never confirmed (ADR 0042)', () => {
   it('tolerates the next manifest when it points to the newest one of the ledger, and counts it', () => {
     const chain = healthyChain(3);

@@ -26,6 +26,9 @@ import { AUDIT_ANCHOR_FORMAT, AUDIT_ANCHOR_KEY_PREFIX } from './audit-anchor.js'
  * - `MANIFEST_DATE_IN_FUTURE`: la fecha de un manifiesto está más allá del reloj de quien verifica.
  * - `ARCHIVE_TOO_LARGE`: la organización tiene más objetos que los que el trabajo verifica por corrida.
  * - `ARCHIVED_ORGANIZATION_UNKNOWN`: el bucket tiene un prefijo de una organización que la base ya no lista.
+ * - `MANIFEST_HAS_MULTIPLE_VERSIONS`: una clave del bucket tiene más de una versión (se volvió a publicar encima).
+ * - `MANIFEST_HAS_DELETE_MARKER`: una clave del bucket tiene un marcador de borrado (alguien intentó borrarla; con
+ *   Object Lock el borrado no la elimina, pero el intento es justo lo que se quiere ver).
  */
 export const ANCHOR_FINDING_CODES = [
   'UNRECOGNIZED_OBJECT',
@@ -44,6 +47,8 @@ export const ANCHOR_FINDING_CODES = [
   'MANIFEST_DATE_IN_FUTURE',
   'ARCHIVE_TOO_LARGE',
   'ARCHIVED_ORGANIZATION_UNKNOWN',
+  'MANIFEST_HAS_MULTIPLE_VERSIONS',
+  'MANIFEST_HAS_DELETE_MARKER',
 ] as const;
 
 export type AnchorFindingCode = (typeof ANCHOR_FINDING_CODES)[number];
@@ -205,6 +210,11 @@ export interface OrganizationAnchorEvidence {
   readonly headSeq: bigint;
   /** `true` si el bucket tiene más objetos que los que se verifican por corrida (el exceso no se leyó). */
   readonly archiveTooLarge?: boolean;
+  /** Versiones y marcadores de borrado del bucket bajo el prefijo de la organización; vacío si no se pidieron. */
+  readonly objectVersions?: readonly {
+    readonly objectKey: string;
+    readonly isDeleteMarker: boolean;
+  }[];
 }
 
 const byNumberThenHash = (a: ArchivedObjectKey, b: ArchivedObjectKey): number => {
@@ -246,6 +256,25 @@ export function findAnchorProblems(evidence: OrganizationAnchorEvidence): Anchor
   }
 
   if (evidence.archiveTooLarge === true) report('ARCHIVE_TOO_LARGE', null);
+
+  // El Object Lock impide borrar o reemplazar una versión, pero no impide AGREGAR otra versión ni un marcador de
+  // borrado sobre la misma clave: ninguna de las dos cosas la hace una publicación sana.
+  const versionsByKey = new Map<string, { versions: number; hasDeleteMarker: boolean }>();
+  for (const entry of evidence.objectVersions ?? []) {
+    // Una «carpeta» que crea la consola del bucket no es un manifiesto.
+    if (entry.objectKey.endsWith('/')) continue;
+    const seen = versionsByKey.get(entry.objectKey) ?? { versions: 0, hasDeleteMarker: false };
+    if (entry.isDeleteMarker) seen.hasDeleteMarker = true;
+    else seen.versions += 1;
+    versionsByKey.set(entry.objectKey, seen);
+  }
+  for (const [objectKey, seen] of [...versionsByKey.entries()].sort(([a], [b]) =>
+    a < b ? -1 : 1,
+  )) {
+    const manifestNumber = parseArchivedObjectKey(objectKey)?.manifestNumber ?? null;
+    if (seen.versions > 1) report('MANIFEST_HAS_MULTIPLE_VERSIONS', manifestNumber);
+    if (seen.hasDeleteMarker) report('MANIFEST_HAS_DELETE_MARKER', manifestNumber);
+  }
 
   const keys = [...evidence.archivedKeys].sort(byNumberThenHash);
 

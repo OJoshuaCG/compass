@@ -9,11 +9,19 @@
  *   `Range`: un objeto ajeno y enorme bajo el prefijo no puede agotar la memoria del trabajo, aunque el
  *   servicio no informe su tamaño. Uno mayor que el límite se rechaza (`ArchiveObjectRejectedError`).
  */
-import { GetObjectCommand, ListObjectsV2Command, S3Client } from '@aws-sdk/client-s3';
+import {
+  GetObjectCommand,
+  ListObjectVersionsCommand,
+  ListObjectsV2Command,
+  S3Client,
+} from '@aws-sdk/client-s3';
 
 import type { OrganizationId } from '../../../shared/kernel/index.js';
 import { ArchiveObjectRejectedError } from '../application/ports/audit-anchor-verification-ports.js';
-import type { AuditAnchorArchive } from '../application/ports/audit-anchor-verification-ports.js';
+import type {
+  ArchivedObjectVersion,
+  AuditAnchorArchive,
+} from '../application/ports/audit-anchor-verification-ports.js';
 import { AUDIT_ANCHOR_KEY_PREFIX } from '../domain/audit-anchor.js';
 
 /** Un manifiesto mide unos 500 bytes; 16 KiB deja margen sin permitir objetos enormes. */
@@ -40,6 +48,11 @@ export interface AuditAnchorArchiveOperations {
     readonly prefix: string;
     readonly abortSignal: AbortSignal;
   }): Promise<readonly string[]>;
+  listVersions(input: {
+    readonly bucket: string;
+    readonly prefix: string;
+    readonly abortSignal: AbortSignal;
+  }): Promise<readonly ArchivedObjectVersion[]>;
   listPrefixes(input: {
     readonly bucket: string;
     readonly prefix: string;
@@ -90,6 +103,20 @@ export class S3AuditAnchorArchive implements AuditAnchorArchive {
     }
   }
 
+  async listObjectVersions(
+    organizationId: OrganizationId,
+  ): Promise<readonly ArchivedObjectVersion[]> {
+    try {
+      return await this.operations.listVersions({
+        bucket: this.bucket,
+        prefix: `${AUDIT_ANCHOR_KEY_PREFIX}/${organizationId}/`,
+        abortSignal: AbortSignal.timeout(this.requestTimeoutMs),
+      });
+    } catch (error) {
+      throw toArchiveError(error);
+    }
+  }
+
   async listOrganizationPrefixes(): Promise<readonly string[]> {
     try {
       const prefixes = await this.operations.listPrefixes({
@@ -123,11 +150,22 @@ export class S3AuditAnchorArchive implements AuditAnchorArchive {
 function toArchiveError(error: unknown): Error {
   // Un objeto rechazado por tamaño sube tal cual: el caso de uso lo trata como hallazgo, no como fallo.
   if (error instanceof ArchiveObjectRejectedError) return error;
+  if (error instanceof AuditAnchorArchiveError) return error;
   return new AuditAnchorArchiveError(error instanceof Error ? error.name : UNKNOWN_SDK_ERROR);
 }
 
 /** Lo único que usa el adaptador del cliente del SDK; permite probar el mapeo de comandos sin red. */
 export interface AuditAnchorArchiveSender {
+  send(
+    command: ListObjectVersionsCommand,
+    options: { readonly abortSignal: AbortSignal },
+  ): Promise<{
+    readonly Versions?: readonly { readonly Key?: string | undefined }[] | undefined;
+    readonly DeleteMarkers?: readonly { readonly Key?: string | undefined }[] | undefined;
+    readonly IsTruncated?: boolean | undefined;
+    readonly NextKeyMarker?: string | undefined;
+    readonly NextVersionIdMarker?: string | undefined;
+  }>;
   send(
     command: ListObjectsV2Command,
     options: { readonly abortSignal: AbortSignal },
@@ -182,6 +220,37 @@ export function createArchiveOperationsOn(
       } while (continuationToken !== undefined);
       return keys;
     },
+    async listVersions(input) {
+      const entries: ArchivedObjectVersion[] = [];
+      let keyMarker: string | undefined;
+      let versionIdMarker: string | undefined;
+      do {
+        const page = await client.send(
+          new ListObjectVersionsCommand({
+            Bucket: input.bucket,
+            Prefix: input.prefix,
+            ...(keyMarker === undefined ? {} : { KeyMarker: keyMarker }),
+            ...(versionIdMarker === undefined ? {} : { VersionIdMarker: versionIdMarker }),
+          }),
+          { abortSignal: input.abortSignal },
+        );
+        for (const version of page.Versions ?? []) {
+          entries.push({ objectKey: requireKey(version.Key), isDeleteMarker: false });
+        }
+        for (const marker of page.DeleteMarkers ?? []) {
+          entries.push({ objectKey: requireKey(marker.Key), isDeleteMarker: true });
+        }
+        const isTruncated = page.IsTruncated === true;
+        // Una página truncada sin marcador es una respuesta rota: terminar aquí dejaría un historial incompleto sin
+        // que nadie lo vea, justo lo que este listado debe impedir.
+        if (isTruncated && page.NextKeyMarker === undefined) {
+          throw new AuditAnchorArchiveError('IncompleteListing');
+        }
+        keyMarker = isTruncated ? page.NextKeyMarker : undefined;
+        versionIdMarker = isTruncated ? page.NextVersionIdMarker : undefined;
+      } while (keyMarker !== undefined);
+      return entries;
+    },
     async listPrefixes(input) {
       const prefixes: string[] = [];
       let continuationToken: string | undefined;
@@ -222,4 +291,10 @@ export function createArchiveOperationsOn(
       return text;
     },
   };
+}
+
+/** Una entrada del historial sin clave es una respuesta malformada: se rechaza en vez de descartarse en silencio. */
+function requireKey(key: string | undefined): string {
+  if (key === undefined) throw new AuditAnchorArchiveError('MalformedListing');
+  return key;
 }
