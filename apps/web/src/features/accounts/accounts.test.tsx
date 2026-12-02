@@ -241,6 +241,148 @@ describe('inventory', () => {
     expect(await axeViolations(container)).toEqual([]);
   });
 
+  describe('emergency access (COD-14)', () => {
+    const emergencyUrl = `POST /accounts/${INVENTORY_ACCOUNT.id}/emergency-access`;
+    const REASON = 'Cliente reporta cuenta bloqueada; el responsable está fuera de oficina';
+    const menuLabel = es.accounts['action.menuLabel'].replace('{{name}}', 'Tesorería');
+
+    /** El menú se descarga de forma diferida: antes llega un botón deshabilitado con el mismo nombre (otro nodo). */
+    const readyMenuButton = () =>
+      waitFor(() => {
+        const button = screen.getByRole('button', { name: menuLabel });
+        expect(button).toBeEnabled();
+        return button;
+      });
+
+    async function openInventory(
+      user: ReturnType<typeof userEvent.setup>,
+      extra = {},
+      permissions: Permission[] = [],
+    ) {
+      const api = setup(
+        {
+          'GET /accounts/inventory': page([INVENTORY_ACCOUNT]),
+          'GET /accounts/inventory/tags': jsonResponse({ data: [] }),
+          ...extra,
+        },
+        [...ALL_ACCOUNT_PERMISSIONS, 'vault.inventory.read', ...permissions],
+      );
+      renderApp('/accounts');
+      await rowsLoaded();
+      await user.click(screen.getByRole('tab', { name: es.accounts['tabs.inventory'] }));
+      const table = await screen.findByRole('table', { name: es.accounts['inventory.caption'] });
+      await within(table).findByText('Tesorería');
+      return api;
+    }
+
+    it('offers the action only with vault.emergency_access', async () => {
+      const user = userEvent.setup();
+      await openInventory(user);
+
+      expect(screen.queryByRole('button', { name: menuLabel })).toBeNull();
+    });
+
+    it('asks for a reason of at least 10 characters before calling the server', async () => {
+      const user = userEvent.setup();
+      const api = await openInventory(
+        user,
+        { [emergencyUrl]: jsonResponse({ expiresAt: '2026-03-04T17:00:00.000Z' }) },
+        ['vault.emergency_access'],
+      );
+      await user.click(await readyMenuButton());
+      await user.click(
+        await screen.findByRole('menuitem', { name: es.accounts['action.emergencyAccess'] }),
+      );
+      const dialog = await screen.findByRole('dialog', {
+        name: es.accounts['emergency.title'].replace('{{name}}', 'Tesorería'),
+      });
+      expect(await axeViolations(dialog)).toEqual([]);
+
+      await user.click(
+        within(dialog).getByRole('button', { name: es.accounts['emergency.submit'] }),
+      );
+      await user.type(
+        within(dialog).getByRole('textbox', {
+          name: new RegExp(es.accounts['emergency.reason.label']),
+        }),
+        'corto',
+      );
+      await user.click(
+        within(dialog).getByRole('button', { name: es.accounts['emergency.submit'] }),
+      );
+
+      expect(
+        api.callsTo('POST', `/accounts/${INVENTORY_ACCOUNT.id}/emergency-access`),
+      ).toHaveLength(0);
+    });
+
+    it('sends the trimmed reason once and shows when the access ends', async () => {
+      const user = userEvent.setup();
+      const api = await openInventory(
+        user,
+        { [emergencyUrl]: jsonResponse({ expiresAt: '2026-03-04T17:00:00.000Z' }) },
+        ['vault.emergency_access'],
+      );
+      await user.click(await readyMenuButton());
+      await user.click(
+        await screen.findByRole('menuitem', { name: es.accounts['action.emergencyAccess'] }),
+      );
+      const dialog = await screen.findByRole('dialog');
+
+      await user.type(
+        within(dialog).getByRole('textbox', {
+          name: new RegExp(es.accounts['emergency.reason.label']),
+        }),
+        `  ${REASON}  `,
+      );
+      await user.click(
+        within(dialog).getByRole('button', { name: es.accounts['emergency.submit'] }),
+      );
+
+      await waitFor(() => {
+        expect(
+          api.callsTo('POST', `/accounts/${INVENTORY_ACCOUNT.id}/emergency-access`),
+        ).toHaveLength(1);
+      });
+      expect(
+        api.callsTo('POST', `/accounts/${INVENTORY_ACCOUNT.id}/emergency-access`)[0]?.body,
+      ).toEqual({ reason: REASON });
+      expect(
+        await screen.findByText(/Tienes acceso de emergencia a «Tesorería» hasta/),
+      ).toBeInTheDocument();
+      await waitFor(() => {
+        expect(screen.queryByRole('dialog')).toBeNull();
+      });
+    });
+
+    it('keeps the dialog open with the translated error when the server refuses', async () => {
+      const user = userEvent.setup();
+      await openInventory(user, { [emergencyUrl]: problem(409, 'SHARE.ALREADY_EXISTS') }, [
+        'vault.emergency_access',
+      ]);
+      await user.click(await readyMenuButton());
+      await user.click(
+        await screen.findByRole('menuitem', { name: es.accounts['action.emergencyAccess'] }),
+      );
+      const dialog = await screen.findByRole('dialog');
+
+      await user.type(
+        within(dialog).getByRole('textbox', {
+          name: new RegExp(es.accounts['emergency.reason.label']),
+        }),
+        REASON,
+      );
+      await user.click(
+        within(dialog).getByRole('button', { name: es.accounts['emergency.submit'] }),
+      );
+
+      expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+        es.errors['SHARE.ALREADY_EXISTS'],
+      );
+      expect(screen.getByRole('dialog')).toBeInTheDocument();
+    });
+  });
+
   it('shows a permission-denied error from the server in the inventory', async () => {
     const user = userEvent.setup();
     setup({ 'GET /accounts/inventory': problem(403, 'AUTHZ.PERMISSION') }, [

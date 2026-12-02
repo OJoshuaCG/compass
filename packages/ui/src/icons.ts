@@ -40,6 +40,7 @@ export {
   Settings,
   Share2,
   SquarePen,
+  ShieldAlert,
   ShieldCheck,
   Smartphone,
   SlidersHorizontal,
