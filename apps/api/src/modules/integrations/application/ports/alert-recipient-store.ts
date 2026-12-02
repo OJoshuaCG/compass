@@ -28,4 +28,11 @@ export interface AlertRecipientStore {
   /** Da de baja: borra el chat, la huella y la caducidad. La fila se conserva (la auditoría apunta a ella). */
   unlink(userId: string): Promise<void>;
   setEventCodes(userId: string, eventCodes: readonly SecurityAlertEventCode[]): Promise<void>;
+  /** Si alguna persona espera un código que todavía no caduca (evita llamar a Telegram sin motivo). */
+  hasPendingLink(now: Date): Promise<boolean>;
+  /**
+   * Consume el código de un solo uso y vincula el chat a quien lo generó. Devuelve su id, o `null` si el código
+   * no existe, ya se usó o caducó, la persona ya no está activa o ese chat ya está vinculado a otra persona.
+   */
+  completeLink(codeHash: Uint8Array, chatId: string, now: Date): Promise<string | null>;
 }

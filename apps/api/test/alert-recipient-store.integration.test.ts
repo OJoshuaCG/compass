@@ -195,4 +195,128 @@ describe('PgAlertRecipientStore', () => {
     expect(found?.eventCodes).toEqual([...SECURITY_ALERT_EVENT_CODES]);
     expect([...SECURITY_ALERT_EVENT_CODE_VALUES]).toEqual([...SECURITY_ALERT_EVENT_CODES]);
   });
+
+  describe('vinculación con el código de un solo uso', () => {
+    const NOW = new Date('2029-06-01T00:00:00.000Z');
+    const WRONG_HASH = new Uint8Array(32).fill(2);
+
+    async function pendingPerson(slug: string): Promise<Fixture> {
+      const fixture = await seedFixture(slug);
+      await inOrg(fixture.organization, () =>
+        store.startLink(fixture.person, CODE_HASH, EXPIRES_AT),
+      );
+      return fixture;
+    }
+
+    it('un código válido vincula el chat, consume el código y queda registrado', async () => {
+      const fixture = await pendingPerson('link-a');
+
+      const userId = await inOrg(fixture.organization, () =>
+        store.completeLink(CODE_HASH, CHAT_ID, NOW),
+      );
+
+      expect(userId).toBe(fixture.person);
+      const stored = await db.admin.query<{
+        status: string;
+        chat_id: string;
+        link_code_hash: Buffer | null;
+        link_expires_at: Date | null;
+      }>(
+        'select status, chat_id, link_code_hash, link_expires_at from alert_recipients where organization_id = $1',
+        [fixture.organization],
+      );
+      expect(stored.rows).toEqual([
+        { status: 'linked', chat_id: CHAT_ID, link_code_hash: null, link_expires_at: null },
+      ]);
+    });
+
+    // SENSIBLE (revisión humana): el código solo sirve una vez.
+    it('el mismo código no vincula dos veces', async () => {
+      const fixture = await pendingPerson('link-b');
+      await inOrg(fixture.organization, () => store.completeLink(CODE_HASH, CHAT_ID, NOW));
+
+      const second = await inOrg(fixture.organization, () =>
+        store.completeLink(CODE_HASH, '777', NOW),
+      );
+
+      expect(second).toBeNull();
+    });
+
+    it('un código equivocado o caducado no vincula nada', async () => {
+      const fixture = await pendingPerson('link-c');
+
+      const wrong = await inOrg(fixture.organization, () =>
+        store.completeLink(WRONG_HASH, CHAT_ID, NOW),
+      );
+      const expired = await inOrg(fixture.organization, () =>
+        store.completeLink(CODE_HASH, CHAT_ID, new Date(EXPIRES_AT.getTime() + 1)),
+      );
+
+      expect(wrong).toBeNull();
+      expect(expired).toBeNull();
+      const stored = await db.admin.query<{ status: string }>(
+        'select status from alert_recipients where organization_id = $1',
+        [fixture.organization],
+      );
+      expect(stored.rows).toEqual([{ status: 'pending' }]);
+    });
+
+    // SENSIBLE (revisión humana): un chat ya vinculado a otra persona no se roba con un código propio.
+    it('un chat ya vinculado a otra persona no se puede vincular a una segunda', async () => {
+      const fixture = await pendingPerson('link-d');
+      await inOrg(fixture.organization, () =>
+        store.startLink(fixture.colleague, new Uint8Array(32).fill(3), EXPIRES_AT),
+      );
+      await inOrg(fixture.organization, () => store.completeLink(CODE_HASH, CHAT_ID, NOW));
+
+      const stolen = await inOrg(fixture.organization, () =>
+        store.completeLink(new Uint8Array(32).fill(3), CHAT_ID, NOW),
+      );
+
+      expect(stolen).toBeNull();
+    });
+
+    it('quien dejó de estar activa no se vincula', async () => {
+      const fixture = await pendingPerson('link-e');
+      await db.admin.query("update users set status = 'deactivated' where id = $1", [
+        fixture.person,
+      ]);
+
+      const userId = await inOrg(fixture.organization, () =>
+        store.completeLink(CODE_HASH, CHAT_ID, NOW),
+      );
+
+      expect(userId).toBeNull();
+    });
+
+    // SENSIBLE (revisión humana): el código de una organización no vincula en otra.
+    it('un código de otra organización no vincula', async () => {
+      const mine = await seedFixture('link-f');
+      const theirs = await pendingPerson('link-g');
+
+      const userId = await inOrg(mine.organization, () =>
+        store.completeLink(CODE_HASH, CHAT_ID, NOW),
+      );
+
+      expect(userId).toBeNull();
+      const stored = await db.admin.query<{ status: string }>(
+        'select status from alert_recipients where organization_id = $1',
+        [theirs.organization],
+      );
+      expect(stored.rows).toEqual([{ status: 'pending' }]);
+    });
+
+    it('hasPendingLink solo es verdadero mientras hay un código sin caducar', async () => {
+      const fixture = await pendingPerson('link-h');
+
+      const before = await inOrg(fixture.organization, () => store.hasPendingLink(NOW));
+      const after = await inOrg(fixture.organization, () =>
+        store.hasPendingLink(new Date(EXPIRES_AT.getTime() + 1)),
+      );
+      await inOrg(fixture.organization, () => store.completeLink(CODE_HASH, CHAT_ID, NOW));
+      const consumed = await inOrg(fixture.organization, () => store.hasPendingLink(NOW));
+
+      expect([before, after, consumed]).toEqual([true, false, false]);
+    });
+  });
 });

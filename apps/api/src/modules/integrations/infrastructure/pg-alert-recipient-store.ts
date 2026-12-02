@@ -103,4 +103,35 @@ export class PgAlertRecipientStore implements AlertRecipientStore {
         [...eventCodes],
       ]);
   }
+
+  async hasPendingLink(now: Date): Promise<boolean> {
+    const result = await this.transactions.current().query<{ found: boolean }>(
+      `select exists (
+         select 1 from alert_recipients where status = 'pending' and link_expires_at > $1
+       ) as found`,
+      [now],
+    );
+    return result.rows[0]?.found === true;
+  }
+
+  async completeLink(codeHash: Uint8Array, chatId: string, now: Date): Promise<string | null> {
+    // Una sola sentencia: el código se consume y el chat se vincula juntos, o no pasa nada. El chat ya vinculado
+    // a otra persona no se roba, y quien dejó de estar activa no se vincula.
+    const result = await this.transactions.current().query<{ user_id: string }>(
+      `update alert_recipients
+          set status = 'linked', chat_id = $2, link_code_hash = null, link_expires_at = null, linked_at = $3
+        where status = 'pending'
+          and link_code_hash = $1
+          and link_expires_at > $3
+          and exists (select 1 from users
+                       where users.organization_id = alert_recipients.organization_id
+                         and users.id = alert_recipients.user_id
+                         and users.status = 'active')
+          and not exists (select 1 from alert_recipients as other
+                           where other.status = 'linked' and other.chat_id = $2)
+      returning user_id`,
+      [Buffer.from(codeHash), chatId, now],
+    );
+    return result.rows[0]?.user_id ?? null;
+  }
 }

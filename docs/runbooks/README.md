@@ -26,6 +26,7 @@ Tipo de documento: how-to (guías de tarea para operadores con experiencia).
 | [Programar el ancla externa de la auditoría](anchor-audit.md) | Primer despliegue: crear y verificar el bucket inmutable, programar `anchor-audit` una vez al día y vigilar su salida | Borrador |
 | [Verificar cada día el ancla externa de la auditoría](verify-audit-anchors.md) | Primer despliegue: crear la credencial de solo lectura, programar `verify-audit-anchors` después de `anchor-audit` y qué hacer ante un hallazgo | Borrador |
 | [Programar el sondeo de correo entrante](inbound-poll.md) | Activar `inbound-poll` cada minuto y vigilar su salida | Borrador |
+| [Vinculación de Telegram de los destinatarios](telegram-recipient-linking.md) | Programar `link-telegram-recipients` cada minuto y qué hacer si una persona no logra vincular su chat | Borrador |
 | [Señales de operación y alertas a la Raíz](operational-signals.md) | Programar `check-operational-signals` cada 5 minutos y qué hacer con cada alerta (picos, reloj, rotaciones vencidas, cadena rota) | Borrador |
 | [Proceso generador de códigos TOTP](totp-generator.md) | Primer despliegue o actualización: desplegar el generador aparte, vigilarlo y qué pasa si cae (la API falla cerrada) | Borrador |
 | [Rotar las claves de firma OIDC](rotate-oidc-signing-keys.md) | Rotación planeada o ante sospecha de compromiso de la clave de firma de SSO (dos pasos: publicar y retirar) | Borrador |

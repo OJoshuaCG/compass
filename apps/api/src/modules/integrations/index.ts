@@ -61,3 +61,14 @@ export type {
 export { PgAlertRecipientStore } from './infrastructure/pg-alert-recipient-store.js';
 export { SECURITY_ALERT_EVENT_CODES } from './domain/alert-recipient.js';
 export type { SecurityAlertEventCode } from './domain/alert-recipient.js';
+export { LinkTelegramRecipients } from './application/link-telegram-recipients.js';
+export type {
+  LinkRecipientsSummary,
+  LinkTelegramRecipientsDeps,
+} from './application/link-telegram-recipients.js';
+export type {
+  TelegramPrivateMessage,
+  TelegramUpdatesReader,
+  TelegramUpdatesResult,
+} from './application/ports/telegram-updates-reader.js';
+export { TelegramUpdatesClient } from './infrastructure/telegram-updates-client.js';

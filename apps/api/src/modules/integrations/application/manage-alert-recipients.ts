@@ -29,6 +29,7 @@ import {
 import type { SecurityAlertEventCode } from '../domain/alert-recipient.js';
 import type { AlertRecipientRecord, AlertRecipientStore } from './ports/alert-recipient-store.js';
 import type { IntegrationRepository } from './ports/integration-repository.js';
+import { recordOrThrow } from './record-or-throw.js';
 
 const MANAGE_PERMISSION = 'alerts.security.manage';
 const AUDIT_TARGET_TYPE = 'user';
@@ -96,7 +97,7 @@ export class ManageAlertRecipients {
         primitives.sha256(new TextEncoder().encode(code)),
         expiresAt,
       );
-      await audit.record({
+      await recordOrThrow(audit, {
         action: 'integration.recipient_link_started',
         actorId,
         targetType: AUDIT_TARGET_TYPE,
@@ -122,7 +123,7 @@ export class ManageAlertRecipients {
       if (current.status === 'unlinked') return ok(null);
 
       await recipients.unlink(targetUserId);
-      await audit.record({
+      await recordOrThrow(audit, {
         action: 'integration.recipient_unlinked',
         actorId,
         targetType: AUDIT_TARGET_TYPE,
@@ -154,7 +155,7 @@ export class ManageAlertRecipients {
       if (current === null) return err(new DomainError('NOT_FOUND', 'Recipient not found'));
 
       await recipients.setEventCodes(actor.id, eventCodes);
-      await audit.record({
+      await recordOrThrow(audit, {
         action: 'integration.recipient_events_updated',
         actorId: actor.id,
         targetType: AUDIT_TARGET_TYPE,

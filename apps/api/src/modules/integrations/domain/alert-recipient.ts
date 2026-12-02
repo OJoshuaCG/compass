@@ -30,3 +30,21 @@ export const LINK_CODE_TTL_MS = 15 * 60 * 1000;
 
 /** 16 bytes aleatorios (128 bits): no se puede adivinar mandando códigos al bot. */
 export const LINK_CODE_BYTES = 16;
+
+const LINK_CODE_PATTERN = new RegExp(`^[0-9a-f]{${String(LINK_CODE_BYTES * 2)}}$`, 'i');
+const START_COMMAND_PATTERN = /^\/start(?:@[A-Za-z0-9_]+)?\s+(\S+)\s*$/;
+
+/**
+ * El código que una persona le manda al bot: `/start <código>` (así llega al abrir el enlace del bot) o el código
+ * solo. Cualquier otro texto se ignora, para que el bot no se pueda usar de espejo. Devuelve el código en
+ * minúsculas, o `null`.
+ */
+export function parseLinkCodeMessage(text: string): string | null {
+  const trimmed = text.trim();
+  const candidate = START_COMMAND_PATTERN.exec(trimmed)?.[1] ?? trimmed;
+  return LINK_CODE_PATTERN.test(candidate) ? candidate.toLowerCase() : null;
+}
+
+/** Texto fijo de la confirmación que recibe quien vinculó su chat, en ambos idiomas del producto. */
+export const LINK_CONFIRMATION_TEXT =
+  '[Compass] Telegram vinculado: recibirás los avisos de seguridad que elegiste. / Telegram linked: you will receive the security alerts you chose.';

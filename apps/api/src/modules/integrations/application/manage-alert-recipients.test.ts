@@ -62,7 +62,9 @@ function build(options: Options = {}) {
       ? Promise.reject(new DomainError('AUTHZ.SESSION', 'Authenticated session required'))
       : Promise.resolve({ id: ACTOR_ID }),
   );
-  const record = vi.fn<(event: Record<string, unknown>) => Promise<void>>(() => Promise.resolve());
+  const record = vi.fn<(event: Record<string, unknown>) => Promise<{ ok: true }>>(() =>
+    Promise.resolve({ ok: true }),
+  );
   const sha256 = vi.fn<(data: Uint8Array) => Uint8Array>(() => FAKE_HASH);
   const deps = {
     context: {
@@ -162,6 +164,21 @@ describe('ManageAlertRecipients.startLink', () => {
 
     await expect(useCase.startLink()).rejects.toMatchObject({ code: 'AUTHZ.PERMISSION' });
     expect(store.startLink).not.toHaveBeenCalled();
+  });
+});
+
+describe('ManageAlertRecipients: la auditoría es parte de la acción', () => {
+  // SENSIBLE (revisión humana): si la auditoría falla, la acción falla (GO-3) y la unidad de trabajo se revierte.
+  it('si la auditoría devuelve un error, la acción lanza para que se revierta', async () => {
+    const { useCase, record } = build();
+    record.mockResolvedValueOnce({
+      ok: false,
+      error: new DomainError('AUDIT.METADATA_FIELD_NOT_ALLOWED', 'bad'),
+    } as unknown as { ok: true });
+
+    await expect(useCase.unlink(ACTOR_ID)).rejects.toMatchObject({
+      code: 'AUDIT.METADATA_FIELD_NOT_ALLOWED',
+    });
   });
 });
 

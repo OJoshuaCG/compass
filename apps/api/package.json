@@ -19,6 +19,7 @@
     "purge-expired": "node dist/main.purge-expired.js",
     "check-quarantined-events": "node dist/main.check-quarantined-events.js",
     "check-operational-signals": "node dist/main.check-operational-signals.js",
+    "link-telegram-recipients": "node dist/main.link-telegram-recipients.js",
     "complete-root-transfers": "node dist/main.complete-root-transfers.js",
     "reissue-emergency-codes": "node dist/main.reissue-emergency-codes.js",
     "regenerate-root-password": "node dist/main.regenerate-root-password.js",
