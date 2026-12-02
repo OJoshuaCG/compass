@@ -31,6 +31,12 @@ export const INFRASTRUCTURE_ALERT_CODES = [
   'service_unhealthy',
   'job_failed',
   'events_quarantined',
+  // Señales de operación (COD-7, governance §5): las vigila `check-operational-signals` y `verify-audit-chain`.
+  'audit_chain_broken',
+  'login_failures_spike',
+  'denials_spike',
+  'clock_skew',
+  'rotations_overdue',
 ] as const;
 
 export type InfrastructureAlertCode = (typeof INFRASTRUCTURE_ALERT_CODES)[number];
@@ -53,6 +59,26 @@ const ALERT_TEXT: Readonly<Record<InfrastructureAlertCode, { esMx: string; enUs:
   events_quarantined: {
     esMx: 'Hay eventos internos en cuarentena que requieren revisión.',
     enUs: 'Some internal events are quarantined and need review.',
+  },
+  audit_chain_broken: {
+    esMx: 'Se detectó una ruptura en la cadena de auditoría. Revisa de inmediato la integridad de la bitácora.',
+    enUs: 'A break in the audit chain was detected. Check the integrity of the audit log right away.',
+  },
+  login_failures_spike: {
+    esMx: 'Hay un pico de intentos de inicio de sesión fallidos.',
+    enUs: 'There is a spike in failed sign-in attempts.',
+  },
+  denials_spike: {
+    esMx: 'Hay un pico de acciones negadas por falta de permiso.',
+    enUs: 'There is a spike in actions denied for lack of permission.',
+  },
+  clock_skew: {
+    esMx: 'El reloj del servidor se desfasó más de 2 segundos respecto al de la base de datos.',
+    enUs: 'The server clock drifted more than 2 seconds from the database clock.',
+  },
+  rotations_overdue: {
+    esMx: 'Hay tareas de rotación de credenciales vencidas sin cerrar.',
+    enUs: 'There are overdue credential rotation tasks that are still open.',
   },
 };
 

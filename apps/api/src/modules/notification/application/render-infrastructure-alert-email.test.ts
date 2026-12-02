@@ -22,17 +22,23 @@ describe('renderInfrastructureAlertEmail', () => {
     expect(english.text).toContain('A scheduled platform job failed');
   });
 
-  it.each(['service_unhealthy', 'job_failed', 'events_quarantined'] as const)(
-    'tiene texto propio para el código %s',
-    (code) => {
-      const spanish = renderInfrastructureAlertEmail({ ...BASE_MESSAGE, code });
-      const english = renderInfrastructureAlertEmail({ ...BASE_MESSAGE, code, locale: 'en-US' });
+  it.each([
+    'service_unhealthy',
+    'job_failed',
+    'events_quarantined',
+    'audit_chain_broken',
+    'login_failures_spike',
+    'denials_spike',
+    'clock_skew',
+    'rotations_overdue',
+  ] as const)('tiene texto propio para el código %s', (code) => {
+    const spanish = renderInfrastructureAlertEmail({ ...BASE_MESSAGE, code });
+    const english = renderInfrastructureAlertEmail({ ...BASE_MESSAGE, code, locale: 'en-US' });
 
-      expect(spanish.text.split('\n')[0]).not.toBe('');
-      expect(english.text.split('\n')[0]).not.toBe('');
-      expect(spanish.text).not.toBe(english.text);
-    },
-  );
+    expect(spanish.text.split('\n')[0]).not.toBe('');
+    expect(english.text.split('\n')[0]).not.toBe('');
+    expect(spanish.text).not.toBe(english.text);
+  });
 
   it('no lleva enlaces ni el destinatario', () => {
     const email = renderInfrastructureAlertEmail(BASE_MESSAGE);

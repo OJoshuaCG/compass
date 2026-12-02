@@ -105,7 +105,15 @@ export interface ResetRevealAlertMessage {
 export interface InfrastructureAlertMessage {
   readonly to: string;
   readonly locale: 'es-MX' | 'en-US';
-  readonly code: 'service_unhealthy' | 'job_failed' | 'events_quarantined';
+  readonly code:
+    | 'service_unhealthy'
+    | 'job_failed'
+    | 'events_quarantined'
+    | 'audit_chain_broken'
+    | 'login_failures_spike'
+    | 'denials_spike'
+    | 'clock_skew'
+    | 'rotations_overdue';
   readonly occurredAt: Date;
 }
 

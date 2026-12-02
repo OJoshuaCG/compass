@@ -185,6 +185,8 @@ Los eventos críticos (sección 1.5) avisan a las personas responsables. Los avi
 | Desfase del reloj mayor a 2 segundos | Media |
 | Tareas de rotación vencidas | Media |
 
+**Estado hoy (2026-12-01).** El sistema ya vigila y avisa a la Raíz por el canal que eligió de: pico de ingresos fallidos (más de 20 en 5 minutos), pico de negaciones de autorización (más de 30 en 5 minutos), desfase del reloj (más de 2 segundos), tareas de rotación vencidas y ruptura de la cadena de auditoría (la verificación diaria avisa). Cada aviso se repite a lo sumo una vez por hora (los picos), 6 horas (reloj) un día (rotaciones) o 20 horas (cadena rota). **Falta:** errores del servicio de claves, el fallo de la creación de particiones, el aviso en tiempo real de los eventos críticos, el canal de seguridad por Telegram para los Administradores y elegir quién recibe cada tipo de alerta (`TODO.md`, COD-24 y COD-25). Ver el [runbook](../runbooks/operational-signals.md).
+
 Se miden también indicadores de negocio y seguridad: ingresos exitosos y fallidos, revelaciones y códigos emitidos por hora, negaciones por motivo, tareas de rotación abiertas y vencidas, y segundos factores sin verificar.
 
 ## 6. Respuesta a incidentes

@@ -38,3 +38,24 @@ export type {
   QuarantinedEventCounter,
 } from './application/ports/quarantine-alert-ports.js';
 export { PgQuarantinedEventCounter } from './infrastructure/pg-quarantined-event-counter.js';
+export { CheckOperationalSignals } from './application/check-operational-signals.js';
+export {
+  ALERT_REPEAT_INTERVAL_MS,
+  CLOCK_SKEW_THRESHOLD_MS,
+  DENIALS_SPIKE_THRESHOLD,
+  LOGIN_FAILURES_SPIKE_THRESHOLD,
+  SPIKE_WINDOW_MS,
+} from './application/check-operational-signals.js';
+export type { OperationalSignalsSummary } from './application/check-operational-signals.js';
+export { AlertBrokenAuditChains } from './application/alert-broken-audit-chains.js';
+export type {
+  DatabaseClockProbe,
+  OperationalAlertHistory,
+  OperationalAlerter,
+  OperationalSignalCode,
+  OperationalSignalReader,
+} from './application/ports/operational-signal-ports.js';
+export {
+  PgDatabaseClockProbe,
+  PgOperationalSignalReader,
+} from './infrastructure/pg-operational-signal-reader.js';

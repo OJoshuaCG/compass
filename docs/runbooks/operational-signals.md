@@ -1,0 +1,54 @@
+# Runbook: Señales de operación y alertas a la Raíz
+
+> **Borrador, pendiente de ensayo antes de producción.** El vigilante y su aviso por cadena rota están construidos y probados contra PostgreSQL real (COD-7, [`governance.md`](../business/governance.md) §5); **no se han programado en el servidor ni se ha ensayado la entrega** por correo o Telegram.
+
+Referencias: [`governance.md`](../business/governance.md) §5, [`audit-partitions.md`](audit-partitions.md), [`deployment.md`](../deployment.md) §2.1.
+
+## Objetivo
+
+Que la Raíz de cada organización se entere por su canal de alertas (correo, Telegram o ambos, el que eligió en `/alerts`) cuando una señal de operación se sale de lo normal. Solo se cuentan filas: el aviso lleva un texto fijo y la hora, nunca datos de la auditoría.
+
+## Qué vigila
+
+| Señal | Cuándo alerta | Código | Repite el aviso cada |
+| --- | --- | --- | --- |
+| Pico de ingresos fallidos | **Más de 20** `auth.login_failed` en 5 minutos, por organización | `login_failures_spike` | 1 hora |
+| Pico de negaciones | **Más de 30** negaciones de autorización en 5 minutos, por organización (se cuentan las agrupadas por la auditoría) | `denials_spike` | 1 hora |
+| Desfase del reloj | **Más de 2 segundos** entre el reloj del servidor y el de la base de datos, en cualquier sentido | `clock_skew` | 6 horas |
+| Rotaciones vencidas | **Cualquier** tarea de rotación `pending` o `in_progress` con el plazo ya vencido | `rotations_overdue` | 24 horas |
+| Cadena de auditoría rota | Una organización con la cadena rota en `verify-audit-chain` | `audit_chain_broken` | 20 horas (menos que el cron diario, para no saltarse un día) |
+
+Los umbrales son constantes con nombre en `apps/api/src/modules/maintenance/application/check-operational-signals.ts` (decididos el 2026-12-01). Cambiarlos es cambiar el código, no una variable de entorno.
+
+## Programación
+
+| Comando | Cuándo | Rol de base de datos |
+| --- | --- | --- |
+| `node apps/api/dist/main.check-operational-signals.js` | **Cada 5 minutos** | `iam_app` (`DATABASE_URL`), el mismo archivo de entorno que la purga |
+| `node apps/api/dist/main.verify-audit-chain.js` | Una vez al día (ya está en [`audit-partitions.md`](audit-partitions.md)); ahora además encola la alerta | `iam_app` |
+
+Cada 5 minutos coincide con la ventana de los picos, así que un pico no se escapa entre dos corridas; la deduplicación evita repetir el aviso.
+
+**La entrega depende de que la API corra con `OUTBOX_WORKER_ENABLED=true`**: las alertas se escriben en el outbox y las envía el publicador de la API. Con el publicador apagado se acumulan sin salir.
+
+## Salida del comando
+
+`check-operational-signals` imprime una línea con solo conteos: organizaciones, señales activas (`codigo=numero de organizaciones`), desfase del reloj en milisegundos, alertas encoladas y organizaciones con fallo. Sale con código 1 si alguna organización falló o la base de datos no responde: haz que el cron muestre ese código.
+
+## Cómo responder a cada alerta
+
+- **`login_failures_spike`:** posible ataque de adivinanza de contraseñas o un cliente mal configurado. Mira la auditoría (`auth.login_failed`) por IP y por correo; el bloqueo por fallos ya protege a cada cuenta.
+- **`denials_spike`:** alguien o algo está intentando acciones que no puede. Mira la auditoría (`authz.denied`); puede ser una persona probando permisos.
+- **`clock_skew`:** corrige la sincronización de hora del servidor (NTP). Con el reloj desfasado fallan los códigos de segundo factor y se desordenan los eventos.
+- **`rotations_overdue`:** hay contraseñas que se debían cambiar tras una baja o una revocación y siguen sin cambiarse. Revisa «Tareas de rotación».
+- **`audit_chain_broken`:** **crítica.** La bitácora pudo alterarse. Sigue [`audit-partitions.md`](audit-partitions.md) y el [runbook de fuga de la base de datos](data-breach-response.md); no la ignores aunque el aviso no se repita hasta mañana.
+
+## Qué NO cubre todavía
+
+Quedan fuera de esta entrega (`TODO.md`, COD-24 y COD-25): errores del servicio de claves, el fallo de `audit-partitions` (corre con otro rol, sin alcance por organización), el aviso en tiempo real a la Raíz de los eventos críticos (como el acceso de emergencia), el canal de seguridad por Telegram para Administradores y los destinatarios configurables por tipo de alerta. Hoy todas las alertas van a la Raíz por los canales de `/alerts`.
+
+## Historial de ensayos
+
+| Fecha | Quién | Resultado | Cambios al runbook |
+| --- | --- | --- | --- |
+| (sin ensayar) | | | |
