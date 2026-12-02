@@ -22,6 +22,27 @@ const REUSABLE_SERVER_URL_VARIABLE = 'TEST_DATABASE_ADMIN_URL';
 /** Mismo valor que en `db/tests/global-setup.ts`: los archivos en paralelo abren muchas conexiones. */
 const TEST_MAX_CONNECTIONS = 300;
 
+/** Servidor que levanta `pnpm test:db:start`; si responde, las pruebas lo usan sin configurar nada. */
+const DEFAULT_REUSABLE_SERVER_URL = 'postgres://test:test@127.0.0.1:55432/postgres';
+const REUSABLE_SERVER_PROBE_TIMEOUT_MS = 1000;
+
+async function findReusableServerUrl(): Promise<string | undefined> {
+  const configuredUrl = process.env[REUSABLE_SERVER_URL_VARIABLE];
+  if (configuredUrl) return configuredUrl;
+  const probe = new Client({
+    connectionString: DEFAULT_REUSABLE_SERVER_URL,
+    connectionTimeoutMillis: REUSABLE_SERVER_PROBE_TIMEOUT_MS,
+  });
+  try {
+    await probe.connect();
+  } catch {
+    // Que no responda es el caso normal (nadie lo levantó): se usa un contenedor desechable.
+    return undefined;
+  }
+  await probe.end();
+  return DEFAULT_REUSABLE_SERVER_URL;
+}
+
 /**
  * Las bases `t_*` de una corrida cancelada nadie las borra. Una corrida normal dura minutos, así
  * que pasada esta edad una base de pruebas ya es basura y no la de otra corrida en paralelo.
@@ -126,7 +147,7 @@ async function provisionRoles(adminUrl: string): Promise<void> {
 export default async function setup(project: TestProject): Promise<() => Promise<void>> {
   const runId = randomUUID().replaceAll('-', '').slice(0, 12);
   process.env.TEST_RUN_ID = runId;
-  const reusableUrl = process.env[REUSABLE_SERVER_URL_VARIABLE];
+  const reusableUrl = await findReusableServerUrl();
   const cluster = reusableUrl
     ? useReusableCluster(reusableUrl, runId)
     : await startDisposableCluster();

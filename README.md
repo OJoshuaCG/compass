@@ -56,14 +56,15 @@ Sistema probado: Linux. Cuenta con unos 4 GB de memoria libres y conexión a int
 
 ### Pruebas más ligeras (opcional)
 
-Por defecto cada `pnpm test` levanta y destruye un PostgreSQL en contenedor por paquete (`db` y `api`), en memoria y sin escritura segura a disco (las pruebas no necesitan sobrevivir a una caída). Si corres las pruebas seguido, puedes dejar **un solo** PostgreSQL encendido y reutilizarlo: se evita el arranque y la parada de cada corrida y no quedan contenedores huérfanos si cancelas una.
+**Solo lo afectado, con salida mínima.** `pnpm test:quick` corre solo las pruebas que dependen de lo que cambiaste sin commitear (con `pnpm test:quick HEAD~1`, lo del último commit; cualquier opción de Vitest, como `--project @iam/web`, va después) y no imprime nada por las que pasan: muestra cada falla en pocas líneas (archivo, prueba, qué se esperaba) y una última línea con el conteo, por ejemplo `✓ 145 pruebas en 11 archivos`. Si cambia código compartido (`db/src`, `db/migrations`, `packages/contracts/src`, `package.json` o la configuración de Vitest), corre todo, porque ahí no se puede saber qué depende de qué. No sustituye a `pnpm test`, que sigue siendo la verificación completa al cerrar cada unidad.
 
-1. Levántalo una vez (queda en `127.0.0.1:55432`, con datos solo en memoria; el usuario `test` y su contraseña son de pruebas, no secretos):
-   `podman run -d --name iam-test-db -p 127.0.0.1:55432:5432 --tmpfs /var/lib/postgresql:rw -e POSTGRES_USER=test -e POSTGRES_PASSWORD=test postgres:18-alpine -c fsync=off -c synchronous_commit=off -c full_page_writes=off -c max_connections=300` (con Docker, el mismo comando con `docker`).
-2. Antes de lanzar las pruebas define `TEST_DATABASE_ADMIN_URL=postgres://test:test@127.0.0.1:55432/postgres`. Con esa variable las pruebas lo usan y, al terminar, borran solo las bases de esa corrida (las de una corrida cancelada se borran en la siguiente, pasada una hora). Sin ella todo sigue como antes.
-3. Detenlo cuando no lo uses con `podman stop iam-test-db` (y `podman start iam-test-db` para volver; al borrar el contenedor se pierde todo, y no importa). Mientras está encendido ocupa memoria, del orden de 1 GB tras una corrida completa.
+**Un solo PostgreSQL para las pruebas.** Por defecto cada `pnpm test` levanta y destruye un PostgreSQL en contenedor por paquete (`db` y `api`), en memoria y sin escritura segura a disco (las pruebas no necesitan sobrevivir a una caída). Si corres las pruebas seguido, deja **uno** encendido:
 
-Las pruebas de latencia de la auditoría (`pnpm test:latency`) ignoran esta variable: usan siempre su propio contenedor con escritura segura a disco, porque miden tiempos de bloqueo que una base sin esa escritura escondería. El e2e (`pnpm e2e`) tampoco la usa.
+1. `pnpm test:db:start` lo levanta (o lo reutiliza si ya existe) en `127.0.0.1:55432`, con límite de 4 GB y datos en disco sin `fsync`. El usuario `test` y su contraseña son de pruebas, no secretos. Con Docker: `CONTAINER_ENGINE=docker pnpm test:db:start`.
+2. No hay que configurar nada más: si responde en esa dirección, `pnpm test`, `pnpm test:quick` y `test:integration` lo usan solos y, al terminar, borran solo las bases de su corrida (las de una corrida cancelada se borran en la siguiente, pasada una hora). Con otro servidor, define `TEST_DATABASE_ADMIN_URL` con su URL de administración (debe ser superusuario).
+3. `pnpm test:db:stop` lo apaga. Si lo detienes o se cae, las pruebas vuelven a levantar su contenedor desechable sin avisar.
+
+Las pruebas de latencia de la auditoría (`pnpm test:latency`) ignoran este servidor: usan siempre su propio contenedor con escritura segura a disco, porque miden tiempos de bloqueo que una base sin esa escritura escondería. El e2e (`pnpm e2e`) tampoco lo usa.
 
 ### Probarlo como usuario
 
