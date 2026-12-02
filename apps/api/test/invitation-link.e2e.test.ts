@@ -142,7 +142,9 @@ describe('creating an invitation and receiving its link', () => {
       .data;
     expect(pending.map((i) => i.email)).toContain('smtpdown@il.test');
     const events = await audit('user.invitation_link_revealed');
-    expect(events.at(-1)?.metadata).toEqual({ emailSent: false });
+    // Deja la causa del fallo (solo el nombre de la clase del error, nunca su mensaje) para poder diagnosticarlo.
+    expect(events.at(-1)?.metadata).toEqual({ emailSent: false, emailFailure: 'Error' });
+    expect(JSON.stringify(events.at(-1)?.metadata)).not.toContain('mail provider unavailable');
   });
 
   it('keeps the old behavior of the plain route: a mail failure leaves no invitation behind', async () => {
@@ -360,5 +362,72 @@ describe('resending an invitation and receiving the new link', () => {
     );
     expect(unknown.status).toBeGreaterThanOrEqual(400);
     expect((await root.client.post('/invitations/not-a-uuid/resend-with-link')).status).toBe(422);
+  });
+});
+
+describe('hallazgos de la revisión ciega (PRB-6)', () => {
+  // SENSIBLE (revisión humana): con el enlace el token llega a quien reenvía, no al invitado; si ya no puede otorgar
+  // los roles de la invitación, no debe recibir un enlace que le permita aceptarla con ellos.
+  it('refuses to resend with the link when the sender can no longer grant the roles of the invitation', async () => {
+    const role = await env.db.admin.query<{ id: string }>(
+      `insert into roles (organization_id, name, is_system, permissions, created_by)
+       values ($1, 'prb6-extra', false, array['account.create'], (select id from users where email = 'root@il.test'))
+       returning id`,
+      [orgId],
+    );
+    const roleId = role.rows[0]?.id ?? '';
+    expect((await reauthenticate(adminA)).status).toBe(204);
+    const first = await adminA.client.post<CreateInvitationWithLinkResponse>(
+      '/invitations/with-link',
+      { email: 'prb6-roles@il.test', rank: 3, roleIds: [roleId] },
+    );
+    expect(first.status).toBe(201);
+    // Desde que invitó, el rol ganó un permiso que el Administrador no tiene.
+    await env.db.admin.query(`update roles set permissions = array['org.settings'] where id = $1`, [
+      roleId,
+    ]);
+    env.clock.advance(DENIAL_GROUPING_WINDOW_MS);
+    expect((await reauthenticate(adminA)).status).toBe(204);
+    const mails = env.mailer.sent.length;
+
+    const resent = await adminA.client.post<ProblemDetails>(
+      `/invitations/${first.body.id}/resend-with-link`,
+    );
+
+    expect(resent.status).toBe(403);
+    expect(resent.body.code).toBe('AUTHZ.ROLE_ESCALATION');
+    expect(env.mailer.sent.length).toBe(mails);
+    // La invitación original no se tocó: sigue vigente y nadie recibió otro enlace.
+    expect((await preview(tokenOf(first.body.link))).status).toBe(200);
+  });
+
+  // SENSIBLE (revisión humana): regla 2, el enlace exige `user.invite_link` Y `user.invite`.
+  it('refuses someone who holds user.invite_link but not user.invite', async () => {
+    await env.db.admin.query(
+      // El Líder de la prueba conserva solo el permiso del enlace: sin `user.invite` no debe poder entregarlo.
+      `update roles set permissions = array['user.invite_link']
+        where organization_id = $1 and is_system and name = 'Leader'`,
+      [orgId],
+    );
+    env.clock.advance(DENIAL_GROUPING_WINDOW_MS);
+    // La misma sesión desde otra dirección: el límite de peticiones por dirección ya se agotó con las pruebas anteriores.
+    const fromAnotherAddress = new TestClient(env, '203.0.113.200');
+    fromAnotherAddress.cookie = leaderWithoutLink.client.cookie;
+    fromAnotherAddress.deviceCookie = leaderWithoutLink.client.deviceCookie;
+    const reauthenticated = await fromAnotherAddress.post('/auth/reauth', {
+      code: freshTotp(leaderWithoutLink.secret, env.clock),
+    });
+    expect(reauthenticated.status).toBe(204);
+    const mails = env.mailer.sent.length;
+
+    const response = await fromAnotherAddress.post<ProblemDetails>('/invitations/with-link', {
+      email: 'only-link-target@il.test',
+      rank: 3,
+      roleIds: [],
+    });
+
+    expect(response.status).toBe(403);
+    expect(response.body.code).toBe('AUTHZ.PERMISSION');
+    expect(env.mailer.sent.length).toBe(mails);
   });
 });
