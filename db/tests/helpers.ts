@@ -34,7 +34,8 @@ function withCredentials(
 
 /** Creates an empty database with the grants the migrations expect (no migrations applied). */
 export async function createDatabase(clusterAdminUrl: string): Promise<TestDb> {
-  const name = `t_${randomUUID().replaceAll('-', '')}`;
+  // El prefijo de la corrida permite a `global-setup.ts` borrar solo las bases de esta corrida.
+  const name = `t_${process.env.TEST_RUN_ID ?? 'local'}_${randomUUID().replaceAll('-', '')}`;
   const root = new Client({ connectionString: clusterAdminUrl });
   await root.connect();
   try {

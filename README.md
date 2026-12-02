@@ -54,6 +54,17 @@ Sistema probado: Linux. Cuenta con unos 4 GB de memoria libres y conexión a int
 5. **Pruébalo a mano** con `pnpm stack`. Compila la plataforma, levanta una base de datos temporal, crea una organización de ejemplo y te muestra la dirección de la aplicación (en `localhost`, no en una IP, porque las llaves de acceso lo exigen), el correo y la contraseña de la persona Raíz y la dirección del buzón de pruebas. No genera códigos de emergencia. Los datos se borran al detenerlo con Ctrl+C.
 6. **Si necesitas datos que no se borren**, corre la plataforma en tu equipo conectada a una base de datos de pruebas en otro servidor. Las credenciales van en `.env.local` y `.env.setup.local`, copiados de las plantillas `.env.example` y `.env.setup.example`. Los pasos están en [Correr la API local contra una base de pruebas externa](docs/deployment.md#11-correr-la-api-local-contra-una-base-de-pruebas-externa). Nunca uses ahí una base ni credenciales de producción.
 
+### Pruebas más ligeras (opcional)
+
+Por defecto cada `pnpm test` levanta y destruye un PostgreSQL en contenedor por paquete (`db` y `api`), en memoria y sin escritura segura a disco (las pruebas no necesitan sobrevivir a una caída). Si corres las pruebas seguido, puedes dejar **un solo** PostgreSQL encendido y reutilizarlo: se evita el arranque y la parada de cada corrida y no quedan contenedores huérfanos si cancelas una.
+
+1. Levántalo una vez (queda en `127.0.0.1:55432`, con datos solo en memoria; el usuario `test` y su contraseña son de pruebas, no secretos):
+   `podman run -d --name iam-test-db -p 127.0.0.1:55432:5432 --tmpfs /var/lib/postgresql:rw -e POSTGRES_USER=test -e POSTGRES_PASSWORD=test postgres:18-alpine -c fsync=off -c synchronous_commit=off -c full_page_writes=off -c max_connections=300` (con Docker, el mismo comando con `docker`).
+2. Antes de lanzar las pruebas define `TEST_DATABASE_ADMIN_URL=postgres://test:test@127.0.0.1:55432/postgres`. Con esa variable las pruebas lo usan y, al terminar, borran solo las bases de esa corrida (las de una corrida cancelada se borran en la siguiente, pasada una hora). Sin ella todo sigue como antes.
+3. Detenlo cuando no lo uses con `podman stop iam-test-db` (y `podman start iam-test-db` para volver; al borrar el contenedor se pierde todo, y no importa). Mientras está encendido ocupa memoria, del orden de 1 GB tras una corrida completa.
+
+Las pruebas de latencia de la auditoría (`pnpm test:latency`) ignoran esta variable: usan siempre su propio contenedor con escritura segura a disco, porque miden tiempos de bloqueo que una base sin esa escritura escondería. El e2e (`pnpm e2e`) tampoco la usa.
+
 ### Probarlo como usuario
 
 1. Abre la dirección que imprimió `pnpm stack` y entra con el correo y la contraseña de la Raíz.
@@ -84,6 +95,7 @@ Sistema probado: Linux. Cuenta con unos 4 GB de memoria libres y conexión a int
 | Sondear los buzones de correo entrantes para los códigos de segundo factor (operaciones, con rol y entorno propios; solo si se usan los códigos entrantes). Pasos en el [runbook del sondeo](docs/runbooks/inbound-poll.md) | `pnpm --filter @iam/api inbound-poll` |
 | Correr el proceso generador de códigos TOTP (servicio en escucha con su propio rol de base de datos; en producción es obligatorio y la API le pide los códigos). Pasos en el [runbook](docs/runbooks/totp-generator.md) | `pnpm --filter @iam/api totp-generator` |
 | Vigilar las señales de operación y avisar a la Raíz (picos de ingresos fallidos y de negaciones, desfase del reloj, rotaciones vencidas y eventos críticos de la auditoría; operaciones, cada 5 minutos). Pasos en el [runbook](docs/runbooks/operational-signals.md) | `pnpm --filter @iam/api check-operational-signals` |
+| Vincular los chats de Telegram de quienes reciben los avisos de seguridad (operaciones, cada minuto). Pasos en el [runbook](docs/runbooks/telegram-recipient-linking.md) | `pnpm --filter @iam/api link-telegram-recipients` |
 | Alinear a mano los permisos de los roles de sistema con las plantillas de la versión desplegada. La imagen de producción ya lo hace sola en cada arranque. Pasos en el [runbook de alta](docs/runbooks/provision-organization.md) | `pnpm --filter @iam/api sync-system-roles` |
 | Recifrar los secretos tras rotar la clave de datos de una organización. Pasos en el [runbook de rotación](docs/runbooks/rotate-dek.md) | `pnpm --filter @iam/api reencrypt` |
 

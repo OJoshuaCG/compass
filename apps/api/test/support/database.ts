@@ -33,7 +33,8 @@ function withCredentials(base: string, user: string, password: string, database:
 
 /** Crea una base nueva, la migra como `iam_migrator` (igual que producción) y abre los pools. */
 export async function createTestDatabase(clusterAdminUrl: string): Promise<TestDatabase> {
-  const name = `t_${randomUUID().replaceAll('-', '')}`;
+  // El prefijo de la corrida permite a `global-setup.ts` borrar solo las bases de esta corrida.
+  const name = `t_${process.env.TEST_RUN_ID ?? 'local'}_${randomUUID().replaceAll('-', '')}`;
   const root = new Client({ connectionString: clusterAdminUrl });
   await root.connect();
   await root.query(`create database ${name}`);
