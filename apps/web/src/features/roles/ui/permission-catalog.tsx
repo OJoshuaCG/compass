@@ -4,6 +4,8 @@ export type PermissionCatalogItem = {
   id: string;
   /** Ya traducido. */
   label: string;
+  /** Ya traducido: una línea que explica qué permite. Opcional. */
+  help?: string | undefined;
   /** Ya traducido: el rango más bajo que puede tener el permiso. */
   maxRankLabel: string;
 };
@@ -42,6 +44,9 @@ export function PermissionCatalog({ groups, emptyMessage }: PermissionCatalogPro
               >
                 <span className="text-text">{item.label}</span>
                 <span className="text-text-secondary">{item.maxRankLabel}</span>
+                {item.help !== undefined ? (
+                  <span className="basis-full text-xs text-text-secondary">{item.help}</span>
+                ) : null}
               </li>
             ))}
           </ul>

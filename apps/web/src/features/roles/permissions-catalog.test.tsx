@@ -25,6 +25,8 @@ const CATALOG: PermissionCatalogEntry[] = [
 
 const label = (permission: string) =>
   (es.roles as Record<string, string>)[`permission.${permission}`] ?? permission;
+const help = (permission: string) =>
+  (es.roles as Record<string, string>)[`permission.${permission}.help`] ?? permission;
 const rankText = (rank: 0 | 1 | 2 | 3) =>
   es.roles['permissions.maxRank'].replace(
     '{{rank}}',
@@ -85,6 +87,16 @@ describe('permissions catalog tab', () => {
       .closest('section') as HTMLElement;
     expect(within(credentialArea).getByText(rankText(3))).toBeVisible();
     expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it('shows the help line under each permission', async () => {
+    const user = userEvent.setup();
+    setup(jsonResponse({ data: CATALOG }));
+    renderApp('/roles');
+    await openPermissionsTab(user);
+    for (const { permission } of CATALOG) {
+      expect(await screen.findByText(help(permission))).toBeVisible();
+    }
   });
 
   it('shows the translated error with Retry when the catalog cannot be read', async () => {
