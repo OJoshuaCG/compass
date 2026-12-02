@@ -158,8 +158,8 @@ export class PgShareRepository implements ShareRepository {
 
   async insert(share: NewShare): Promise<void> {
     await this.transactions.current().query(
-      `insert into shares (id, organization_id, resource_type, resource_id, grantee_type, grantee_id, level, expires_at, granted_by)
-       values ($1, nullif(current_setting('app.org_id', true), '')::uuid, 'account', $2, $3, $4, $5, $6, $7)`,
+      `insert into shares (id, organization_id, resource_type, resource_id, grantee_type, grantee_id, level, expires_at, granted_by, reason)
+       values ($1, nullif(current_setting('app.org_id', true), '')::uuid, 'account', $2, $3, $4, $5, $6, $7, $8)`,
       [
         share.id,
         share.accountId,
@@ -168,8 +168,36 @@ export class PgShareRepository implements ShareRepository {
         share.level,
         share.expiresAt,
         share.grantedBy,
+        share.reason ?? null,
       ],
     );
+  }
+
+  async listLiveManagerIds(
+    accountId: string,
+    now: Date,
+    excludeUserId: string,
+  ): Promise<readonly UserId[]> {
+    const result = await this.transactions.current().query<{ user_id: string }>(
+      `select distinct u.id as user_id
+         from shares s
+         join users u on u.status = 'active' and u.id <> $3
+          and (
+            (s.grantee_type = 'user' and u.id = s.grantee_id)
+            or (s.grantee_type = 'group'
+                and exists (select 1 from group_memberships gm
+                             join groups g on g.id = gm.group_id and g.archived_at is null
+                            where gm.group_id = s.grantee_id and gm.user_id = u.id))
+          )
+        where s.resource_type = 'account'
+          and s.resource_id = $1
+          and s.level = 'MANAGE'
+          and s.revoked_at is null
+          and (s.expires_at is null or s.expires_at > $2)
+        order by u.id`,
+      [accountId, now, excludeUserId],
+    );
+    return result.rows.map((row) => row.user_id as UserId);
   }
 
   async revoke(shareId: string, at: Date, revokedBy: UserId): Promise<void> {

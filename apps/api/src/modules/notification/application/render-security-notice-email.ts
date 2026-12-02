@@ -1,7 +1,11 @@
 import type { SecurityNoticeKind, SecurityNoticeMessage } from './ports/mailer.js';
 import type { RenderedEmail } from './render-invitation-email.js';
 
-type NoticeCopy = { readonly subject: string; readonly what: string };
+/**
+ * `action` reemplaza la frase final genérica («si fuiste tú…, cambia tu contraseña») cuando no tiene sentido: por
+ * ejemplo, en el aviso de acceso de emergencia quien lo recibe no hizo nada que reconocer ni cambiar.
+ */
+type NoticeCopy = { readonly subject: string; readonly what: string; readonly action?: string };
 
 const COPY: Record<SecurityNoticeMessage['locale'], Record<SecurityNoticeKind, NoticeCopy>> = {
   'es-MX': {
@@ -24,6 +28,11 @@ const COPY: Record<SecurityNoticeMessage['locale'], Record<SecurityNoticeKind, N
     new_device: {
       subject: 'Iniciaste sesión desde un navegador nuevo',
       what: 'Se inició sesión en tu cuenta desde un navegador que no habíamos visto antes.',
+    },
+    emergency_access: {
+      subject: 'Alguien usó el acceso de emergencia en una cuenta que gestionas',
+      what: 'Una persona con el permiso de acceso de emergencia se concedió acceso de lectura (VIEW) por 1 hora a una cuenta que gestionas.',
+      action: 'Si no lo esperabas, avisa de inmediato a la Raíz o a un Administrador.',
     },
     factors_reset: {
       subject: 'Se restablecieron tus factores de acceso',
@@ -50,6 +59,11 @@ const COPY: Record<SecurityNoticeMessage['locale'], Record<SecurityNoticeKind, N
     new_device: {
       subject: 'You signed in from a new browser',
       what: 'Your account was signed in from a browser we had not seen before.',
+    },
+    emergency_access: {
+      subject: 'Someone used emergency access on an account you manage',
+      what: 'A person with the emergency access permission granted themselves read access (VIEW) for 1 hour to an account you manage.',
+      action: 'If you did not expect it, tell the Root or an Administrator right away.',
     },
     factors_reset: {
       subject: 'Your sign-in factors were reset',
@@ -81,6 +95,7 @@ const escapeHtml = (value: string): string =>
 export function renderSecurityNoticeEmail(message: SecurityNoticeMessage): RenderedEmail {
   const copy = COPY[message.locale][message.kind];
   const actionCopy = ACTION_COPY[message.locale];
+  const closing = copy.action ?? actionCopy.action;
   const when = actionCopy.when(
     new Intl.DateTimeFormat(message.locale, {
       dateStyle: 'long',
@@ -90,9 +105,7 @@ export function renderSecurityNoticeEmail(message: SecurityNoticeMessage): Rende
   );
   return {
     subject: copy.subject,
-    text: [copy.what, when, '', actionCopy.action].join('\n'),
-    html: [copy.what, when, actionCopy.action]
-      .map((line) => `<p>${escapeHtml(line)}</p>`)
-      .join('\n'),
+    text: [copy.what, when, '', closing].join('\n'),
+    html: [copy.what, when, closing].map((line) => `<p>${escapeHtml(line)}</p>`).join('\n'),
   };
 }

@@ -14,7 +14,7 @@ export interface EmergencyAlertMessage {
 
 /**
  * Cambios de seguridad de la propia cuenta que se avisan a la persona (TODO G5). `totp_removed` (baja del
- * factor de aplicación) y `new_device` (navegador nuevo) y `factors_reset` salen por el outbox; los demás se envían después del _commit_ con mejor esfuerzo.
+ * factor de aplicación) y `new_device` (navegador nuevo) `factors_reset` y `emergency_access` salen por el outbox; los demás se envían después del _commit_ con mejor esfuerzo.
  */
 export type SecurityNoticeKind =
   | 'recovery_code_used'
@@ -22,7 +22,8 @@ export type SecurityNoticeKind =
   | 'passkey_removed'
   | 'totp_removed'
   | 'new_device'
-  | 'factors_reset';
+  | 'factors_reset'
+  | 'emergency_access';
 
 /**
  * Aviso a la persona de un cambio en sus propios factores. Dice qué pasó y cuándo; no incluye

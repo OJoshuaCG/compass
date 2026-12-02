@@ -233,12 +233,23 @@ export type {
   ImportCredentialsRequest,
 } from './credential-import.js';
 export {
+  EMERGENCY_ACCESS_DURATION_MINUTES,
+  EMERGENCY_ACCESS_REASON_MAX_LENGTH,
+  EMERGENCY_ACCESS_REASON_MIN_LENGTH,
   SHARE_GRANTEE_TYPES,
   createShareRequestSchema,
+  emergencyAccessRequestSchema,
+  emergencyAccessResponseSchema,
   shareGranteeTypeSchema,
   shareSchema,
 } from './shares.js';
-export type { CreateShareRequest, Share, ShareGranteeType } from './shares.js';
+export type {
+  CreateShareRequest,
+  EmergencyAccessRequest,
+  EmergencyAccessResponse,
+  Share,
+  ShareGranteeType,
+} from './shares.js';
 export {
   OTPAUTH_URI_MAX_LENGTH,
   TOTP_ALGORITHMS,

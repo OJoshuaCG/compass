@@ -11,6 +11,7 @@ const KINDS: readonly SecurityNoticeKind[] = [
   'totp_removed',
   'new_device',
   'factors_reset',
+  'emergency_access',
 ];
 
 describe('renderSecurityNoticeEmail', () => {
@@ -29,8 +30,34 @@ describe('renderSecurityNoticeEmail', () => {
     });
 
     expect(spanish.subject).not.toBe(english.subject);
+    if (kind === 'emergency_access') return;
     expect(spanish.text).toContain('Si no lo reconoces');
     expect(english.text).toContain('do not recognize');
+  });
+
+  // El aviso de acceso de emergencia lo recibe quien gestiona la cuenta: no hizo nada que reconocer ni que cambiar, así
+  // que NO lleva la frase genérica de «cambia tu contraseña». Tampoco manda a «revisar la auditoría»: quien gestiona
+  // una cuenta puede ser un Operador que no la ve.
+  it('emergency access tells the manager to warn the Root or an Administrator, not to change a password', () => {
+    const spanish = renderSecurityNoticeEmail({
+      to: 'a@x.test',
+      locale: 'es-MX',
+      kind: 'emergency_access',
+      occurredAt: OCCURRED_AT,
+    });
+    const english = renderSecurityNoticeEmail({
+      to: 'a@x.test',
+      locale: 'en-US',
+      kind: 'emergency_access',
+      occurredAt: OCCURRED_AT,
+    });
+
+    expect(spanish.text).toContain('avisa de inmediato a la Raíz o a un Administrador');
+    expect(spanish.text).not.toContain('contraseña');
+    expect(spanish.text).not.toContain('auditoría');
+    expect(english.text).toContain('tell the Root or an Administrator right away');
+    expect(english.text).not.toContain('password');
+    expect(english.text).not.toContain('audit');
   });
 
   it('gives a different subject to each kind of change', () => {

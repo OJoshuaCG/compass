@@ -19,7 +19,8 @@ Este documento explica cómo el sistema decide si una persona puede hacer algo: 
 | Ver el catálogo de permisos y a partir de qué rango se pueden tener | **Funciona.** Segunda pestaña de «Roles y permisos» |
 | Asignar roles a una persona ya existente y darle un permiso especial | **Funciona** desde el equipo. Exige poder asignar roles, confirmar la identidad hace poco y tener uno mismo todos los permisos que se otorgan. Un permiso especial no cambia a la persona de rol: se suma a los que ya tiene y se retira desde el mismo lugar |
 | Niveles de compartición, vencimientos y revocación | **Funcionan** (fase 1b) |
-| Acceso temporal con aprobación y acceso de emergencia | **Pendiente** (fase 1c; el acceso temporal es COD-6 en [`TODO.md`](../../TODO.md)) |
+| Acceso de emergencia | **Funciona** desde el inventario de cuentas (sección 9) |
+| Acceso temporal con aprobación | **Pendiente** (fase 1c; es COD-6 en [`TODO.md`](../../TODO.md)) |
 
 ## Contenido
 
@@ -297,6 +298,8 @@ Es la salida controlada para urgencias, sin que existan accesos silenciosos.
 
 Como concede VIEW y no MANAGE, con este acceso **no** se puede exportar el secreto de segundo factor, compartir ni editar: solo ver, incluida la contraseña.
 
+**Cómo funciona hoy (decidido el 2026-12-01).** La persona abre el inventario de cuentas, elige «Acceso de emergencia» en la cuenta, escribe un motivo (al menos 10 caracteres) y se reautentica. El sistema le concede VIEW por **1 hora fija**; no se renueva solo: pasada la hora termina, y pedir otra deja otro evento en la auditoría. Si ya tiene un acceso directo vigente a esa cuenta, se niega (no lo sustituye ni lo amplía). El aviso por correo va a **quienes gestionan la cuenta hoy** (MANAGE vigente, directo o por un grupo no archivado) y **no** dice cuál es la cuenta ni el motivo; la auditoría guarda el motivo. **Pendiente (COD-7):** el aviso en tiempo real a la Raíz, que hoy solo ve el evento en la auditoría.
+
 **Ejemplo.** Pedro (Administrador con el permiso) necesita revelar una contraseña de una cuenta que gestiona Luis, quien está de vacaciones. Pedro se reautentica, escribe "Cliente reporta cuenta bloqueada; Luis fuera de oficina" y obtiene VIEW por 1 hora. Luis y los gestores reciben el aviso, y la Raíz ve el evento crítico. Pasada la hora, el acceso termina solo.
 
 ## 10. Reglas numeradas
@@ -324,7 +327,7 @@ Como concede VIEW y no MANAGE, con este acceso **no** se puede exportar el secre
 | --- | --- | --- |
 | 1 | Qué permisos incluye por defecto la plantilla de Líder y la de Operador | El plan indica "conjuntos por defecto" sin enumerarlos. **Resuelta:** cada plantilla trae lo que su rango puede tener, salvo que el Operador **no** puede revelar contraseñas por defecto (decisión B5; ver la sección de plantillas). Las plantillas del sistema se actualizan solas en cada arranque |
 | 2 | Si el vencimiento de una compartición que ya tuvo una revelación debe también generar tarea de rotación | El plan solo la prevé al revocar y en las bajas |
-| 3 | Si el acceso de emergencia puede renovarse pasada la hora | El plan fija 1 hora, sin hablar de renovación |
+| 3 | Si el acceso de emergencia puede renovarse pasada la hora | **Resuelta (2026-12-01):** no se renueva solo; se puede pedir otro, y cada uno deja su evento |
 | 4 | Cuál es la lista cerrada de eventos que cuentan como "uso" de un secreto en la auditoría ligera (copiar el usuario, código de segundo factor) frente a la auditoría completa | Define el volumen y la utilidad de la auditoría |
 | 5 | Cómo se retira o archiva un rol personalizado que ya está asignado a personas | El plan define cómo se crea y se asigna, no cómo se retira. **La implementación asumió** que archivar un rol le quita su efecto en los permisos de quien lo tiene y lo excluye de invitaciones nuevas. Pendiente de confirmar con el negocio |
 | 6 | Si una persona que está en estado "invitada" debe poder ejercer algún permiso antes de completar su alta | **La implementación asumió** que no: solo las personas activas ejercen permisos |

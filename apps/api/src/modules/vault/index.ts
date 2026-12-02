@@ -11,6 +11,11 @@ export {
   ROTATION_TASK_DUE_DAYS,
 } from './application/manage-shares.js';
 export type { ManageSharesDeps } from './application/manage-shares.js';
+export { GrantEmergencyAccess } from './application/grant-emergency-access.js';
+export type {
+  EmergencyAccessNoticeQueue,
+  GrantEmergencyAccessDeps,
+} from './application/grant-emergency-access.js';
 export { ManageSavedViews } from './application/manage-saved-views.js';
 export type {
   CreateSavedViewInput,

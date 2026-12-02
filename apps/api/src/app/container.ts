@@ -135,6 +135,7 @@ import {
   PgRotationTaskStore,
   ManageAccounts,
   ManageSavedViews,
+  GrantEmergencyAccess,
   ManageShares,
   ManageCredentials,
   EnqueuePendingTotpNotices,
@@ -699,6 +700,24 @@ export function buildContainer(options: ContainerOptions) {
       authorizer,
       accounts: new PgAccountRepository(uow),
       shares: shareRepository,
+      ids,
+      audit,
+      clock,
+    }),
+    grantEmergencyAccess: new GrantEmergencyAccess({
+      context: requestContext,
+      uow,
+      authorizer,
+      accounts: new PgAccountRepository(uow),
+      shares: shareRepository,
+      // El aviso a quienes gestionan la cuenta sale por el outbox, en la transacción del acceso (ADR 0035).
+      notices: (() => {
+        const queue = new PgSecurityNoticeQueue(uow);
+        return {
+          enqueue: ({ userId, occurredAt }) =>
+            queue.enqueue({ userId, kind: 'emergency_access', occurredAt }),
+        };
+      })(),
       ids,
       audit,
       clock,

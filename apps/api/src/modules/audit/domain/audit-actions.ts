@@ -105,6 +105,9 @@ export const AUDIT_METADATA_ALLOWLIST: Readonly<Record<string, readonly string[]
   // `null` si no caduca; `rotationTasks` cuenta las tareas de rotación que dejó revocar tras una revelación.
   'share.granted': ['level', 'granteeType', 'granteeId', 'expiresAt'],
   'share.revoked': ['level', 'granteeType', 'granteeId', 'rotationTasks'],
+  // Acceso de emergencia (COD-14): VIEW por una hora. `reason` es el motivo escrito de quien lo pidió, `expiresAt` el
+  // vencimiento y `notified` cuántas personas que gestionan la cuenta recibieron el aviso.
+  'share.emergency_granted': ['level', 'expiresAt', 'reason', 'notified'],
   // Códigos entrantes (ADR 0045). Solo ids opacos y conteos: nunca direcciones, asuntos, códigos ni enlaces.
   // `sourceId` y `viewId` son los ids de la fuente y de la vista; `level` es el nivel de la compartición.
   'inbound.source_created': ['channel'],
