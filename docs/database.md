@@ -719,6 +719,24 @@ El plan retenía 2 años en línea y más en archivo; el dueño decidió el 2026
 - Antes de retirar una partición, guardar un **punto de control** por organización (`audit_chain_checkpoints`: `organization_id, seq, hash`) para que `audit_verify_chain()` pueda arrancar desde él en lugar de exigir el génesis.
 - La verificación de la exportación y el rol de archivado los revisa seguridad; la política de retención final queda en la lista de decisiones pendientes (validar con el área legal).
 
+### 8.6 Medición de la lectura de la auditoría con volumen (PRB-7, 2026-12-02)
+
+`PgAuditEventReader.list` con alcance de subárbol arma sus condiciones con `or` y subconsultas. Se midió con `EXPLAIN (ANALYZE, BUFFERS)` en una base de pruebas generada (nunca producción): **3 000 000 de eventos en 30 días** de una organización con 297 personas (8 Administradores, 48 Líderes y 240 Operadores), 3 000 cuentas, 9 000 credenciales y 50 recursos que gestiona la persona que lee; páginas de 50 filas.
+
+| Consulta | Ejecución |
+| --- | --- |
+| Raíz (toda la organización), primera página | 0.8 ms |
+| Subárbol de 36 personas, primera página, categoría «negadas» y página profunda | 3.7 a 4.6 ms |
+| Subárbol con búsqueda de texto que sí coincide | 19.7 ms |
+| **Peor caso:** persona sin eventos propios, sin subárbol y sin recursos, primera página | **1 484 ms** |
+| Peor caso con categoría «negadas» | 910 ms |
+| Peor caso: subárbol con búsqueda de texto sin coincidencias | 4 571 ms |
+
+- **El plan no es patológico:** recorre en orden inverso el índice `(organization_id, seq)` y aplica el alcance como filtro. Cuando muchos eventos cumplen el alcance, la página se llena en milisegundos. Cuando casi ninguno lo cumple, el filtro descarta todas las filas del periodo (3 000 000 en el peor caso): el costo crece de forma lineal con los eventos del periodo y los índices por persona y por objeto no se usan (el planificador prefiere el orden por `seq`).
+- **Qué significa hoy:** hasta cerca de 1 000 000 de eventos en 30 días el peor caso queda en torno a medio segundo. Con 3 000 000, 1 a 5 segundos. No hace falta cambiar la consulta antes de la puerta de producción; sí vigilar la latencia de `GET /audit` de quienes leen su ámbito.
+- **Si el volumen o la latencia lo piden**, en este orden: (1) acortar el periodo por omisión; (2) un `statement_timeout` en esta lectura; (3) reescribir el alcance como la unión de tres lecturas por índice (por persona, por objeto y por recurso gestionado) ordenadas por `seq` y fusionadas, con sus propias pruebas de aislamiento por alcance.
+- **Límites de la medición:** PostgreSQL con datos en memoria (`tmpfs`, `fsync=off`), así que no mide el costo de leer del disco en frío; los eventos cayeron en la partición antigua (`audit_events_legacy`, que cubría el periodo) y no en particiones mensuales (el plan es el mismo, con una fusión ordenada más); distribución uniforme de actores y objetos. Repetir en un entorno de staging con datos reales antes de la prueba de penetración si el volumen esperado supera el millón al mes.
+
 ## 9. Estado final (fases 2 a 7)
 
 Cómo quedará la base de datos al terminar la hoja de ruta. Las tablas de esta sección **no existen todavía**, salvo las de la fase 4 (correos), que ya existen con otros nombres y están en §5.7: solo se documentan para que nombres y relaciones no choquen. Todas seguirán las mismas convenciones (UUIDv7, `organization_id`, índice compuesto, `ENABLE + FORCE RLS` y política en la misma migración) y cada una llega con su prueba de aislamiento.

@@ -216,7 +216,7 @@ Dos rutas con sesión completa, en `modules/audit/interface/audit.controller.ts`
 - **Nombres:** el de las personas se resuelve siempre; el de cuentas y credenciales, solo para `audit.read_all`, porque quien lee su ámbito puede no tener acceso a esa cuenta.
 - **Leer no escribe un evento** por consulta; las negaciones sí quedan. Una acción sin categoría (`credential.username_copied`, `account.*`, `integration.*`) solo aparece sin filtro de tipo.
 - **Aislamiento:** la consulta filtra por la organización de la petición y RLS lo impone por debajo; las pruebas de `test/audit-read.integration.test.ts` y `test/audit-read.e2e.test.ts` (marcadas `SENSIBLE`) cubren dos organizaciones, el subárbol a tres niveles, MANAGE por grupo, vencido o revocado, y el cursor fuera de rango.
-- Pendiente: exportación a CSV, línea de tiempo por persona, cuenta y credencial (`TODO.md` COD-19 y COD-20) y medir la consulta con volumen real (PRB-7).
+- Pendiente: exportación a CSV, línea de tiempo por persona, cuenta y credencial (`TODO.md` COD-19 y COD-20); la consulta ya se midió con 3 000 000 de eventos en 30 días (`docs/database.md` §8.6, PRB-7).
 
 ### 3.11 Tareas de rotación tras una baja (COD-8)
 

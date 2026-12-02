@@ -30,7 +30,6 @@ Estado verificado contra el código el 2026-11-30, sin ejecutar pruebas porque n
 | --- | --- | --- | --- | --- |
 | PRB-1 | Dejar `pnpm test` y `pnpm e2e` completos en verde. Corrida del 2026-11-30 (ver `docs/handoff.md` §1): todo en verde; la latencia de auditoría corre aparte con `pnpm test:latency` (decisión de la persona dueña, 2026-11-30) | Transversal | sí | — |
 | PRB-2 | e2e de navegador que todavía no existen: compartir con persona y con grupo (necesita una segunda persona registrada); flujos del 2FA que faltan (el bloqueo escalonado tras códigos incorrectos y su desbloqueo por otra persona, que necesita una segunda persona); permisos especiales y diálogo «Acceso»; enlace de invitación; `/setup` (necesita otra pila con `FIRST_SETUP_TOKEN`); borrado y vista previa de correo (necesita un servidor IMAP de pruebas); flujo SSO real. Ya cubiertos el 2026-11-30: etiquetas, búsqueda, vistas guardadas, inventario, grupos y el segundo factor (clave manual, código incorrecto, código a demanda, exportar con motivo y retirar) | Transversal | sí | `odd/tasks/e2e-import-specs.md`, `e2e/tests/vault-accounts-search.spec.ts` |
-| PRB-7 | Medir con volumen real (millones de eventos, 30 días) la consulta de lectura de auditoría con alcance de subárbol: las condiciones `or` con subconsultas pueden impedir el uso de los índices por objeto y por persona. Con `EXPLAIN (ANALYZE, BUFFERS)` en una copia, no en producción | Gobernanza | sí | `apps/api/src/modules/audit/infrastructure/pg-audit-event-reader.ts` |
 
 ## Revisión humana
 
