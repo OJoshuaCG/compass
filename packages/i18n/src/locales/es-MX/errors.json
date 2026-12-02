@@ -37,6 +37,7 @@
   "INTEGRATIONS.ARCHIVED": "La integración está archivada y ya no se puede modificar.",
   "INTEGRATIONS.NOT_CONFIGURED": "La integración no tiene credencial guardada (token o contraseña). Guárdala antes de enviar una prueba.",
   "INTEGRATIONS.SECURITY_CHANNEL_MISSING": "Aún no hay un bot de seguridad configurado. Configúralo antes de vincular tu Telegram.",
+  "INTEGRATIONS.TEST_NOT_SUPPORTED": "Este canal no tiene un chat al que enviar una prueba: cada persona vincula el suyo.",
   "INTEGRATIONS.ALERT_CHANNEL_REQUIRED": "Deja al menos un canal encendido (correo o Telegram) para que la Raíz se entere cuando la plataforma falle.",
   "ACCOUNT.ARCHIVED": "La cuenta está archivada y ya no admite cambios.",
   "SHARE.ALREADY_EXISTS": "Esa persona o grupo ya tiene acceso a la cuenta. Revoca el acceso actual antes de compartir con otro nivel.",

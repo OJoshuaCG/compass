@@ -16,7 +16,8 @@ const integrationNameInputSchema = z.string().min(1).max(400);
 export const createTelegramIntegrationRequestSchema = z.object({
   kind: telegramIntegrationKindSchema,
   name: integrationNameInputSchema,
-  chatId: chatIdInputSchema,
+  /** Solo el canal de infraestructura lo pide; en el de seguridad cada persona vincula el suyo. */
+  chatId: chatIdInputSchema.optional(),
   botToken: botTokenInputSchema,
 });
 export type CreateTelegramIntegrationRequest = z.infer<
@@ -25,7 +26,7 @@ export type CreateTelegramIntegrationRequest = z.infer<
 
 export const updateTelegramIntegrationRequestSchema = z.object({
   name: integrationNameInputSchema,
-  chatId: chatIdInputSchema,
+  chatId: chatIdInputSchema.optional(),
 });
 export type UpdateTelegramIntegrationRequest = z.infer<
   typeof updateTelegramIntegrationRequestSchema

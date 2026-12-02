@@ -150,6 +150,15 @@ const alertsRoute = createRoute({
   component: lazyRouteComponent(() => import('../routes/alerts-route'), 'AlertsRoute'),
 });
 
+const securityAlertsRoute = createRoute({
+  getParentRoute: () => appLayout,
+  path: '/security-alerts',
+  component: lazyRouteComponent(
+    () => import('../routes/security-alerts-route'),
+    'SecurityAlertsRoute',
+  ),
+});
+
 const groupsRoute = createRoute({
   getParentRoute: () => appLayout,
   path: '/groups',
@@ -335,6 +344,7 @@ const routeTree = rootRoute.addChildren([
     sessionsRoute,
     securityRoute,
     alertsRoute,
+    securityAlertsRoute,
     rootTransferRoute,
     groupsRoute,
     oidcClientsRoute,

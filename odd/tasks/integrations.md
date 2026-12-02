@@ -1,6 +1,6 @@
 # Integraciones configurables: Telegram y SMS por consulta (INT)
 
-**Estado (2026-11-30):** EN CURSO. Hechos T1, T2, T3 (canal de infraestructura por Telegram) y el SMTP por organización (`smtp-mail-settings.md`). Pendiente: COD-25 (T4, canal de seguridad y su pantalla; los detectores de señales ya existen, COD-7), PRB-6 (jueces y mutación de T3), REV-3 (hojas de revisión), REV-2 (`/alerts` a 375, 768, 1024 y 1440 px). T5 (SMS) diferido a v1.1 (ver TODO.md).
+**Estado (2026-11-30):** EN CURSO. Hechos T1, T2, T3 (canal de infraestructura por Telegram) y el SMTP por organización (`smtp-mail-settings.md`). T4 y la pantalla del canal de seguridad (COD-25, 2026-12-02) hechas. Pendiente: COD-26 (borrar el chat al desactivar a una persona), PRB-6 (jueces y mutación de T3), REV-3 (hojas de revisión), REV-2 (`/alerts` a 375, 768, 1024 y 1440 px). T5 (SMS) diferido a v1.1 (ver TODO.md).
 
 Diseño: [ADR 0047](../../docs/adr/0047-user-configured-integrations.md) (Aceptada, 2026-11-03). Trabajo sobre **rutas protegidas** (configuración de integraciones, secretos de integraciones y sus permisos), encargado de forma explícita por el dueño el 2026-11-03. Rama: `main` (no se crean ramas sin permiso). Estrategia de entrega: `ask-on-risk`. Pruebas: `pnpm --filter <paquete> test`, ejecutadas solo por el agente `test-runner` bajo el Finalize Pipeline.
 
@@ -20,9 +20,9 @@ Diseño: [ADR 0047](../../docs/adr/0047-user-configured-integrations.md) (Acepta
 | T1 | S5 | inline | hecha, 9/9 pruebas (test-runner); sin commit | |
 | T2 | S1-S3 | inline | escrita; jueces A y B hechos (coinciden en 3 hallazgos, corregidos); pruebas de la corrección en curso; mutación y hoja de revisión humana pendientes | db77334 |
 | T3 | S1, S2 | inline | parcial: cliente HTTPS saliente y envío a Telegram, migración 0032 (aislamiento probado), almacén de secretos cifrados, recifrador, acciones de auditoría (6 pruebas), notificador de infraestructura conectado a la cola, casos de uso `ManageTelegramIntegrations` (permiso por canal, reautenticación, auditoría), contratos zod, controlador `integrations/telegram` (sin caché) y cableado en container/módulo; tipos y lint en verde. Pruebas con base real hechas (67614bb). Faltan: jueces + mutación (PRB-6), hoja de revisión humana (REV-3); las rutas de `/integrations/smtp` ya están en la matriz de autorización (2026-11-30) | 20449c9, 67614bb |
-| T4 | S2 | inline | pendiente: COD-25 (los detectores de COD-7 ya existen) | |
+| T4 | S2 | inline | hecha (COD-25, 2026-12-02): destinatarios con su propio chat y código de un solo uso, comando `link-telegram-recipients`, envío de los 5 eventos críticos desde el outbox; commits fa1f730, 25628bd, a87d497, 2c4c326 y el de la pantalla; faltan jueces del cierre del lote, mutación y hoja de revisión humana (REV-3) | |
 | T5 | S4 | inline | diferida a v1.1 (SMS, a la espera del proveedor) | |
-| T6 | S3 | inline | parcial: `/alerts` con Telegram de infraestructura y SMTP hecho; faltan la pantalla del canal de seguridad (COD-7) y la de SMS (diferida) | |
+| T6 | S3 | inline | parcial: `/alerts` con Telegram de infraestructura y SMTP hecho; `/security-alerts` hecho (bot de seguridad, Mi Telegram y destinatarios); falta la de SMS (diferida) | |
 
 - **T1** Función única de censura de identificadores, con pruebas de casos límite. Archivos nuevos.
 - **T2** Permisos `alerts.infra.manage` (techo 0) y `alerts.security.manage` (techo 1): catálogo, techo, migración que redefine `permission_rank_ceiling()`, etiquetas i18n.

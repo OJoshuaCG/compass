@@ -54,10 +54,11 @@ function buildHarness(options: Options = {}) {
   );
   const existing = options.existing === undefined ? infraRecord() : options.existing;
 
-  const insert = vi.fn((input: { kind: IntegrationRecord['kind']; name: string; chatId: string }) =>
-    Promise.resolve(infraRecord({ ...input, id: 'new-id', hasBotToken: false })),
+  const insert = vi.fn(
+    (input: { kind: IntegrationRecord['kind']; name: string; chatId: string | null }) =>
+      Promise.resolve(infraRecord({ ...input, id: 'new-id', hasBotToken: false })),
   );
-  const update = vi.fn((id: string, changes: { name: string; chatId: string }) =>
+  const update = vi.fn((id: string, changes: { name: string; chatId: string | null }) =>
     Promise.resolve(infraRecord({ id, ...changes })),
   );
   const archive = vi.fn((id: string) => Promise.resolve(infraRecord({ id, status: 'archived' })));
@@ -167,13 +168,33 @@ describe('ManageTelegramIntegrations.create', () => {
     expect(result).toMatchObject({ ok: true, value: { hasBotToken: true } });
   });
 
-  it('uses the security permission for the security channel', async () => {
+  it('uses the security permission for the security channel, which has no chat of its own', async () => {
     const harness = buildHarness({ allowedPermissions: ['alerts.security.manage'] });
+    const withoutChat = { name: createInput.name, botToken: createInput.botToken };
 
-    const result = await harness.useCase.create({ ...createInput, kind: 'telegram_security' });
+    const result = await harness.useCase.create({ ...withoutChat, kind: 'telegram_security' });
 
     expect(result.ok).toBe(true);
     expect(harness.require).toHaveBeenCalledWith({ permission: 'alerts.security.manage' });
+    expect(harness.insert).toHaveBeenCalledWith(expect.objectContaining({ chatId: null }));
+  });
+
+  it('rejects a chat id on the security channel and a missing one on the infrastructure channel', async () => {
+    const security = buildHarness({ allowedPermissions: ['alerts.security.manage'] });
+    const withoutChat = { name: createInput.name, botToken: createInput.botToken };
+
+    const withChat = await security.useCase.create({ ...createInput, kind: 'telegram_security' });
+    const infraHarness = buildHarness();
+    const infra = await infraHarness.useCase.create({ ...withoutChat, kind: 'telegram_infra' });
+
+    for (const result of [withChat, infra]) {
+      expect(result).toMatchObject({
+        ok: false,
+        error: { code: 'VALIDATION.FAILED', meta: { field: 'chatId' } },
+      });
+    }
+    expect(security.insert).not.toHaveBeenCalled();
+    expect(infraHarness.insert).not.toHaveBeenCalled();
   });
 
   it('denies an Administrator (security only) the infrastructure channel without writing anything', async () => {
@@ -251,6 +272,61 @@ describe('ManageTelegramIntegrations.update', () => {
       action: 'integration.updated',
       metadata: { kind: 'telegram_infra', changedFields: 'chatId' },
     });
+  });
+
+  const securityRecord = (overrides: Partial<IntegrationRecord> = {}) =>
+    infraRecord({ kind: 'telegram_security', chatId: null, ...overrides });
+
+  it('renames a security channel without a chat and refuses to give it one', async () => {
+    const harness = buildHarness({
+      existing: securityRecord(),
+      allowedPermissions: ['alerts.security.manage'],
+    });
+
+    const renamed = await harness.useCase.update(infraRecord().id, { name: 'Seguridad' });
+    const withChat = await harness.useCase.update(infraRecord().id, {
+      name: 'Seguridad',
+      chatId: CHAT_ID,
+    });
+
+    expect(renamed.ok).toBe(true);
+    expect(harness.update).toHaveBeenCalledWith(infraRecord().id, {
+      name: 'Seguridad',
+      chatId: null,
+    });
+    expect(withChat).toMatchObject({
+      ok: false,
+      error: { code: 'VALIDATION.FAILED', meta: { field: 'chatId' } },
+    });
+    expect(harness.update).toHaveBeenCalledOnce();
+  });
+
+  // Hallazgo de los jueces: un canal de seguridad creado antes del cambio puede traer un chat que nadie confirmó.
+  it('editing a legacy security channel that still has a chat removes it and audits the field name', async () => {
+    const harness = buildHarness({
+      existing: securityRecord({ chatId: CHAT_ID }),
+      allowedPermissions: ['alerts.security.manage'],
+    });
+
+    await harness.useCase.update(infraRecord().id, { name: 'Alertas' });
+
+    expect(harness.update).toHaveBeenCalledWith(infraRecord().id, {
+      name: 'Alertas',
+      chatId: null,
+    });
+    expect(harness.record.mock.calls[0]?.[0]).toMatchObject({
+      metadata: { kind: 'telegram_security', changedFields: 'chatId' },
+    });
+    expect(JSON.stringify(harness.record.mock.calls)).not.toContain(CHAT_ID);
+  });
+
+  it('an infrastructure channel still needs its chat on update', async () => {
+    const harness = buildHarness();
+
+    const result = await harness.useCase.update(infraRecord().id, { name: 'Alertas' });
+
+    expect(result).toMatchObject({ ok: false, error: { code: 'VALIDATION.FAILED' } });
+    expect(harness.update).not.toHaveBeenCalled();
   });
 
   it('does not write or audit when nothing changed', async () => {
@@ -335,6 +411,19 @@ describe('ManageTelegramIntegrations.archive', () => {
 });
 
 describe('ManageTelegramIntegrations.sendTest', () => {
+  it('refuses to send a test through the security channel: it has no chat of its own', async () => {
+    const harness = buildHarness({
+      existing: infraRecord({ kind: 'telegram_security', chatId: null }),
+      allowedPermissions: ['alerts.security.manage'],
+    });
+
+    const result = await harness.useCase.sendTest('x');
+
+    expect(result).toMatchObject({ ok: false, error: { code: 'INTEGRATIONS.TEST_NOT_SUPPORTED' } });
+    expect(harness.send).not.toHaveBeenCalled();
+    expect(harness.record).not.toHaveBeenCalled();
+  });
+
   it('sends a fixed text with the decrypted token and audits success', async () => {
     const harness = buildHarness();
 

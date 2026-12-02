@@ -24,7 +24,8 @@ export interface StoredIntegrationSecret {
 export interface NewIntegration {
   readonly kind: TelegramIntegrationKind;
   readonly name: string;
-  readonly chatId: string;
+  /** `null` en el canal de seguridad: el chat es de cada destinatario, no del canal. */
+  readonly chatId: string | null;
   readonly createdBy: string;
 }
 
@@ -37,7 +38,7 @@ export interface IntegrationRepository {
   insert(integration: NewIntegration): Promise<IntegrationRecord>;
   update(
     integrationId: string,
-    changes: { readonly name: string; readonly chatId: string },
+    changes: { readonly name: string; readonly chatId: string | null },
   ): Promise<IntegrationRecord>;
   archive(integrationId: string, archivedAt: Date): Promise<IntegrationRecord>;
   findSecret(

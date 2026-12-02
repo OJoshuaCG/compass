@@ -113,7 +113,8 @@ export class PgIntegrationRepository implements IntegrationRepository {
       `with inserted as (
          insert into integrations (organization_id, kind, name, config, created_by)
          values (nullif(current_setting('app.org_id', true), '')::uuid, $1, $2,
-                 jsonb_build_object('chatId', $3::text), $4)
+                 case when $3::text is null then '{}'::jsonb
+                      else jsonb_build_object('chatId', $3::text) end, $4)
          returning id, organization_id, kind, name, status, config, created_at, updated_at
        )
        select inserted.id,
@@ -132,12 +133,13 @@ export class PgIntegrationRepository implements IntegrationRepository {
 
   async update(
     integrationId: string,
-    changes: { readonly name: string; readonly chatId: string },
+    changes: { readonly name: string; readonly chatId: string | null },
   ): Promise<IntegrationRecord> {
     await this.transactions.current().query(
       `update integrations
           set name = $2,
-              config = jsonb_set(config, '{chatId}', to_jsonb($3::text)),
+              config = case when $3::text is null then config - 'chatId'
+                            else jsonb_set(config, '{chatId}', to_jsonb($3::text)) end,
               version = version + 1
         where id = $1`,
       [integrationId, changes.name, changes.chatId],

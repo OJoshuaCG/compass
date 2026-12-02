@@ -8,6 +8,11 @@ import {
   type SmtpSettingsResponse,
   type SmtpTestResult,
   type UpdateSmtpSettingsRequest,
+  securityLinkCodeResponseSchema,
+  securityRecipientsResponseSchema,
+  type SecurityAlertEventCodeValue,
+  type SecurityLinkCodeResponse,
+  type SecurityRecipientsResponse,
   telegramIntegrationSchema,
   telegramIntegrationsResponseSchema,
   telegramTestResultSchema,
@@ -20,7 +25,7 @@ import {
   type UpdateTelegramIntegrationRequest,
 } from '@iam/contracts';
 
-import { apiClient, type ApiClient } from '../../../shared/api';
+import { apiClient, noContentSchema, type ApiClient } from '../../../shared/api';
 
 /** Fábrica de claves de integraciones (docs/frontend.md §7.3). */
 export const integrationsKeys = {
@@ -28,6 +33,7 @@ export const integrationsKeys = {
   alertSettings: () => [...integrationsKeys.all, 'alert-settings'] as const,
   telegram: () => [...integrationsKeys.all, 'telegram'] as const,
   smtp: () => [...integrationsKeys.all, 'smtp'] as const,
+  securityRecipients: () => [...integrationsKeys.all, 'security-recipients'] as const,
 };
 
 const ALERT_SETTINGS_PATH = '/integrations/alert-settings';
@@ -117,6 +123,46 @@ export function archiveTelegramIntegration(
   client: ApiClient = apiClient,
 ): Promise<TelegramIntegration> {
   return client.delete(`${TELEGRAM_PATH}/${id}`, telegramIntegrationSchema);
+}
+
+const SECURITY_RECIPIENTS_PATH = '/integrations/security-recipients';
+
+/** `GET /integrations/security-recipients`: nunca trae el chat ni el código; solo estado y eventos. */
+export function fetchSecurityRecipients(
+  signal?: AbortSignal,
+  client: ApiClient = apiClient,
+): Promise<SecurityRecipientsResponse> {
+  return client.get(SECURITY_RECIPIENTS_PATH, securityRecipientsResponseSchema, {
+    ...(signal === undefined ? {} : { signal }),
+  });
+}
+
+/**
+ * `POST /integrations/security-recipients/link` (reautenticación reciente). Devuelve el código de un solo
+ * uso: el llamador lo guarda solo en su estado local, nunca en Query ni en almacenamiento.
+ */
+export function requestSecurityLinkCode(
+  client: ApiClient = apiClient,
+): Promise<SecurityLinkCodeResponse> {
+  return client.post(`${SECURITY_RECIPIENTS_PATH}/link`, securityLinkCodeResponseSchema);
+}
+
+/** `PUT /integrations/security-recipients/me/events`: los eventos que recibe quien consulta (204). */
+export function saveMySecurityEvents(
+  eventCodes: readonly SecurityAlertEventCodeValue[],
+  client: ApiClient = apiClient,
+): Promise<void> {
+  return client.put(`${SECURITY_RECIPIENTS_PATH}/me/events`, noContentSchema, {
+    body: { eventCodes },
+  });
+}
+
+/** `DELETE /integrations/security-recipients/:userId`: baja propia o quitar a otra persona (204). */
+export function removeSecurityRecipient(
+  userId: string,
+  client: ApiClient = apiClient,
+): Promise<void> {
+  return client.delete(`${SECURITY_RECIPIENTS_PATH}/${userId}`, noContentSchema);
 }
 
 const SMTP_PATH = '/integrations/smtp';

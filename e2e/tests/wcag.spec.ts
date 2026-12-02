@@ -99,6 +99,18 @@ test.describe.serial('WCAG 2.2 A/AA scan with axe in a real browser (signed in a
     await expectNoWcagViolations(page, 'Audit (en-US)');
   });
 
+  test('security alerts (en-US)', async () => {
+    await page.getByRole('link', { name: 'Security alerts', exact: true }).click();
+    await waitForScreen(page, 'Security alerts on Telegram');
+    // La lista de destinatarios pide reautenticación reciente: se espera a que cargue antes de escanear.
+    await expectOutcomeConfirmingIdentity(
+      page,
+      rootSecret,
+      page.getByRole('button', { name: 'Link my Telegram' }),
+    );
+    await expectNoWcagViolations(page, 'Security alerts (en-US)');
+  });
+
   test('rotation tasks (en-US)', async () => {
     await page.getByRole('link', { name: 'Rotation tasks', exact: true }).click();
     await waitForScreen(page, 'Rotation tasks');

@@ -80,6 +80,32 @@ describe('PgIntegrationRepository', () => {
     });
   });
 
+  it('el canal de seguridad no tiene chat propio: se crea y se renombra sin chat', async () => {
+    const fixture = await seedFixture('integ-no-chat');
+    const created = await inOrg(fixture.organization, () =>
+      repository.insert({
+        kind: 'telegram_security',
+        name: 'Seguridad',
+        chatId: null,
+        createdBy: asUserId(fixture.root),
+      }),
+    );
+    const renamed = await inOrg(fixture.organization, () =>
+      repository.update(created.id, { name: 'Seguridad 2', chatId: null }),
+    );
+    const withChat = await inOrg(fixture.organization, () =>
+      repository.update(created.id, { name: 'Seguridad 2', chatId: CHAT_ID }),
+    );
+    const withoutChatAgain = await inOrg(fixture.organization, () =>
+      repository.update(created.id, { name: 'Seguridad 2', chatId: null }),
+    );
+
+    expect(created.chatId).toBeNull();
+    expect(renamed).toMatchObject({ name: 'Seguridad 2', chatId: null });
+    expect(withChat.chatId).toBe(CHAT_ID);
+    expect(withoutChatAgain.chatId).toBeNull();
+  });
+
   it('guarda y reemplaza el secreto, y las lecturas solo informan que existe', async () => {
     const fixture = await seedFixture('integ-secret');
     const created = await inOrg(fixture.organization, () =>

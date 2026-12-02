@@ -58,13 +58,14 @@ export interface ManageTelegramIntegrationsDeps {
 export interface CreateTelegramIntegrationInput {
   readonly kind: TelegramIntegrationKind;
   readonly name: string;
-  readonly chatId: string;
+  /** Obligatorio en el canal de infraestructura; en el de seguridad no se acepta (cada persona vincula el suyo). */
+  readonly chatId?: string | undefined;
   readonly botToken: string;
 }
 
 export interface UpdateTelegramIntegrationInput {
   readonly name: string;
-  readonly chatId: string;
+  readonly chatId?: string | undefined;
 }
 
 /** Resultado de la prueba: `sent` o el código estable de fallo del adaptador; nunca el texto de Telegram. */
@@ -97,7 +98,8 @@ export class ManageTelegramIntegrations {
 
       const name = normalizeIntegrationName(input.name);
       if (name === null) return invalidInput('name');
-      if (!TELEGRAM_CHAT_ID_PATTERN.test(input.chatId)) return invalidInput('chatId');
+      const chatId = resolveChatId(input.kind, input.chatId);
+      if (!chatId.ok) return chatId;
       if (!TELEGRAM_BOT_TOKEN_PATTERN.test(input.botToken)) return invalidInput('botToken');
       if ((await integrations.findActiveByKind(input.kind)) !== null) {
         return err(
@@ -111,7 +113,7 @@ export class ManageTelegramIntegrations {
       const created = await integrations.insert({
         kind: input.kind,
         name,
-        chatId: input.chatId,
+        chatId: chatId.value,
         createdBy: actorId,
       });
       await this.storeBotToken(created.id, FIRST_SECRET_VERSION, input.botToken);
@@ -143,15 +145,16 @@ export class ManageTelegramIntegrations {
 
       const name = normalizeIntegrationName(input.name);
       if (name === null) return invalidInput('name');
-      if (!TELEGRAM_CHAT_ID_PATTERN.test(input.chatId)) return invalidInput('chatId');
+      const chatId = resolveChatId(existing.kind, input.chatId);
+      if (!chatId.ok) return chatId;
 
       const changedFields: string[] = [];
       if (name !== existing.name) changedFields.push('name');
-      if (input.chatId !== existing.chatId) changedFields.push('chatId');
+      if (chatId.value !== existing.chatId) changedFields.push('chatId');
       // Sin cambios no se escribe ni se audita: un evento vacío solo ensucia la bitácora.
       if (changedFields.length === 0) return ok(existing);
 
-      const saved = await integrations.update(existing.id, { name, chatId: input.chatId });
+      const saved = await integrations.update(existing.id, { name, chatId: chatId.value });
       await audit.record({
         action: 'integration.updated',
         actorId,
@@ -234,6 +237,15 @@ export class ManageTelegramIntegrations {
       const existing = current.value;
       const actorId = this.requireActorId();
 
+      if (existing.kind === 'telegram_security') {
+        // El canal de seguridad no tiene chat: cada destinatario vincula el suyo, no hay a dónde mandar la prueba.
+        return err(
+          new DomainError(
+            'INTEGRATIONS.TEST_NOT_SUPPORTED',
+            'The security channel has no chat to send a test to',
+          ),
+        );
+      }
       const stored = await integrations.findSecret(existing.id, BOT_TOKEN_FIELD);
       if (stored === null || existing.chatId === null) {
         return err(
@@ -340,4 +352,19 @@ export class ManageTelegramIntegrations {
 /** Solo el nombre del campo inválido; nunca su valor (puede ser el token o un dato personal). */
 function invalidInput(field: string): Result<never, DomainError> {
   return err(new DomainError('VALIDATION.FAILED', 'Invalid integration input', { field }));
+}
+
+/**
+ * El chat del canal: obligatorio y con forma válida en infraestructura; en seguridad no existe (cada persona
+ * vincula el suyo con un código, ADR 0047) y mandarlo es un error, no se ignora en silencio.
+ */
+function resolveChatId(
+  kind: TelegramIntegrationKind,
+  chatId: string | undefined,
+): Result<string | null, DomainError> {
+  if (kind === 'telegram_security') {
+    return chatId === undefined ? ok(null) : invalidInput('chatId');
+  }
+  if (chatId === undefined || !TELEGRAM_CHAT_ID_PATTERN.test(chatId)) return invalidInput('chatId');
+  return ok(chatId);
 }

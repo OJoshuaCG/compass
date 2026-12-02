@@ -19,6 +19,7 @@ import {
   PanelLeftOpen,
   RefreshCw,
   ScrollText,
+  ShieldAlert,
   ShieldCheck,
   SIDEBAR_ID,
   SlidersHorizontal,
@@ -65,6 +66,7 @@ function NavLink({
     | '/catalog'
     | '/audit'
     | '/alerts'
+    | '/security-alerts'
     | '/roles'
     | '/inbound'
     | '/inbound/sources'
@@ -124,6 +126,8 @@ export function AppLayout() {
   const canManageRotation = usePermission('rotation.manage');
   // Solo comodidad: el enlace de alertas de infraestructura se ofrece con `alerts.infra.manage`; el servidor decide.
   const canManageInfraAlerts = usePermission('alerts.infra.manage');
+  // Solo comodidad: el enlace de avisos de seguridad se ofrece con `alerts.security.manage`; el servidor decide.
+  const canManageSecurityAlerts = usePermission('alerts.security.manage');
   // Solo comodidad: el enlace de las aplicaciones SSO se ofrece con `sso.clients.manage`; el servidor decide.
   const canManageSsoClients = usePermission('sso.clients.manage');
   // Solo comodidad: la transferencia de la Raíz la ven la Raíz y los Administradores; el servidor decide.
@@ -137,6 +141,7 @@ export function AppLayout() {
   const showAccessGroup: boolean =
     canManageRoles ||
     canManageInfraAlerts ||
+    canManageSecurityAlerts ||
     canSeeRootTransfer ||
     canManageSsoClients ||
     canReadAudit ||
@@ -268,6 +273,11 @@ export function AppLayout() {
               {canManageInfraAlerts ? (
                 <NavLink onNavigate={closeSidebar} to="/alerts" icon={Bell}>
                   {t('nav.alerts')}
+                </NavLink>
+              ) : null}
+              {canManageSecurityAlerts ? (
+                <NavLink onNavigate={closeSidebar} to="/security-alerts" icon={ShieldAlert}>
+                  {t('nav.securityAlerts')}
                 </NavLink>
               ) : null}
               {canSeeRootTransfer ? (

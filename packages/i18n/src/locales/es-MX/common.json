@@ -340,6 +340,7 @@
   "nav.inboundViewSettings": "Vistas de códigos",
   "nav.credentialHealth": "Salud de credenciales",
   "nav.alerts": "Alertas de infraestructura",
+  "nav.securityAlerts": "Avisos de seguridad",
   "nav.rootTransfer": "Transferencia de la Raíz",
   "nav.ssoClients": "Aplicaciones (SSO)",
   "nav.rotationTasks": "Tareas de rotación",
