@@ -78,3 +78,5 @@ export { PgSecurityAlertQueue } from './infrastructure/pg-security-alert-queue.j
 export { SECURITY_ALERT_EVENT_TYPE } from './domain/security-alert.js';
 export { AccessSecurityAlertPermission } from './infrastructure/access-security-alert-permission.js';
 export type { SecurityAlertPermission } from './application/notify-security-alert.js';
+export { ReleaseRecipientsWithoutPermission } from './application/release-recipients-without-permission.js';
+export type { ReleaseRecipientsSummary } from './application/release-recipients-without-permission.js';

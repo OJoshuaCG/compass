@@ -2,7 +2,9 @@
  * Vincula los chats de Telegram de quienes van a recibir los avisos de seguridad (COD-25, ADR 0047): consulta al
  * bot de seguridad de cada organización donde alguien espera su código y vincula el chat de quien mandó
  * `/start <código>`. Se programa desde el cron del anfitrión (propuesta: cada minuto; ver
- * `docs/runbooks/telegram-recipient-linking.md`); no es un servicio en escucha ni abre ninguna ruta pública.
+ * `docs/runbooks/telegram-recipient-linking.md`); no es un servicio en escucha ni abre ninguna ruta pública. Al final
+ * desvincula, con rastro en la auditoría, a quien dejó de tener el permiso `alerts.security.manage` por un cambio de
+ * roles (COD-27).
  * Usa el rol de la aplicación (`iam_app`): el aislamiento por filas sigue vigente. Imprime solo conteos; sale con
  * código 1 si alguna organización falló.
  */
@@ -21,14 +23,17 @@ import {
   SecretCipher,
 } from './modules/crypto/index.js';
 import {
+  AccessSecurityAlertPermission,
   GuardedHttpsClient,
   LinkTelegramRecipients,
   PgAlertRecipientStore,
   PgIntegrationRepository,
+  ReleaseRecipientsWithoutPermission,
   TelegramBotSender,
   TelegramUpdatesClient,
   createNodeHttpsTransport,
 } from './modules/integrations/index.js';
+import { PgRoleRepository } from './modules/access/index.js';
 import { NetworkGuard } from './modules/inbound-codes/index.js';
 import { PgOrganizationLister } from './modules/maintenance/index.js';
 import { PgTenantScope, PgUnitOfWork } from './modules/organization/index.js';
@@ -66,20 +71,23 @@ try {
     createNodeHttpsTransport(),
   );
 
+  const scope = new PgTenantScope(requestContext, uow);
+  const organizations = new PgOrganizationLister(pool);
+  const audit = new RecordAuditEvent({
+    repository: new PgAuditEventRepository(uow),
+    context: requestContext,
+    ids,
+  });
   const summary = await new LinkTelegramRecipients({
-    organizations: new PgOrganizationLister(pool),
-    scope: new PgTenantScope(requestContext, uow),
+    organizations,
+    scope,
     recipients: new PgAlertRecipientStore(uow),
     integrations: new PgIntegrationRepository(uow),
     cipher: new SecretCipher({ keys, primitives }),
     primitives,
     updates: new TelegramUpdatesClient(httpsClient),
     sender: new TelegramBotSender(httpsClient),
-    audit: new RecordAuditEvent({
-      repository: new PgAuditEventRepository(uow),
-      context: requestContext,
-      ids,
-    }),
+    audit,
     ids,
     clock,
   }).execute();
@@ -91,6 +99,24 @@ try {
     process.stderr.write(`Falló la organización ${failure.organizationId}: ${failure.reason}\n`);
   }
   if (summary.failedOrganizations.length > 0) process.exitCode = 1;
+
+  // Después de vincular, se desvincula a quien dejó de tener el permiso por un cambio de roles (COD-27). Va aparte para
+  // que un fallo de uno no impida el otro.
+  const released = await new ReleaseRecipientsWithoutPermission({
+    organizations,
+    scope,
+    recipients: new PgAlertRecipientStore(uow),
+    permission: new AccessSecurityAlertPermission(new PgRoleRepository(uow)),
+    audit,
+    ids,
+  }).execute();
+  process.stdout.write(
+    `Personas desvinculadas por perder el permiso: ${String(released.released)}; organizaciones con fallo: ${String(released.failedOrganizations.length)}\n`,
+  );
+  for (const failure of released.failedOrganizations) {
+    process.stderr.write(`Falló la organización ${failure.organizationId}: ${failure.reason}\n`);
+  }
+  if (released.failedOrganizations.length > 0) process.exitCode = 1;
 } finally {
   // Las DEK en memoria se borran también si el trabajo lanzó una excepción.
   keys.clearCache();

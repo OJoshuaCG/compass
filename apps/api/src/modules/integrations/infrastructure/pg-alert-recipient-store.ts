@@ -5,7 +5,7 @@
  * - Las lecturas de gestión nunca seleccionan el identificador de chat ni la huella del código.
  */
 import { isRank } from '../../../shared/kernel/index.js';
-import type { UserId } from '../../../shared/kernel/index.js';
+import type { Rank, UserId } from '../../../shared/kernel/index.js';
 import type { TransactionProvider } from '../../organization/index.js';
 import type {
   AlertRecipientRecord,
@@ -140,7 +140,7 @@ export class PgAlertRecipientStore implements AlertRecipientStore {
 
   async listLinkedForEvent(eventCode: SecurityAlertEventCode): Promise<readonly LinkedRecipient[]> {
     // El rango es una red de seguridad: el permiso no se puede dar por debajo de Administrador, y la persona que
-    // pierde el rol conserva su chat guardado (COD-27); el envío comprueba además el permiso con el motor de
+    // pierde el rol se desvincula en la siguiente pasada de `link-telegram-recipients` (COD-27); el envío comprueba además el permiso con el motor de
     // acceso. Un chat ilegible nunca se devuelve.
     const result = await this.transactions
       .current()
@@ -160,6 +160,23 @@ export class PgAlertRecipientStore implements AlertRecipientStore {
       );
     return result.rows.flatMap((row) =>
       isRank(row.rank) ? [{ userId: row.user_id, chatId: row.chat_id, rank: row.rank }] : [],
+    );
+  }
+
+  async listLinkedRecipients(): Promise<
+    readonly { readonly userId: UserId; readonly rank: Rank }[]
+  > {
+    const result = await this.transactions.current().query<{ user_id: UserId; rank: number }>(
+      `select alert_recipients.user_id, users.rank
+           from alert_recipients
+           join users
+             on users.organization_id = alert_recipients.organization_id
+            and users.id = alert_recipients.user_id
+          where alert_recipients.status = 'linked'
+          order by alert_recipients.user_id`,
+    );
+    return result.rows.flatMap((row) =>
+      isRank(row.rank) ? [{ userId: row.user_id, rank: row.rank }] : [],
     );
   }
 }

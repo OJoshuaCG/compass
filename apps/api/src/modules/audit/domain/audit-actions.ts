@@ -139,10 +139,11 @@ export const AUDIT_METADATA_ALLOWLIST: Readonly<Record<string, readonly string[]
   'integration.test_sent': ['kind', 'outcome'],
   // Destinatarios de los avisos de seguridad por Telegram (COD-25, migración 0052). Nunca el identificador de chat
   // ni el código de vinculación. `self` indica que la persona se dio de baja a sí misma; `eventCodes` son los
-  // códigos de la lista cerrada de eventos que eligió recibir.
+  // códigos de la lista cerrada de eventos que eligió recibir. `reason` es `permission_lost` cuando el sistema la
+  // desvincula porque dejó de tener el permiso.
   'integration.recipient_link_started': ['replacedLink'],
   'integration.recipient_linked': [],
-  'integration.recipient_unlinked': ['self'],
+  'integration.recipient_unlinked': ['self', 'reason'],
   'integration.recipient_events_updated': ['eventCodes'],
   // Canales de las alertas de infraestructura de la Raíz (migración 0034): solo booleanos y la versión.
   'integration.alert_settings_updated': ['infraEmail', 'infraTelegram', 'version'],

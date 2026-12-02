@@ -49,4 +49,9 @@ export interface AlertRecipientStore {
    * el chat; solo lo usa quien envía, y el chat jamás se registra.
    */
   listLinkedForEvent(eventCode: SecurityAlertEventCode): Promise<readonly LinkedRecipient[]>;
+  /**
+   * Todas las personas vinculadas de la organización, activas o no, con el rango con que se calcula su permiso. No
+   * devuelve el chat: sirve para revisar quién sigue pudiendo recibir avisos, no para enviarles nada.
+   */
+  listLinkedRecipients(): Promise<readonly { readonly userId: UserId; readonly rank: Rank }[]>;
 }

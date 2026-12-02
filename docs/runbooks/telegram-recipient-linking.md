@@ -15,7 +15,7 @@ Que cada persona con permiso de administrar el canal de seguridad (`alerts.secur
 3. La persona abre el bot en Telegram y manda `/start <código>`.
 4. `link-telegram-recipients` consulta al bot (consulta periódica, **sin webhook**: no se abre ninguna ruta pública nueva), vincula el chat y le confirma con un mensaje fijo. La persona espera hasta un minuto.
 
-El comando solo consulta a Telegram en las organizaciones donde alguien espera un código vigente y hay un bot de seguridad activo. Solo lee chats **privados**; todo lo que no sea un código válido se ignora sin responder.
+Al terminar de vincular, el comando revisa a quienes siguen vinculadas y desvincula a quien ya no tiene el permiso. El comando solo consulta a Telegram en las organizaciones donde alguien espera un código vigente y hay un bot de seguridad activo. Solo lee chats **privados**; todo lo que no sea un código válido se ignora sin responder.
 
 ## Programación
 
@@ -27,18 +27,19 @@ Sale a Telegram (`api.telegram.org`, HTTPS) por el mismo cliente protegido que l
 
 ## Salida del comando
 
-Una línea con solo conteos: organizaciones, consultadas, chats vinculados y organizaciones con fallo. Los fallos salen por el error estándar con el código estable (`TelegramPollError:CREDENTIALS_REJECTED`, `…:UNAVAILABLE`, `…:RATE_LIMITED` o un error del servicio de claves) y el comando sale con código 1. Nunca imprime tokens, chats ni textos.
+Dos líneas con solo conteos: organizaciones, consultadas, chats vinculados y organizaciones con fallo; y las personas desvinculadas por perder el permiso y las organizaciones con fallo de esa revisión. Los fallos salen por el error estándar con el código estable (`TelegramPollError:CREDENTIALS_REJECTED`, `…:UNAVAILABLE`, `…:RATE_LIMITED` o un error del servicio de claves) y el comando sale con código 1. Nunca imprime tokens, chats ni textos.
 
 ## Qué hacer ante un fallo
 
 - **`CREDENTIALS_REJECTED`:** el token del bot de seguridad ya no sirve. Quien administra el canal lo reintroduce (`PUT /integrations/telegram/:id/bot-token`).
 - **`UNAVAILABLE`:** Telegram no respondió o el bot tiene un webhook activo. Si persiste, revisa que ningún otro proceso lea ese bot.
 - **Error del servicio de claves:** el token no se pudo abrir; sigue el runbook de claves.
+- **Falla la segunda línea de la salida (la revisión de permisos):** casi siempre es el servicio de roles o la base de datos; no se desvincula a nadie por error (en caso de duda se conserva el vínculo, y el envío igual ignora a quien no tiene el permiso). Revisa la base y vuelve a correr el comando.
 - **La persona no se vincula:** el código caducó o ya se usó (genera otro), mandó el código a otro bot, o el chat ya está vinculado a otra persona de la organización.
 
 ## Qué hace y qué no hace el envío
 
-Este comando solo vincula; el envío lo hace la API desde el outbox (`NotifySecurityAlert`, con `OUTBOX_WORKER_ENABLED=true`) cuando el vigilante detecta un evento crítico ([`operational-signals.md`](operational-signals.md)). La pantalla es «Avisos de seguridad» (`/security-alerts`). Al desactivar a una persona o bajarla de Administrador, la base borra su chat (migración 0053); si pierde el permiso por un cambio de roles el chat sigue guardado pero el envío la ignora, y ella puede darse de baja.
+Este comando vincula chats y desvincula a quien dejó de tener el permiso; el envío lo hace la API desde el outbox (`NotifySecurityAlert`, con `OUTBOX_WORKER_ENABLED=true`) cuando el vigilante detecta un evento crítico ([`operational-signals.md`](operational-signals.md)). La pantalla es «Avisos de seguridad» (`/security-alerts`). Al desactivar a una persona o bajarla de Administrador, la base borra su chat (migración 0053); si pierde el permiso por un cambio de roles (le quitan o archivan un rol), la siguiente pasada del mismo comando la desvincula, borra su chat y deja un evento de auditoría hecho por el sistema (`integration.recipient_unlinked` con `reason: permission_lost`); mientras tanto el envío ya la ignora.
 
 ## Historial de ensayos
 
