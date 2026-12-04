@@ -1,6 +1,6 @@
 # Inventario de datos personales (borrador para revisión legal)
 
-Responde a la revisión legal de privacidad (`TODO.md` DEC-10, antes A10): qué datos de personas guarda el sistema, dónde, cómo se protegen y cuánto viven. Es un inventario técnico para que el área legal lo valide; no es una opinión jurídica. Se levantó leyendo las 30 migraciones (`db/migrations/`), `docs/database.md`, `docs/backend.md`, `docs/observability.md`, el registro de auditoría y el registrador de eventos. No se leyó ningún `.env*`, secreto ni dato real.
+Responde a la revisión legal de privacidad, hoy opcional (descartada como condición el 2026-12-04; antes A10): qué datos de personas guarda el sistema, dónde, cómo se protegen y cuánto viven. Es un inventario técnico para que el área legal lo valide; no es una opinión jurídica. Se levantó leyendo las 30 migraciones (`db/migrations/`), `docs/database.md`, `docs/backend.md`, `docs/observability.md`, el registro de auditoría y el registrador de eventos. No se leyó ningún `.env*`, secreto ni dato real.
 
 ## Lo esencial
 

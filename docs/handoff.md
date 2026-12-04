@@ -13,20 +13,20 @@ Se actualiza cuando cambia el estado de una fase. Última verificación contra e
 | 1b · Bóveda y 2FA | **Hecha en lo funcional.** Cuentas, credenciales con versiones y restauración, revelado con reautenticación y límite por hora, compartición con personas y grupos, 2FA en el servidor (clave manual, imagen, captura de pestaña, Google Authenticator), importación por CSV, búsqueda con índice ciego, vistas guardadas y etiquetas | Ensayar en Dokploy el generador de TOTP aislado (COD-4 está construido), e2e de navegador (PRB-2), pruebas puntuales (PRB-5), REV-1, decisiones DEC-9. La entrega por celular pasó a v1.1 |
 | 1c · Gobernanza | **En curso.** Hechos: bajas con reasignación y rotación a 72 h, transferencia de la Raíz, salud de credenciales, ancla diaria de auditoría y su verificación diaria contra la base, particionado mensual, lectura real de la auditoría (`/audit`, con alcance por permiso), tareas de rotación con su pantalla y cierre automático, panel de alertas `/alerts` (correo, Telegram de infraestructura y SMTP por organización), acceso de emergencia de 1 hora (COD-14), aviso de eventos críticos a la Raíz y por Telegram a quien vincule su chat, con la pantalla `/security-alerts` (COD-25) | Exportación y línea de tiempo de la auditoría (COD-19, COD-20), acceso temporal (COD-6), alertas críticas que faltan (COD-24), retiro de particiones (COD-9) |
 | 2 · Proveedor OIDC (SSO) | **Construida, apagada por defecto** (`OIDC_ENABLED`). Clientes por organización, claves de firma cifradas y auditadas, consentimiento, reautenticación, cascada de revocación y cierre por canal trasero | REV-2, OPS-10 (cliente real, modelo de amenazas de `federation`) |
-| 4 · Códigos entrantes | **Construida salvo la operación real.** Sondeo IMAP en proceso propio, vistas filtradas por plantilla, compartición, revelado auditado de restablecimientos, borrado y vista previa del correo a petición | OPS-8 (servidor IMAP real), DEC-10 (revisión legal). El SMS pasó a v1.1 |
+| 4 · Códigos entrantes | **Construida salvo la operación real.** Sondeo IMAP en proceso propio, vistas filtradas por plantilla, compartición, revelado auditado de restablecimientos, borrado y vista previa del correo a petición | OPS-8 (servidor IMAP real). Sin revisión legal externa (2026-12-04). El SMS pasó a v1.1 |
 | Puerta de producción | **No iniciada.** **No se carga ninguna credencial real** | Lista completa en `TODO.md`, «Puerta de producción» |
-| 3, 5, 6 y 7 | No iniciadas | Ver `plan.md`; reevaluarlas tras la prueba de penetración (DEC-15) |
+| 3, 5, 6 y 7 | No iniciadas | Ver `plan.md`; reevaluarlas cuando la persona dueña lo pida (DEC-15) |
 
 **Calidad (corrida completa del 2026-11-30, equipo limpio, Podman y Chrome locales).** `pnpm e2e` (entonces la suite completa, hoy `pnpm e2e:full`): 40 de 40. `@iam/web` 1212 de 1212, `@iam/api` 3026 de 3026 (incluida la matriz de autorización), `@iam/ui` 103, `@iam/contracts` 16, `@iam/i18n` 25. `@iam/db` 258 de 258; las pruebas de latencia de auditoría (4) corren aparte con `pnpm test:latency` y pasan (el 2026-11-30 con carga normal, solas), porque dentro de `pnpm test` competían por la máquina con la API. Ninguna prueba marcada `SENSIBLE` tiene revisión humana registrada (REV-1). Detalle en `odd/tasks/e2e-after-merge.md`.
 
 ## 2. Qué sigue, en orden
 
 1. **Mantener la suite en verde:** PRB-1 (la latencia de auditoría corre aparte con `pnpm test:latency`; decisión del 2026-11-30).
-2. **Decisiones del dueño que siguen abiertas:** DEC-1 (prueba de penetración) y DEC-10 (revisión legal del correo entrante, A10). Las demás se cerraron el 2026-12-01 (§5).
+2. **Decisiones del dueño:** ninguna bloquea la puerta. Siguen abiertas DEC-1 (si se hace una prueba de penetración externa, opcional), DEC-7, DEC-8, DEC-9, DEC-13, DEC-14 y DEC-15, todas sin bloquear (§5).
 3. **Cerrar la fase 1c:** COD-6, COD-9, COD-24 y COD-25 (todas en rutas protegidas: piden el encargo una sola vez para el lote).
 5. **Pruebas y revisión:** PRB-2 y REV-1.
 6. **Operación en staging:** OPS-1 a OPS-9, con los runbooks ensayados.
-7. **Prueba de penetración externa** y, si pasa, la puerta de producción.
+7. **Puerta de producción** (`TODO.md`). La prueba de penetración externa es opcional (DEC-1).
 
 ## 3. Qué NO está en el repositorio
 
@@ -87,13 +87,16 @@ Solo la decisión y dónde está su detalle; lo abierto está en `TODO.md` como 
 | Códigos entrantes | Lectura por IMAP del servidor de correo propio, sin subdominio ni verificación DKIM en el worker. Un mensaje del buzón se borra solo a petición de quien dio de alta la fuente o de un Administrador | [ADR 0045](adr/0045-inbound-codes-mail-and-sms.md) |
 | SSO | `oidc-provider` con una sola sesión de Compass como raíz; apagado por defecto | [ADR 0050](adr/0050-sso-libraries-evidence-and-saml-conditions.md) a [0052](adr/0052-oidc-provider-storage-clients-and-signing-keys.md) |
 | Cambio de roles | No cierra sesiones: el servidor recalcula los permisos en cada petición y la pantalla se actualiza sola al recibir un 403 por permiso (decisión de la persona dueña, 2026-11-30). Suspender, desactivar y cambiar el rango sí cierran sesiones | `odd/tasks/phase-1a-closure.md` L7, `docs/business/authentication.md` AU-9 |
-| Prueba de penetración | Su alcance incluye los códigos entrantes | DEC-1 |
+| Prueba de penetración | Opcional y ya no es condición de la puerta (2026-12-04); si se hace, su alcance incluye los códigos entrantes | DEC-1 |
+| Sistema interno | Es un sistema propio y a la medida, no un producto público (2026-12-04). Piso que no se relaja: cifrado, aislamiento por organización, autorización y auditoría de lo sensible. Todo control extra cita el incidente que evita. La revisión legal externa del correo entrante (DEC-10) se descartó | `CLAUDE.md` «Alcance: sistema interno» |
 | Simplicidad | La seguridad no suma pasos visibles al usar el sistema; simple primero, supuesto en vez de decisión, versión 1 mínima (2026-12-01) | `CLAUDE.md` «Simplicidad» |
 | Generador de TOTP | Opción B construida (2026-12-01): proceso aparte, en un segundo contenedor, que descifra él mismo con su rol de solo lectura; canal por socket local con permisos; falla cerrada; registrar, confirmar y exportar siguen en la API. Producción exige `TOTP_GENERATOR_MODE=remote` | [ADR 0053](adr/0053-totp-generator-isolation.md), [runbook](runbooks/totp-generator.md) |
 | Recuperación de personas | El restablecimiento de factores por el responsable ya existe (`user.reset_factors`, 2026-12-01); el acceso de emergencia de 1 hora ya existe (`vault.emergency_access`, 2026-12-01) | COD-14, `docs/business/authentication.md` §7 |
 | Contraseña inicial de la Raíz | Se regenera con un comando de terminal mientras la Raíz nunca completó su alta (`regenerate-root-password`); el enlace de un solo uso queda diferido (2026-12-01) | `docs/runbooks/regenerate-root-initial-password.md` |
 | Avisos de seguridad | Solo «navegador nuevo», por cookie `__Host-device` (hecho); el resto diferido (2026-12-01) | `odd/tasks/security-notices.md` |
 | Alertas críticas | Destinatarios configurables por organización y por tipo, todos a la vez (2026-12-01). Ya vigila picos de ingresos fallidos (más de 20 en 5 min) y de negaciones (más de 30 en 5 min), desfase del reloj (más de 2 s), rotaciones vencidas y cadena de auditoría rota; el canal de seguridad y los destinatarios configurables siguen pendientes | [runbook](runbooks/operational-signals.md), COD-24, COD-25 |
+| Auditoría de plataforma OIDC | Rol de base de datos propio para `signing-keys` y auditar también las negaciones; cadena de hash diferida (2026-12-04, antes DEC-16) | COD-27, `docs/database.md` (0047) |
+| Rotación de claves de datos | No se agrega «invalidar una versión nueva»: si algo falla se repite `reencrypt` (2026-12-04, antes COD-17) | `docs/ops-commands/rotate-dek.md` |
 | CI | Condición de la puerta: una ejecución verde antes de producción (2026-12-01) | OPS-11 |
 | Supuestos de lectura de auditoría y de tareas de rotación | Confirmados tal como están: la opción más estrecha, reversible sin migración (2026-12-01) | `odd/tasks/phase-1c-governance-batch.md` |
 | OIDC | La base se niega a retirar la última clave de firma (migración 0049, 2026-12-01); el diálogo del secreto se cierra con Escape, como ya hacía | `docs/database.md` |

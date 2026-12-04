@@ -1,6 +1,6 @@
 # Lectura de códigos entrantes por correo y SMS (IC)
 
-**Estado (2026-11-30):** HECHO (camino B, IMAP): IC-1 a IC-6 construidas y revisadas; falta la operación real. IC-7 (SMS) pasó a v1.1. Pendiente: OPS-8 (servidor IMAP real), OPS-9 (SPF, DKIM y DMARC), DEC-10 (revisión legal), DEC-1 (prueba de penetración, cuyo alcance incluye este módulo), REV-1 (ver TODO.md).
+**Estado (2026-11-30):** HECHO (camino B, IMAP): IC-1 a IC-6 construidas y revisadas; falta la operación real. IC-7 (SMS) pasó a v1.1. Pendiente: OPS-8 (servidor IMAP real), OPS-9 (SPF, DKIM y DMARC), DEC-1 (prueba de penetración opcional, con alcance que incluye este módulo; la revisión legal se descartó el 2026-12-04), REV-1 (ver TODO.md).
 
 Ruta protegida (identidad previa a la autenticación, criptografía, auditoría, permisos y migraciones con aislamiento): el dueño delegó el encargo humano para este lote; queda pendiente la revisión humana de las pruebas SENSIBLE (ver la bitácora de cada rebanada).
 

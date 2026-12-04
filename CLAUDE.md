@@ -1,6 +1,15 @@
 # Compass: plataforma interna de identidad, accesos y bóveda
 
-Guarda secretos reales de una empresa: ante la duda, la seguridad gana a la velocidad. El diseño completo está en `plan.md`; si algo lo contradice en seguridad, manda el plan. La bóveda está construida pero **no se carga ninguna credencial real** hasta cerrar la fase 1 y pasar una prueba de penetración externa (estado vigente en `docs/handoff.md` §1).
+Guarda secretos reales de una empresa, pero es un **sistema interno, propio y hecho a la medida**, no un producto público (decisión de la persona dueña, 2026-12-04). El diseño completo está en `plan.md`; si algo lo contradice en seguridad, manda el plan. La bóveda está construida pero **no se carga ninguna credencial real** hasta cerrar la «Puerta de producción» de `TODO.md` (estado vigente en `docs/handoff.md` §1).
+
+## Alcance: sistema interno
+
+La amenaza que se considera es el error propio y el acceso interno indebido, no un atacante externo dirigido ni el cumplimiento frente a terceros. Por eso se evita la sobreingeniería de seguridad:
+
+- **Piso que no se relaja**, porque guarda credenciales reales: cifrado de secretos (solo el módulo de criptografía), aislamiento por organización, autorización en el motor de acceso y auditoría de lo sensible (ver «Seguridad»).
+- **Todo control extra** debe nombrar el incidente real que evita. Si no hay uno, no se agrega, no se pregunta y no se abre un `DEC-*`.
+- **No son condición de la puerta de producción**: la revisión legal externa del correo entrante, cadenas de hash o anclas adicionales en tablas de poca escritura, y el aislamiento de procesos más allá de lo ya construido. La prueba de penetración externa es opcional y la decide la persona dueña.
+- Ante un hueco que no toca el piso, se elige la solución más simple (un rol de base de datos, un aviso por el canal que ya existe) y se sigue.
 
 Este archivo y `.claude/` son la configuración del proyecto para cualquier persona que trabaje en él. En lo que definen (commits, ramas, sistema visual, agentes, cuándo detenerse) mandan sobre la configuración personal de cada quien. Las reglas personales que no choquen siguen aplicando, y en seguridad gana siempre la regla más estricta, sea personal o del proyecto.
 
@@ -63,18 +72,19 @@ La seguridad no debe sentirse al usar el sistema: protege sin sumar pasos visibl
 - **Supuesto, no decisión.** Un detalle que no bloquea, no es irreversible y no toca seguridad se anota como supuesto en el cuerpo del commit y se sigue. Solo es `DEC-*` lo que bloquea, es irreversible o es de seguridad, y lleva una pregunta, no una lista.
 - **Versión 1 mínima.** Cada trabajo dice qué entra en la v1; lo que no hace falta para la puerta de producción va a «Diferido o descartado» en `TODO.md`.
 - **Unidades pequeñas.** Si el plan pasa de 3 pasos, se entrega el primero y se commitea antes de seguir.
+- **Un control extra cita el incidente que evita.** «Por si acaso» no cuenta; ver «Alcance: sistema interno».
 - **Los jueces también miran el exceso:** ¿la solución es más compleja de lo que la especificación exige?
 
 ## Cómo trabajar
 
 - Un documento en `odd/tasks/` solo si el trabajo toca rutas protegidas o trae decisiones: cita lo pedido y quién lo pidió, en 10 a 15 líneas. Sin bitácora ni lista de tareas (para eso están `TODO.md` y los commits).
 - Itera hasta que pase la prueba del paquete tocado; la verificación completa corre una vez, al cerrar la unidad. Los ciclos con jueces (siguiente punto) son solo para código sensible: una pasada de corrección y una segunda ronda de jueces solo si cambió algo de fondo.
-- Código sensible (rutas protegidas, permisos, migraciones, secretos), en este orden:
+- Código sensible (criptografía, autenticación, permisos nuevos o más amplios, migraciones con aislamiento y revelado o exportación de secretos), en este orden. El resto de las rutas protegidas se revisa con la verificación normal, sin jueces:
   1. Congela el alcance: un diff o una lista exacta de archivos y commits.
   2. Lanza `jd-judge-a` y `jd-judge-b` en paralelo sobre ese alcance. El encargo lleva solo el alcance y la regla o especificación que aplica: ni tu razonamiento ni el veredicto del otro juez.
   3. Corrige solo lo que ambos confirman. Lo que confirma uno solo se anota en el cuerpo del commit con la razón para aplicarlo o no.
   4. Rompe la regla a propósito y comprueba que alguna prueba falla; anota cuál.
-  5. En autenticación, pagos, webhooks, secretos o criptografía corre también `/security-review` sobre el mismo diff.
+  5. Solo en autenticación, secretos o criptografía corre también `/security-review` sobre el mismo diff.
 - Agentes del proyecto, en `.claude/agents/`: `jd-judge-a` y `jd-judge-b` (jueces de solo lectura) y `frontend-developer` (interfaz). Para backend no protegido (repositorios, casos de uso, controladores fuera de las rutas protegidas) y documentación se delega a `general-purpose`; las migraciones y todo lo protegido los escribe la sesión principal con encargo. Cada encargo nombra el documento que hay que leer, las rutas que se pueden editar y los criterios de aceptación. Ningún agente delegado toca rutas protegidas ni agrega dependencias, ni siquiera con encargo: eso lo hace la sesión principal.
 - Si un agente, skill o comando que exige este archivo no está disponible, detente y avísalo. No lo sustituyas por otro ni des el paso por hecho.
 

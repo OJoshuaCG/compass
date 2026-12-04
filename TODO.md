@@ -16,10 +16,10 @@ Estado verificado contra el código el 2026-11-30, sin ejecutar pruebas porque n
 | ID | Qué falta | Área | Puerta | Protegida | Antes | Detalle |
 | --- | --- | --- | --- | --- | --- | --- |
 | COD-6 | Acceso temporal (solicitud, aprobación, vencimiento, auditoría y pantalla). Solo existe la tabla `access_requests` | Gobernanza | sí | sí | P3 | `docs/business/governance.md` |
-| COD-24 | Señales de operación que faltan (COD-7, segunda parte): errores del servicio de claves (KMS) y el fallo de `audit-partitions` (corre con el rol de migraciones y sin alcance por organización: hay que decidir a qué organizaciones avisa). Hoy no existe una señal persistida de los errores del KMS que contar | Gobernanza | sí | sí (auditoría) | COD-7 | `docs/runbooks/operational-signals.md`, `docs/business/governance.md` §5 |
+| COD-24 | Señales de operación que faltan (COD-7, segunda parte): que el fallo de `audit-partitions` avise a la Raíz por el canal de alertas que ya existe (el comando corre con el rol de migraciones, sin alcance por organización; un solo aviso, sin lógica por organización). Los errores del servicio de claves (KMS) quedan en el registro de la API, sin señal persistida (decisión 2026-12-04) | Gobernanza | sí | sí (auditoría) | COD-7 | `docs/runbooks/operational-signals.md`, `docs/business/governance.md` §5 |
+| COD-27 | Auditoría de plataforma de las claves de firma OIDC (decidido 2026-12-04, antes DEC-16): (a) el comando `signing-keys` usa un rol de base de datos propio y `iam_app` deja de poder ejecutar las funciones con un actor inventado; (c) también se auditan las negaciones de plataforma (retirar la última clave, una clave inexistente). Antes de activar el SSO (OPS-10) | Federación | no | sí | DEC-16 | `docs/adr/0052-*`, `docs/database.md` (migración 0047), `odd/tasks/phase-2-oidc-sso.md` |
 | COD-9 | Retiro y archivo de particiones de auditoría, ETAPA 2: el exportador al archivo inmutable de 2 años (bucket nuevo con Object Lock y credenciales propias, recomendado en la opción A del ADR 0024), el rol `iam_audit_archiver` con login propio y su política de lectura sobre cada partición, el comando periódico (exportar, verificar, registrar la exportación, separar y, tras 30 días, eliminar) y su runbook. La etapa 1 (puntos de control, bitácora del ciclo de vida y funciones con todas las guardas) está hecha en la migración `0048`; sin exportación registrada no retira nada. La etapa 2 también debe: hacer que `verify-audit-anchors` use los puntos de control y perdone las anclas de eventos retirados solo con la exportación comprobada en el archivo inmutable (hoy las reporta como `ANCHORED_EVENT_MISSING`, a propósito); que el manifiesto de cada paquete lleve el hash del anterior (ADR 0024, contenido de la exportación); validar el nombre de partición y limitar `audit_partition_summary` al rol de archivado al concederlo; y decidir qué hacer con una organización inactiva que retrasa el retiro (por ejemplo un evento periódico por organización). Hasta mediados de 2027 no hay ninguna partición retirable | Gobernanza | sí | sí | ADR 0024 | `docs/adr/0024-audit-retention-vs-revoke-delete.md`, `docs/runbooks/audit-partitions.md` |
 | COD-13 | Lo que falta del diálogo «Acceso»: resumen de permisos por rol y una pestaña en la URL (no está definido a qué pestaña se refería la nota original). Hechos: confirmar al cerrar con cambios y refrescar la gestión de equipo al guardar roles (2026-11-30) y la línea de ayuda de los 37 permisos en es-MX y en-US, visible en el diálogo, la pestaña de permisos y el editor de roles (2026-12-02) | Identidad | no | no | A6b | `docs/frontend.md` §18 |
-| COD-17 | Invalidar una versión de clave de datos recién creada si su rotación sale mal (hoy no hay vuelta atrás y las versiones son inmutables). Necesita ADR | Criptografía | sí | sí | F4a | `docs/ops-commands/rotate-dek.md`, `docs/adr/0040-dek-rotation-and-cache-coherence.md` |
 | COD-19 | Exportar la auditoría a CSV (governance §1.3). Saca datos de la bitácora: necesita decidir reautenticación, motivo escrito, tope de filas y que la propia exportación quede auditada (evento crítico) | Gobernanza | no | sí | COD-5 | `docs/business/governance.md` §1.3 |
 | COD-20 | Línea de tiempo de la auditoría por persona, por cuenta y por credencial, y el enlace «Ver en auditoría» desde roles y cuentas (hoy la pantalla filtra por tipo, periodo y búsqueda, no por objeto) | Gobernanza | no | no | COD-5 | `docs/business/governance.md` §1.3, `docs/frontend.md` |
 
@@ -59,15 +59,13 @@ Estado verificado contra el código el 2026-11-30, sin ejecutar pruebas porque n
 
 | ID | Pregunta | Bloquea | Detalle |
 | --- | --- | --- | --- |
-| DEC-1 | Proveedor y presupuesto de la prueba de penetración externa. Se iba a retomar el 2026-11-09 y no hay registro | Puerta | Su alcance incluye los códigos entrantes |
+| DEC-1 | ¿Se hace una prueba de penetración externa o basta una revisión propia? Ya no es condición de la puerta (2026-12-04); si se hace, su alcance incluye los códigos entrantes | — | `plan.md` |
 | DEC-7 | Cambio de rango: qué falta para los grupos ahora que ya se comparte con grupos | — | `odd/tasks/rank-change-roles.md` |
 | DEC-8 | Techo de rango: revalidar a quienes ya tienen un rol cuando se edita, democión y quién actúa en la base | — | `docs/adr/0008-authority-rank-and-subtree.md` |
 | DEC-9 | Bóveda: las decisiones abiertas de la alerta de revelaciones y del aviso de 24 h; secreto retirado sin sucesora; retención de 7 días del outbox; umbral de 10 intentos del TOTP; tarea de rotación al exportar; filtro «Sin 2FA» por tipo; operación de recifrar; texto de búsqueda de las vistas guardadas en claro | — | `odd/tasks/phase-1b-worker.md`, `odd/tasks/totp-confirm-limit.md`, `odd/tasks/vault-search.md` |
-| DEC-10 | Correo entrante: revisión legal de privacidad (A10). La persona dueña envía `docs/business/inbound-mail-privacy-brief.md` a quien revise lo legal y registra su visto bueno. Los supuestos L12 y L13 de la vista previa quedaron confirmados el 2026-12-01 | Puerta (A10) | `odd/tasks/inbound-mail-delete.md` |
 | DEC-13 | ¿Se da por cerrado el «punto de entrada del worker» con el diseño actual (outbox dentro de la API y comandos periódicos aparte)? | — | `docs/adr/0035-transactional-outbox-for-events.md` |
 | DEC-14 | Bajas: confirmar el supuesto de que la Raíz no sirve de respaldo fuera de la rama (L12) | — | `odd/tasks/owner-decisions-2026-11-04.md` |
 | DEC-15 | Reevaluar las fases 3 y 7 después de la prueba de penetración | — | `plan.md` |
-| DEC-16 | Auditoría de plataforma (claves de firma OIDC, PRB-6): (a) ¿el comando `signing-keys` usa un rol de base de datos propio? Hoy el actor lo manda quien llama y `iam_app` (la API) puede ejecutar las funciones con un actor inventado; (b) ¿`platform_audit_events` lleva cadena de hash y ancla como `audit_events`? Hoy un superusuario puede deshabilitar los disparadores sin que nada lo delate; (c) ¿se auditan también las negaciones de plataforma (retirar la última clave, una clave inexistente)? Recomendación: (a) sí, antes de activar el SSO; (b) y (c) diferir | Activar el SSO (OPS-10) | `docs/adr/0052-*`, `odd/tasks/phase-2-oidc-sso.md` |
 
 ## Diferido o descartado (no se trabaja)
 
@@ -84,14 +82,16 @@ Estado verificado contra el código el 2026-11-30, sin ejecutar pruebas porque n
 | Aviso al responsable por eventos de seguridad de su gente | Diferido (2026-12-01) |
 | Aviso a la Raíz cuando `recover-root` le quita el TOTP | Diferido: hoy avisa a los Administradores (2026-12-01) |
 | Enlace de un solo uso para la Raíz en lugar de la contraseña impresa | Diferido (2026-12-01): las invitaciones no pueden crear una Raíz (rango 1 a 3) y un enlace propio pide una tabla de tokens, una ruta pública y una pantalla. La v1 es el comando `regenerate-root-password` |
+| Cadena de hash y ancla para `platform_audit_events` | Diferido (2026-12-04, antes DEC-16 b): la tabla es de solo inserción y recibe filas solo al rotar claves de firma; un superusuario es de confianza en un sistema interno |
+| Invalidar una versión de clave de datos recién creada (COD-17) | Descartado (2026-12-04): si la rotación o `reencrypt` fallan se repite `reencrypt`, que sale con código 1 mientras quede un secreto en una versión anterior; la versión vieja sigue descifrando |
+| Revisión legal externa del correo entrante (DEC-10) | Descartada (2026-12-04): sistema interno. Los plazos de retención vigentes se quedan como están |
 
 ## Puerta de producción
 
 No se carga ninguna credencial real hasta cumplir todo esto:
 
-1. Código: COD-6 a COD-9 y COD-17.
+1. Código: COD-6 a COD-9.
 2. Pruebas: PRB-1 y PRB-2 en verde, con fecha.
 3. Revisión humana de las pruebas `SENSIBLE` (REV-1).
 4. Operación: OPS-1 a OPS-9 hechos y ensayados.
-5. Prueba de penetración externa sin hallazgos altos ni críticos abiertos (DEC-1) y revisión legal del correo entrante (DEC-10).
-6. Una ejecución verde del CI en GitHub (OPS-11).
+5. Una ejecución verde del CI en GitHub (OPS-11).

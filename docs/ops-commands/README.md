@@ -37,5 +37,5 @@ Los valores entre `<...>` son datos que hoy no están fijados.
 | Script, cifrado y cron de los volcados horarios (`TODO.md` OPS-3; RPO 1 h y RTO 4 h ya decididos) | Restaurar respaldo |
 | Bucket, prefijo y cifrado de los volcados en Wasabi | Restaurar respaldo |
 | Cómo se autentica la API contra AWS | Incidente de servidor comprometido |
-| Política de retención (antes C9; revisión legal en `TODO.md` DEC-10) | Destruir DEK retiradas |
+| Política de retención (antes C9; revisión legal externa descartada el 2026-12-04) | Destruir DEK retiradas |
 | Procedimiento de custodia al entregar los códigos reemitidos | Transferir la Raíz (las 7 preguntas de J3 ya se decidieron el 2026-11-04, [ADR 0048](../adr/0048-root-transfer-and-emergency-code-reissue.md)) |

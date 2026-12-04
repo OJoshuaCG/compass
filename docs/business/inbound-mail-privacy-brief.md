@@ -1,6 +1,6 @@
 # Códigos por correo: resumen para la revisión de privacidad
 
-**Estado:** borrador para quien revise la parte legal (DEC-10, punto A10 de la puerta de producción). Lo escribió el asistente a partir de [`vault.md`](vault.md) sección 14; no es asesoría legal. La persona dueña lo envía y registra el visto bueno en `TODO.md`.
+**Estado:** borrador opcional por si algún día se pide una revisión legal; ya no es condición de la puerta de producción (descartada el 2026-12-04). Lo escribió el asistente a partir de [`vault.md`](vault.md) sección 14; no es asesoría legal. 
 
 ## Qué hace la función
 

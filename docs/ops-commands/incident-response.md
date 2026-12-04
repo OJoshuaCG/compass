@@ -14,7 +14,7 @@ Completa los runbooks [data-breach-response](../runbooks/data-breach-response.md
 | Servidor, 1 · Aislar la instancia | **Existe** (Dokploy) y **Por definir** (KMS) | Detener la aplicación desde Dokploy ([`deployment.md`](../deployment.md) §2.6). Cortar el acceso al KMS depende de las credenciales que se den al SDK al desplegar, ver bloque C. |
 | Fuga, 6 · Invalidar todas las sesiones | **Por definir** | No encontré una operación masiva. Existe revocar las de una persona al desactivarla (A1); no verifiqué si hay algo para toda la organización. |
 | Fuga, 7 · Verificar la cadena de auditoría | **Existe** | `node dist/main.verify-audit-chain.js` (`pnpm --filter @iam/api verify-audit-chain`): solo lectura, sale con código 1 si alguna cadena está rota ([audit-partitions.md](../runbooks/audit-partitions.md)). La pantalla de auditoría sigue pendiente (`TODO.md` COD-5). |
-| Fuga, 8 · Plazos y contenido del aviso | **Por definir** | Decisión legal (antes C9; hoy `TODO.md` DEC-10), no un comando. |
+| Fuga, 8 · Plazos y contenido del aviso | **Por definir** | Decisión del dueño (antes C9), no un comando; la revisión legal externa se descartó el 2026-12-04. |
 
 ## Bloque A. Rotar la contraseña de un rol de base de datos
 
