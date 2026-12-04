@@ -98,3 +98,14 @@ export function openTotpGeneratorPool(db: TestDatabase): Pool {
   url.password = TOTP_GENERATOR_PASSWORD;
   return new Pool({ connectionString: url.toString(), max: 4 });
 }
+
+/**
+ * Pool con el rol de operaciones (`iam_migrator`), el que usa el comando `signing-keys` para rotar y retirar
+ * claves de firma con actor propio: a `iam_app` no se le conceden esas funciones (migración 0055).
+ */
+export function openOperatorPool(db: TestDatabase): Pool {
+  const url = new URL(db.adminUrl);
+  url.username = 'iam_migrator';
+  url.password = MIGRATOR_PASSWORD;
+  return new Pool({ connectionString: url.toString(), max: 2 });
+}

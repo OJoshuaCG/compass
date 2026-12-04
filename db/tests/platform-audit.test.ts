@@ -29,7 +29,9 @@ interface AuditRow {
 
 let admin: Client;
 let app: Client;
-let appUrl: string;
+/** Rol de operaciones (`iam_migrator`): el que ejecuta el comando `signing-keys` (migración 0055). */
+let operator: Client;
+let migratorUrl: string;
 
 const LOCK_WAIT_POLL_MS = 25;
 const LOCK_WAIT_TIMEOUT_MS = 5_000;
@@ -62,19 +64,21 @@ async function auditRowsFor(kid: string): Promise<AuditRow[]> {
 }
 
 async function addKey(kid: string, actor: string | null = OPERATOR_ACTOR): Promise<string> {
-  return sqlState(app, ADD_KEY_SQL, [kid, 'ES256', '{"kty":"EC"}', CIPHERTEXT, actor]);
+  return sqlState(operator, ADD_KEY_SQL, [kid, 'ES256', '{"kty":"EC"}', CIPHERTEXT, actor]);
 }
 
 beforeAll(async () => {
   const db = await createMigratedDatabase(inject('adminUrl'));
-  appUrl = db.appUrl;
+  migratorUrl = db.migratorUrl;
   admin = await connect(db.adminUrl);
   app = await connect(db.appUrl);
+  operator = await connect(db.migratorUrl);
 });
 
 afterAll(async () => {
   await admin.end();
   await app.end();
+  await operator.end();
 });
 
 describe('alta de una clave de firma', () => {
@@ -136,7 +140,10 @@ describe('retiro de una clave de firma', () => {
     const kid = 'audit-retire-key-1';
     await addKey(kid);
 
-    const result = await app.query<{ retired: boolean }>(RETIRE_KEY_SQL, [kid, OPERATOR_ACTOR]);
+    const result = await operator.query<{ retired: boolean }>(RETIRE_KEY_SQL, [
+      kid,
+      OPERATOR_ACTOR,
+    ]);
     expect(result.rows[0]?.retired).toBe(true);
 
     const rows = await auditRowsFor(kid);
@@ -150,11 +157,11 @@ describe('retiro de una clave de firma', () => {
   it('retirar una clave inexistente o ya retirada no escribe auditoría', async () => {
     const kid = 'audit-retire-key-twice';
     await addKey(kid);
-    await app.query(RETIRE_KEY_SQL, [kid, OPERATOR_ACTOR]);
+    await operator.query(RETIRE_KEY_SQL, [kid, OPERATOR_ACTOR]);
     const rowsBefore = await auditRowsFor(kid);
 
-    const again = await app.query<{ retired: boolean }>(RETIRE_KEY_SQL, [kid, OPERATOR_ACTOR]);
-    const missing = await app.query<{ retired: boolean }>(RETIRE_KEY_SQL, [
+    const again = await operator.query<{ retired: boolean }>(RETIRE_KEY_SQL, [kid, OPERATOR_ACTOR]);
+    const missing = await operator.query<{ retired: boolean }>(RETIRE_KEY_SQL, [
       'audit-retire-key-missing',
       OPERATOR_ACTOR,
     ]);
@@ -169,7 +176,7 @@ describe('retiro de una clave de firma', () => {
     const kid = 'audit-retire-key-no-actor';
     await addKey(kid);
 
-    expect(await sqlState(app, RETIRE_KEY_SQL, [kid, null])).toBe(NOT_NULL_VIOLATION);
+    expect(await sqlState(operator, RETIRE_KEY_SQL, [kid, null])).toBe(NOT_NULL_VIOLATION);
 
     const active = await app.query('select kid from auth.list_oidc_signing_keys() where kid = $1', [
       kid,
@@ -285,10 +292,12 @@ describe('funciones de claves de firma tras la migración 0047', () => {
       bypass: boolean;
       pub: boolean;
       app: boolean;
+      operator: boolean;
     }>(`
       select p.proname, p.prosecdef, p.proconfig, r.rolname as owner, r.rolbypassrls as bypass,
              has_function_privilege('public', p.oid, 'EXECUTE') as pub,
-             has_function_privilege('iam_app', p.oid, 'EXECUTE') as app
+             has_function_privilege('iam_app', p.oid, 'EXECUTE') as app,
+             has_function_privilege('iam_migrator', p.oid, 'EXECUTE') as operator
         from pg_proc p
         join pg_namespace n on n.oid = p.pronamespace and n.nspname = 'auth'
         join pg_roles r on r.oid = p.proowner
@@ -300,7 +309,9 @@ describe('funciones de claves de firma tras la migración 0047', () => {
       expect(row.owner, row.proname).toBe('iam_auth_reader');
       expect(row.bypass, row.proname).toBe(false);
       expect(row.pub, row.proname).toBe(false);
-      expect(row.app, row.proname).toBe(true);
+      // SENSIBLE (revisión humana): la API no puede rotar ni retirar claves con un actor inventado (migración 0055).
+      expect(row.app, row.proname).toBe(false);
+      expect(row.operator, row.proname).toBe(true);
     }
   });
 });
@@ -311,10 +322,11 @@ describe('la última clave de firma activa (migración 0049)', () => {
     const { rows } = await admin.query<{ kid: string }>(
       "select kid from oidc_signing_keys where status = 'active' order by kid",
     );
-    for (const row of rows.slice(1)) await app.query(RETIRE_KEY_SQL, [row.kid, OPERATOR_ACTOR]);
+    for (const row of rows.slice(1))
+      await operator.query(RETIRE_KEY_SQL, [row.kid, OPERATOR_ACTOR]);
     const lastKid = rows[0]?.kid ?? '';
 
-    expect(await sqlState(app, RETIRE_KEY_SQL, [lastKid, OPERATOR_ACTOR])).toBe(
+    expect(await sqlState(operator, RETIRE_KEY_SQL, [lastKid, OPERATOR_ACTOR])).toBe(
       OBJECT_NOT_IN_PREREQUISITE_STATE,
     );
 
@@ -337,20 +349,20 @@ describe('la última clave de firma activa (migración 0049)', () => {
     const secondKid = 'audit-race-key-2';
     expect(await addKey(secondKid)).toBe(NO_FAILURE);
 
-    const other = await connect(appUrl);
+    const other = await connect(migratorUrl);
     try {
       const { rows: pidRows } = await other.query<{ pid: number }>(
         'select pg_backend_pid() as pid',
       );
       const otherPid = pidRows[0]?.pid ?? 0;
 
-      await app.query('begin');
-      await app.query(RETIRE_KEY_SQL, [keptKid, OPERATOR_ACTOR]);
+      await operator.query('begin');
+      await operator.query(RETIRE_KEY_SQL, [keptKid, OPERATOR_ACTOR]);
       const secondRetire = sqlState(other, RETIRE_KEY_SQL, [secondKid, OPERATOR_ACTOR]);
       // Sin esta espera la prueba pasaría aunque la función no bloqueara: si el `commit` llegara antes que el
       // segundo retiro, este vería una sola clave activa por simple orden de llegada.
       await waitUntilBlockedOnLock(otherPid);
-      await app.query('commit');
+      await operator.query('commit');
 
       expect(await secondRetire).toBe(OBJECT_NOT_IN_PREREQUISITE_STATE);
     } finally {
@@ -360,5 +372,118 @@ describe('la última clave de firma activa (migración 0049)', () => {
       "select kid from oidc_signing_keys where status = 'active'",
     );
     expect(stillActive.rows).toEqual([{ kid: secondKid }]);
+  });
+});
+
+describe('permisos de la API y negaciones de plataforma (migración 0055)', () => {
+  const INITIAL_KEY_SQL = 'select auth.add_initial_oidc_signing_key($1, $2, $3::jsonb, $4)';
+  const DENIAL_SQL = 'select auth.record_oidc_signing_key_denial($1, $2, $3)';
+  const INITIAL_ACTOR = 'system:api-process';
+  let freshAdmin: Client;
+  let freshApp: Client;
+  let freshOperator: Client;
+
+  beforeAll(async () => {
+    // Base aparte: la clave inicial solo se crea si no hay ninguna activa.
+    const db = await createMigratedDatabase(inject('adminUrl'));
+    freshAdmin = await connect(db.adminUrl);
+    freshApp = await connect(db.appUrl);
+    freshOperator = await connect(db.migratorUrl);
+  });
+
+  afterAll(async () => {
+    await freshAdmin.end();
+    await freshApp.end();
+    await freshOperator.end();
+  });
+
+  // SENSIBLE (revisión humana): sin esto un fallo de la API rota o retira claves dejando un operador inventado.
+  it('la API no puede ejecutar el alta con actor, el retiro ni el registro de negaciones', async () => {
+    expect(
+      await sqlState(freshApp, ADD_KEY_SQL, ['no-app-1', 'ES256', '{}', CIPHERTEXT, 'os:forged']),
+    ).toBe(NO_PRIVILEGE);
+    expect(await sqlState(freshApp, RETIRE_KEY_SQL, ['no-app-1', 'os:forged'])).toBe(NO_PRIVILEGE);
+    expect(await sqlState(freshApp, DENIAL_SQL, ['no-app-1', 'last_active_key', 'os:forged'])).toBe(
+      NO_PRIVILEGE,
+    );
+  });
+
+  it('la API crea la clave inicial con el actor fijo y la auditoría en la misma sentencia', async () => {
+    expect(
+      await sqlState(freshApp, INITIAL_KEY_SQL, ['initial-1', 'ES256', '{"kty":"EC"}', CIPHERTEXT]),
+    ).toBe(NO_FAILURE);
+
+    const { rows } = await freshAdmin.query<AuditRow>(
+      'select event_type, subject, details, actor from platform_audit_events where subject = $1',
+      ['initial-1'],
+    );
+    expect(rows).toEqual([
+      {
+        event_type: 'oidc_signing_key.added',
+        subject: 'initial-1',
+        details: { alg: 'ES256' },
+        actor: INITIAL_ACTOR,
+      },
+    ]);
+  });
+
+  it('la clave inicial se niega si ya hay una activa y no deja otra fila', async () => {
+    expect(
+      await sqlState(freshApp, INITIAL_KEY_SQL, ['initial-2', 'ES256', '{"kty":"EC"}', CIPHERTEXT]),
+    ).toBe(OBJECT_NOT_IN_PREREQUISITE_STATE);
+
+    const { rows } = await freshAdmin.query(
+      'select 1 from platform_audit_events where subject = $1',
+      ['initial-2'],
+    );
+    expect(rows).toHaveLength(0);
+  });
+
+  it('las negaciones se auditan con motivo y actor, y recortan un identificador largo', async () => {
+    expect(
+      await sqlState(freshOperator, DENIAL_SQL, ['initial-1', 'last_active_key', OPERATOR_ACTOR]),
+    ).toBe(NO_FAILURE);
+    expect(
+      await sqlState(freshOperator, DENIAL_SQL, [
+        'x'.repeat(300),
+        'not_active_or_unknown',
+        OPERATOR_ACTOR,
+      ]),
+    ).toBe(NO_FAILURE);
+
+    const { rows } = await freshAdmin.query<AuditRow>(
+      `select event_type, subject, details, actor from platform_audit_events
+        where event_type = 'oidc_signing_key.retire_denied' order by occurred_at, id`,
+    );
+    expect(rows).toEqual([
+      {
+        event_type: 'oidc_signing_key.retire_denied',
+        subject: 'initial-1',
+        details: { reason: 'last_active_key' },
+        actor: OPERATOR_ACTOR,
+      },
+      {
+        event_type: 'oidc_signing_key.retire_denied',
+        subject: 'x'.repeat(128),
+        details: { reason: 'not_active_or_unknown' },
+        actor: OPERATOR_ACTOR,
+      },
+    ]);
+  });
+
+  it('un motivo de negación desconocido se rechaza y no escribe nada', async () => {
+    const INVALID_PARAMETER_VALUE = '22023';
+    expect(
+      await sqlState(freshOperator, DENIAL_SQL, ['initial-1', 'because', OPERATOR_ACTOR]),
+    ).toBe(INVALID_PARAMETER_VALUE);
+    expect(await sqlState(freshOperator, DENIAL_SQL, ['initial-1', null, OPERATOR_ACTOR])).toBe(
+      INVALID_PARAMETER_VALUE,
+    );
+  });
+
+  it('una negación sin actor no escribe nada: falla cerrado', async () => {
+    expect(await sqlState(freshOperator, DENIAL_SQL, ['initial-1', 'last_active_key', null])).toBe(
+      NOT_NULL_VIOLATION,
+    );
   });
 });

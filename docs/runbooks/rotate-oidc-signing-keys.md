@@ -19,7 +19,7 @@ Cada acción imprime **una línea JSON** con `event` (siempre `oidc_signing_key`
 ## Precondiciones
 
 - API compilada: `pnpm --filter @iam/api build`.
-- Mismo entorno que la API (`DATABASE_URL` con el rol `iam_app` y el KMS configurado). El archivo de entorno lo custodia Ops.
+- Entorno con el KMS configurado como la API y `MIGRATION_DATABASE_URL` (rol de operaciones `iam_migrator`, el mismo de `audit-partitions`). **No** usa `DATABASE_URL`: a `iam_app` no se le conceden alta con actor, retiro ni registro de negaciones (migración 0055). El archivo de entorno lo custodia Ops.
 - Un ticket de cambio abierto: la línea de salida es el único registro de quién rotó y cuándo.
 - Un solo comando a la vez es lo recomendable, pero ya no es un riesgo: desde la migración 0049 la base se niega a retirar la última clave activa (`CRYPTO.LAST_SIGNING_KEY`), incluso con dos `retire` simultáneos.
 
@@ -32,6 +32,10 @@ Cada acción imprime **una línea JSON** con `event` (siempre `oidc_signing_key`
 5. `signing-keys retire <kid de la clave vieja>`. Adjunta la línea al ticket.
 6. **Reinicia la API** otra vez para que deje de publicar la clave retirada. Desde este reinicio firma la clave nueva; los tokens ya emitidos con la vieja y aún vigentes dejan de verificarse y esas personas tendrán que volver a iniciar sesión. Hazlo en un horario de poco uso.
 7. `signing-keys list` debe mostrar solo la clave nueva.
+
+## Auditoría
+
+Cada `rotate` y cada `retire` dejan su fila en `platform_audit_events` con `os:<usuario>`. Un `retire` negado (última clave activa, o clave inexistente o ya retirada) deja una fila `oidc_signing_key.retire_denied` con el motivo en `details.reason`. La clave inicial que crea la API al arrancar queda con el actor `system:api-process`, que la base fija: la API no puede nombrar a otro.
 
 ## Salida y alertas
 

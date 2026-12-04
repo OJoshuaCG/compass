@@ -3,6 +3,9 @@ export type SigningAlgorithm = 'ES256' | 'RS256';
 /** JWK tal como lo exporta `node:crypto`: se trata como un objeto opaco que solo el emisor interpreta. */
 export type Jwk = Readonly<Record<string, unknown>>;
 
+/** Por qué se negó un retiro: era la última clave activa, o no existe o ya estaba retirada. */
+export type RetireDenialReason = 'last_active_key' | 'not_active_or_unknown';
+
 export interface GeneratedSigningKey {
   readonly kid: string;
   readonly algorithm: SigningAlgorithm;
@@ -35,6 +38,13 @@ export interface SigningKeyStore {
    * sentencia: si no se puede auditar, la clave no se guarda. `actor` es quien la añade.
    */
   add(key: StoredSigningKey, actor: string): Promise<void>;
+  /**
+   * La clave inicial que crea el arranque de la API: el actor lo fija la base (`system:api-process`) y se
+   * niega si ya hay una clave activa. Es lo único que la aplicación puede escribir (migración 0055).
+   */
+  addInitial(key: StoredSigningKey): Promise<void>;
+  /** Deja en la auditoría de plataforma que se negó un retiro (`retire_denied`), con el motivo y quién lo intentó. */
+  recordRetireDenied(kid: string, reason: RetireDenialReason, actor: string): Promise<void>;
   /**
    * Devuelve `false` si la clave no existe o ya estaba retirada (y entonces no audita nada). Si la retira,
    * audita con `actor` en la misma sentencia.

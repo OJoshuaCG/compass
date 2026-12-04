@@ -122,6 +122,25 @@ describe('SigningKeyOperations.retire', () => {
     expect(await service.listActiveKeys()).toHaveLength(2);
   });
 
+  // SENSIBLE (revisión humana): retirar una clave inexistente por el comando real también se audita (COD-27).
+  it('un kid que no está activo deja una negación en la auditoría de plataforma', async () => {
+    const { service, operations, store } = setup();
+    await service.rotate();
+    await service.rotate();
+
+    await expect(operations.retire('no-such-kid')).rejects.toMatchObject({
+      code: 'SIGNING_KEY_NOT_FOUND',
+    });
+    expect(store.auditEvents.filter((event) => event.action === 'retire_denied')).toEqual([
+      {
+        action: 'retire_denied',
+        kid: 'no-such-kid',
+        actor: `os:${OPERATOR}`,
+        reason: 'not_active_or_unknown',
+      },
+    ]);
+  });
+
   it('se niega a retirar la última clave activa', async () => {
     const { service, operations } = setup();
     const onlyKid = await service.rotate();

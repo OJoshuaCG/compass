@@ -164,7 +164,7 @@ describe('SigningKeyService', () => {
 // La auditoría de plataforma la escribe la base de datos junto con el cambio (migración 0047); aquí se
 // comprueba que el servicio entrega siempre el actor y que lo que no ocurrió no se audita.
 describe('SigningKeyService: auditoría de plataforma', () => {
-  it('cada alta (incluida la clave inicial) llega al almacén con el actor del servicio', async () => {
+  it('la clave inicial lleva el actor fijo de la API y cada rotación el actor del servicio', async () => {
     const { service, store } = setup();
     await service.ensureActiveKey();
     const second = await service.rotate('RS256');
@@ -172,7 +172,7 @@ describe('SigningKeyService: auditoría de plataforma', () => {
     expect(
       store.auditEvents.map((event) => ({ action: event.action, actor: event.actor })),
     ).toEqual([
-      { action: 'added', actor: TEST_ACTOR },
+      { action: 'added', actor: 'system:api-process' },
       { action: 'added', actor: TEST_ACTOR },
     ]);
     expect(store.auditEvents[1]?.kid).toBe(second);
@@ -188,13 +188,32 @@ describe('SigningKeyService: auditoría de plataforma', () => {
     expect(retired).toEqual([{ action: 'retired', kid: first, actor: TEST_ACTOR }]);
   });
 
-  it('no audita un retiro rechazado por ser la última clave ni uno de una clave inexistente', async () => {
+  // SENSIBLE (revisión humana): las negaciones de plataforma también se auditan (COD-27).
+  it('un retiro rechazado por ser la última clave o de una clave inexistente no cuenta como retiro y queda como negación', async () => {
     const { service, store } = setup();
     const only = await service.rotate();
     await expect(service.retire(only)).rejects.toMatchObject({ code: 'CRYPTO.LAST_SIGNING_KEY' });
     expect(await service.retire('no-such-kid')).toBe(false);
 
     expect(store.auditEvents.filter((event) => event.action === 'retired')).toEqual([]);
+    expect(store.auditEvents.filter((event) => event.action === 'retire_denied')).toEqual([
+      { action: 'retire_denied', kid: only, actor: TEST_ACTOR, reason: 'last_active_key' },
+      {
+        action: 'retire_denied',
+        kid: 'no-such-kid',
+        actor: TEST_ACTOR,
+        reason: 'not_active_or_unknown',
+      },
+    ]);
+  });
+
+  it('la clave inicial del arranque se crea con el actor fijo de la API, sea cual sea el del servicio', async () => {
+    const { service, store } = setup();
+    await service.ensureActiveKey();
+    await service.ensureActiveKey();
+
+    expect(store.auditEvents).toHaveLength(1);
+    expect(store.auditEvents[0]).toMatchObject({ action: 'added', actor: 'system:api-process' });
   });
 
   it('se niega a construirse sin actor: no hay rotación sin quién la hizo', () => {

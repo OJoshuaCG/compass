@@ -163,7 +163,7 @@ describe('auth.* pre-authentication functions (no app.org_id set)', () => {
       'list_sources_with_stale_mail_deletes',
     ];
     const appFunctions = [
-      'add_oidc_signing_key',
+      'add_initial_oidc_signing_key',
       'create_first_organization',
       'find_handoff_by_token_hash',
       'find_invitation_by_token_hash',
@@ -175,9 +175,16 @@ describe('auth.* pre-authentication functions (no app.org_id set)', () => {
       'list_oidc_signing_keys',
       'list_organization_ids',
       'resolve_inbound_address',
+    ];
+    // Solo las ejecuta el comando de operación (`iam_migrator`), no la API (migración 0055).
+    const operatorOnly = [
+      'add_oidc_signing_key',
+      'record_oidc_signing_key_denial',
       'retire_oidc_signing_key',
     ];
-    expect(rows.map((r) => r.proname)).toEqual([...appFunctions, ...workerOnly].sort());
+    expect(rows.map((r) => r.proname)).toEqual(
+      [...appFunctions, ...operatorOnly, ...workerOnly].sort(),
+    );
     for (const r of rows) {
       expect(r.prosecdef, r.proname).toBe(true);
       expect(r.proconfig, r.proname).toContain('search_path=pg_catalog');
@@ -187,7 +194,7 @@ describe('auth.* pre-authentication functions (no app.org_id set)', () => {
       // La migración 0025 concede `resolve_inbound_address` a iam_app y a iam_inbound_worker.
       const isWorkerOnly = workerOnly.includes(r.proname);
       const isBothRoles = r.proname === 'resolve_inbound_address';
-      expect(r.app, r.proname).toBe(!isWorkerOnly);
+      expect(r.app, r.proname).toBe(!isWorkerOnly && !operatorOnly.includes(r.proname));
       expect(r.worker, r.proname).toBe(isWorkerOnly || isBothRoles);
     }
   });

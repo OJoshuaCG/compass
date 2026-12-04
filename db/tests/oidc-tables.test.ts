@@ -18,6 +18,8 @@ const ONE_HOUR_FROM_NOW_SQL = "now() + interval '1 hour'";
 
 let admin: Client;
 let app: Client;
+/** Rol de operaciones: rota y retira claves de firma (migración 0055). */
+let operator: Client;
 let a: Tenant;
 let b: Tenant;
 
@@ -72,11 +74,13 @@ beforeAll(async () => {
   b = await seedTenant(db.appUrl, db.adminUrl, 'b');
   admin = await connect(db.adminUrl);
   app = await connect(db.appUrl);
+  operator = await connect(db.migratorUrl);
 });
 
 afterAll(async () => {
   await admin.end();
   await app.end();
+  await operator.end();
 });
 
 describe('oidc_clients', () => {
@@ -221,14 +225,14 @@ describe('oidc_signing_keys (tabla de plataforma)', () => {
 
   it('añade, lista y retira claves solo por las funciones', async () => {
     // Una clave de reserva: la función se niega a retirar la última activa (migración 0049).
-    await app.query('select auth.add_oidc_signing_key($1, $2, $3::jsonb, $4, $5)', [
+    await operator.query('select auth.add_oidc_signing_key($1, $2, $3::jsonb, $4, $5)', [
       'signing-key-spare',
       'ES256',
       '{"kty":"EC"}',
       CIPHERTEXT,
       SIGNING_KEY_ACTOR,
     ]);
-    await app.query('select auth.add_oidc_signing_key($1, $2, $3::jsonb, $4, $5)', [
+    await operator.query('select auth.add_oidc_signing_key($1, $2, $3::jsonb, $4, $5)', [
       'signing-key-one',
       'ES256',
       '{"kty":"EC"}',
@@ -240,14 +244,14 @@ describe('oidc_signing_keys (tabla de plataforma)', () => {
     );
     expect(listed.rows).toContainEqual({ kid: 'signing-key-one', alg: 'ES256' });
 
-    const retired = await app.query<{ retire_oidc_signing_key: boolean }>(
+    const retired = await operator.query<{ retire_oidc_signing_key: boolean }>(
       'select auth.retire_oidc_signing_key($1, $2)',
       ['signing-key-one', SIGNING_KEY_ACTOR],
     );
     expect(retired.rows[0]?.retire_oidc_signing_key).toBe(true);
     const after = await app.query('select kid from auth.list_oidc_signing_keys()');
     expect(after.rows.map((row: { kid: string }) => row.kid)).not.toContain('signing-key-one');
-    const again = await app.query<{ retire_oidc_signing_key: boolean }>(
+    const again = await operator.query<{ retire_oidc_signing_key: boolean }>(
       'select auth.retire_oidc_signing_key($1, $2)',
       ['signing-key-one', SIGNING_KEY_ACTOR],
     );
@@ -255,7 +259,7 @@ describe('oidc_signing_keys (tabla de plataforma)', () => {
   });
 
   it('rechaza un identificador de clave repetido', async () => {
-    await app.query('select auth.add_oidc_signing_key($1, $2, $3::jsonb, $4, $5)', [
+    await operator.query('select auth.add_oidc_signing_key($1, $2, $3::jsonb, $4, $5)', [
       'signing-key-dup',
       'RS256',
       '{"kty":"RSA"}',
@@ -263,7 +267,7 @@ describe('oidc_signing_keys (tabla de plataforma)', () => {
       SIGNING_KEY_ACTOR,
     ]);
     expect(
-      await sqlState(app, 'select auth.add_oidc_signing_key($1, $2, $3::jsonb, $4, $5)', [
+      await sqlState(operator, 'select auth.add_oidc_signing_key($1, $2, $3::jsonb, $4, $5)', [
         'signing-key-dup',
         'RS256',
         '{"kty":"RSA"}',
@@ -294,11 +298,13 @@ describe('seguridad de las funciones auth.* de OIDC', () => {
       where p.proname like '%oidc%'
       order by p.proname`);
     expect(rows.map((row) => row.proname)).toEqual([
+      'add_initial_oidc_signing_key',
       'add_oidc_signing_key',
       'find_oidc_client_org',
       'find_oidc_payload_org',
       'find_oidc_payload_org_by_uid',
       'list_oidc_signing_keys',
+      'record_oidc_signing_key_denial',
       'retire_oidc_signing_key',
     ]);
     for (const row of rows) {
@@ -307,7 +313,12 @@ describe('seguridad de las funciones auth.* de OIDC', () => {
       expect(row.owner, row.proname).toBe('iam_auth_reader');
       expect(row.bypass, row.proname).toBe(false);
       expect(row.pub, row.proname).toBe(false);
-      expect(row.app, row.proname).toBe(true);
+      const operatorOnly = [
+        'add_oidc_signing_key',
+        'record_oidc_signing_key_denial',
+        'retire_oidc_signing_key',
+      ];
+      expect(row.app, row.proname).toBe(!operatorOnly.includes(row.proname));
     }
   });
 });

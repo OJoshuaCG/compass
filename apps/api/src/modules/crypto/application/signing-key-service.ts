@@ -67,47 +67,41 @@ export class SigningKeyService {
     }
   }
 
-  /** Crea la primera clave si todavía no hay ninguna activa. Idempotente. */
+  /**
+   * Crea la primera clave si todavía no hay ninguna activa. Idempotente. Usa `addInitial`: la API no puede
+   * escribir con otro actor que `system:api-process` (migración 0055).
+   */
   async ensureActiveKey(): Promise<void> {
     const active = await this.deps.store.listActive();
-    if (active.length === 0) await this.rotate();
+    if (active.length === 0) {
+      await this.createKey(DEFAULT_ALGORITHM, (stored) => this.deps.store.addInitial(stored));
+    }
   }
 
   /** Genera y guarda una clave nueva, sin retirar las existentes. Devuelve su `kid`. */
   async rotate(algorithm: SigningAlgorithm = DEFAULT_ALGORITHM): Promise<string> {
-    const generated = this.deps.generator.generate(algorithm);
-    const serialized = new TextEncoder().encode(JSON.stringify(generated.privateJwk));
-    try {
-      const privateJwkCiphertext = await this.deps.envelope.seal(
-        purposeFor(generated.kid, generated.algorithm),
-        serialized,
-      );
-      await this.deps.store.add(
-        {
-          kid: generated.kid,
-          algorithm: generated.algorithm,
-          publicJwk: generated.publicJwk,
-          privateJwkCiphertext,
-        },
-        this.deps.actor,
-      );
-    } finally {
-      serialized.fill(0);
-    }
-    return generated.kid;
+    return this.createKey(algorithm, (stored) => this.deps.store.add(stored, this.deps.actor));
   }
 
-  /** Retira una clave. Se niega a retirar la última activa: el emisor se quedaría sin poder firmar. */
+  /**
+   * Retira una clave. Se niega a retirar la última activa: el emisor se quedaría sin poder firmar. Las dos
+   * negaciones (última clave; clave inexistente o ya retirada) quedan en la auditoría de plataforma.
+   */
   async retire(kid: string): Promise<boolean> {
     const active = await this.deps.store.listActive();
     const isActive = active.some((key) => key.kid === kid);
     if (isActive && active.length === 1) {
+      await this.deps.store.recordRetireDenied(kid, 'last_active_key', this.deps.actor);
       throw new DomainError(
         'CRYPTO.LAST_SIGNING_KEY',
         'The last active signing key cannot be retired',
       );
     }
-    return this.deps.store.retire(kid, this.deps.actor);
+    const wasRetired = await this.deps.store.retire(kid, this.deps.actor);
+    if (!wasRetired) {
+      await this.deps.store.recordRetireDenied(kid, 'not_active_or_unknown', this.deps.actor);
+    }
+    return wasRetired;
   }
 
   /**
@@ -128,6 +122,29 @@ export class SigningKeyService {
       publicJwks.push(key.publicJwk);
     }
     return { privateJwks, publicJwks };
+  }
+
+  private async createKey(
+    algorithm: SigningAlgorithm,
+    persist: (key: StoredSigningKey) => Promise<void>,
+  ): Promise<string> {
+    const generated = this.deps.generator.generate(algorithm);
+    const serialized = new TextEncoder().encode(JSON.stringify(generated.privateJwk));
+    try {
+      const privateJwkCiphertext = await this.deps.envelope.seal(
+        purposeFor(generated.kid, generated.algorithm),
+        serialized,
+      );
+      await persist({
+        kid: generated.kid,
+        algorithm: generated.algorithm,
+        publicJwk: generated.publicJwk,
+        privateJwkCiphertext,
+      });
+    } finally {
+      serialized.fill(0);
+    }
+    return generated.kid;
   }
 
   private async openPrivateJwk(key: StoredSigningKey): Promise<Jwk> {
