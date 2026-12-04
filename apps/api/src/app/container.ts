@@ -136,6 +136,8 @@ import {
   ManageAccounts,
   ManageSavedViews,
   GrantEmergencyAccess,
+  ManageAccessRequests,
+  PgAccessRequestRepository,
   ManageShares,
   ManageCredentials,
   EnqueuePendingTotpNotices,
@@ -737,6 +739,25 @@ export function buildContainer(options: ContainerOptions) {
         return {
           enqueue: ({ userId, occurredAt }) =>
             queue.enqueue({ userId, kind: 'emergency_access', occurredAt }),
+        };
+      })(),
+      ids,
+      audit,
+      clock,
+    }),
+    manageAccessRequests: new ManageAccessRequests({
+      context: requestContext,
+      uow,
+      authorizer,
+      accounts: new PgAccountRepository(uow),
+      shares: shareRepository,
+      requests: new PgAccessRequestRepository(uow),
+      // El aviso a quienes gestionan la cuenta sale por el outbox, en la transacción de la solicitud (ADR 0035).
+      notices: (() => {
+        const queue = new PgSecurityNoticeQueue(uow);
+        return {
+          enqueue: ({ userId, occurredAt }) =>
+            queue.enqueue({ userId, kind: 'access_request', occurredAt }),
         };
       })(),
       ids,

@@ -467,3 +467,14 @@ export type {
   RotationTaskView,
   RotationTasksQuery,
 } from './rotation-tasks.js';
+export {
+  ACCESS_REQUEST_MAX_DURATION_MINUTES,
+  ACCESS_REQUEST_MIN_DURATION_MINUTES,
+  ACCESS_REQUEST_REASON_MAX_LENGTH,
+  ACCESS_REQUEST_REASON_MIN_LENGTH,
+  ACCESS_REQUEST_STATUSES,
+  accessRequestSchema,
+  accessRequestStatusSchema,
+  createAccessRequestSchema,
+} from './access-requests.js';
+export type { AccessRequest, AccessRequestStatus, CreateAccessRequest } from './access-requests.js';

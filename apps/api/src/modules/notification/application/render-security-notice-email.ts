@@ -34,6 +34,11 @@ const COPY: Record<SecurityNoticeMessage['locale'], Record<SecurityNoticeKind, N
       what: 'Una persona con el permiso de acceso de emergencia se concedió acceso de lectura (VIEW) por 1 hora a una cuenta que gestionas.',
       action: 'Si no lo esperabas, avisa de inmediato a la Raíz o a un Administrador.',
     },
+    access_request: {
+      subject: 'Hay una solicitud de acceso temporal a una cuenta que gestionas',
+      what: 'Una persona pidió acceso temporal a una cuenta que gestionas. La solicitud espera tu decisión en «Solicitudes de acceso».',
+      action: 'Si no la esperabas, recházala o consulta a la Raíz o a un Administrador.',
+    },
     factors_reset: {
       subject: 'Se restablecieron tus factores de acceso',
       what: 'Tu responsable o la Raíz restableció tus factores de acceso. Inicia sesión con tu contraseña y registra uno nuevo; conservas tus cuentas compartidas.',
@@ -64,6 +69,11 @@ const COPY: Record<SecurityNoticeMessage['locale'], Record<SecurityNoticeKind, N
       subject: 'Someone used emergency access on an account you manage',
       what: 'A person with the emergency access permission granted themselves read access (VIEW) for 1 hour to an account you manage.',
       action: 'If you did not expect it, tell the Root or an Administrator right away.',
+    },
+    access_request: {
+      subject: 'There is a temporary access request for an account you manage',
+      what: 'A person asked for temporary access to an account you manage. The request is waiting for your decision under "Access requests".',
+      action: 'If you did not expect it, deny it or ask the Root or an Administrator.',
     },
     factors_reset: {
       subject: 'Your sign-in factors were reset',

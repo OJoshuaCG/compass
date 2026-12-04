@@ -108,6 +108,13 @@ export const AUDIT_METADATA_ALLOWLIST: Readonly<Record<string, readonly string[]
   // Acceso de emergencia (COD-14): VIEW por una hora. `reason` es el motivo escrito de quien lo pidió, `expiresAt` el
   // vencimiento y `notified` cuántas personas que gestionan la cuenta recibieron el aviso.
   'share.emergency_granted': ['level', 'expiresAt', 'reason', 'notified'],
+  // Acceso temporal con aprobación (COD-6). `reason` es el motivo escrito de quien pide; `requesterId` y `shareId` son
+  // ids opacos; `expiresAt` es ISO y `notified` cuenta a quienes gestionan la cuenta y recibieron el aviso.
+  'access_request.created': ['level', 'durationMinutes', 'reason', 'notified'],
+  'access_request.approved': ['level', 'requesterId', 'shareId', 'expiresAt'],
+  'access_request.denied': ['level', 'requesterId'],
+  'access_request.cancelled': ['level'],
+  'access_request.expired': ['level', 'requesterId', 'shareId'],
   // Códigos entrantes (ADR 0045). Solo ids opacos y conteos: nunca direcciones, asuntos, códigos ni enlaces.
   // `sourceId` y `viewId` son los ids de la fuente y de la vista; `level` es el nivel de la compartición.
   'inbound.source_created': ['channel'],

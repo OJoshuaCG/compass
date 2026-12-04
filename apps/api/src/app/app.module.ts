@@ -51,6 +51,7 @@ import {
   ManageCredentials,
   ManageShares,
   GrantEmergencyAccess,
+  ManageAccessRequests,
   ImportCredentials,
   ManageTotp,
 } from '../modules/vault/index.js';
@@ -58,6 +59,7 @@ import {
   AccountsController,
   PlatformsController,
 } from '../modules/vault/interface/accounts.controller.js';
+import { AccessRequestsController } from '../modules/vault/interface/access-requests.controller.js';
 import { SavedViewsController } from '../modules/vault/interface/saved-views.controller.js';
 import {
   AccountEmergencyAccessController,
@@ -161,6 +163,7 @@ export class AppModule {
       },
       { provide: ManageShares, useValue: container.manageShares },
       { provide: GrantEmergencyAccess, useValue: container.grantEmergencyAccess },
+      { provide: ManageAccessRequests, useValue: container.manageAccessRequests },
       { provide: ImportCredentials, useValue: container.importCredentials },
       { provide: ManageTotp, useValue: container.manageTotp },
       { provide: ListInboundDirectory, useValue: container.listInboundDirectory },
@@ -207,6 +210,7 @@ export class AppModule {
         RotationTasksController,
         AccountSharesController,
         AccountEmergencyAccessController,
+        AccessRequestsController,
         CredentialsController,
         CredentialImportController,
         TotpController,

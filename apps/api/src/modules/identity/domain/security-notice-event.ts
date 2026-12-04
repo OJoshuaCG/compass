@@ -28,6 +28,7 @@ export const OUTBOX_SECURITY_NOTICE_KINDS = [
   'new_device',
   'factors_reset',
   'emergency_access',
+  'access_request',
 ] as const satisfies readonly SecurityNoticeKind[];
 
 export type OutboxSecurityNoticeKind = (typeof OUTBOX_SECURITY_NOTICE_KINDS)[number];

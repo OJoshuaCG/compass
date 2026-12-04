@@ -16,6 +16,12 @@ export type {
   EmergencyAccessNoticeQueue,
   GrantEmergencyAccessDeps,
 } from './application/grant-emergency-access.js';
+export { ManageAccessRequests } from './application/manage-access-requests.js';
+export type {
+  AccessRequestNoticeQueue,
+  ManageAccessRequestsDeps,
+} from './application/manage-access-requests.js';
+export { PgAccessRequestRepository } from './infrastructure/pg-access-request-repository.js';
 export { ManageSavedViews } from './application/manage-saved-views.js';
 export type {
   CreateSavedViewInput,

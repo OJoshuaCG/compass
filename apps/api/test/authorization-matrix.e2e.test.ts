@@ -155,6 +155,12 @@ const EXPECTED_ROUTES: Readonly<Record<string, Access>> = {
   'POST /accounts/:accountId/shares': 'full-session',
   'POST /accounts/:accountId/shares/:shareId/revoke': 'full-session',
   'POST /accounts/:accountId/emergency-access': 'full-session',
+  'GET /access-requests/mine': 'full-session',
+  'GET /access-requests/pending': 'full-session',
+  'POST /access-requests': 'full-session',
+  'POST /access-requests/:requestId/approve': 'full-session',
+  'POST /access-requests/:requestId/deny': 'full-session',
+  'POST /access-requests/:requestId/cancel': 'full-session',
 
   'GET /invitations': 'full-session',
   'POST /invitations': 'full-session',
