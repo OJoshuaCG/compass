@@ -182,19 +182,4 @@ export class PgAccessRequestRepository implements AccessRequestRepository {
       .current()
       .query(`update access_requests set status = 'cancelled' where id = $1`, [id]);
   }
-
-  async markExpired(now: Date): Promise<readonly AccessRequestRecord[]> {
-    const result = await this.transactions.current().query<AccessRequestRow>(
-      `update access_requests r
-          set status = 'expired'
-         from shares s
-        where s.id = r.share_id
-          and r.status = 'approved'
-          and s.expires_at is not null
-          and s.expires_at <= $1
-        returning ${RECORD_COLUMNS}`,
-      [now],
-    );
-    return result.rows.map(toRecord);
-  }
 }

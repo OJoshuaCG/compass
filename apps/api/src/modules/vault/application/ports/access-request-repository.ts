@@ -49,9 +49,4 @@ export interface AccessRequestRepository {
   markApproved(id: string, decidedBy: UserId, decidedAt: Date, shareId: string): Promise<void>;
   markDenied(id: string, decidedBy: UserId, decidedAt: Date): Promise<void>;
   markCancelled(id: string): Promise<void>;
-  /**
-   * Solicitudes aprobadas cuya compartición ya venció y siguen marcadas `approved`: las pasa a `expired` y devuelve
-   * lo necesario para auditarlas. Idempotente: repetirlo no devuelve las ya marcadas.
-   */
-  markExpired(now: Date): Promise<readonly AccessRequestRecord[]>;
 }

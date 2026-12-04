@@ -66,12 +66,22 @@ const notFound = (what: string): DomainError => new DomainError('NOT_FOUND', `${
 export class ManageAccessRequests {
   constructor(private readonly deps: ManageAccessRequestsDeps) {}
 
-  /** Las solicitudes de la propia persona, de la más reciente a la más antigua. */
+  /**
+   * Las solicitudes de la propia persona, de la más reciente a la más antigua. Una aprobada cuyo acceso ya venció se
+   * muestra como `expired`: el estado se deduce de la fecha, no se escribe (el vencimiento ya quedó en la auditoría
+   * al aprobar y la compartición se ignora sola al vencer).
+   */
   listMine(): Promise<readonly AccessRequestView[]> {
-    const { uow, authorizer, requests } = this.deps;
+    const { uow, authorizer, requests, clock } = this.deps;
     return uow.run(async () => {
       const actor = await authorizer.requireActiveMember();
-      return requests.listByRequester(actor.id, ACCESS_REQUEST_LIST_LIMIT);
+      const now = clock.now();
+      const mine = await requests.listByRequester(actor.id, ACCESS_REQUEST_LIST_LIMIT);
+      return mine.map((request) =>
+        request.status === 'approved' && request.expiresAt !== null && request.expiresAt <= now
+          ? { ...request, status: 'expired' as const }
+          : request,
+      );
     });
   }
 

@@ -37,6 +37,7 @@ interface Options {
   requesterActive?: boolean;
   managers?: readonly UserId[];
   requireRejection?: DomainError;
+  mine?: readonly AccessRequestView[];
 }
 
 function storedRequest(overrides: Partial<AccessRequestRecord> = {}): AccessRequestRecord {
@@ -125,6 +126,7 @@ function build(options: Options = {}) {
       markApproved: calls.markApproved,
       markDenied: calls.markDenied,
       markCancelled: calls.markCancelled,
+      listByRequester: () => Promise.resolve(options.mine ?? []),
     } as never,
     notices: { enqueue: calls.enqueue },
     ids: { next: () => REQUEST_ID },
@@ -415,5 +417,30 @@ describe('ManageAccessRequests.cancel', () => {
       ok: false,
       error: { code: 'ACCESS_REQUEST.NOT_PENDING' },
     });
+  });
+});
+
+describe('ManageAccessRequests.listMine', () => {
+  it('muestra como vencida una solicitud aprobada cuyo acceso ya venció, y deja el resto como está', async () => {
+    const approved = (id: string, expiresAt: Date): AccessRequestView => ({
+      ...storedRequest({ id, status: 'approved' }),
+      accountName: 'Pinterest',
+      requesterName: 'Sofía',
+      expiresAt,
+    });
+    const { useCase } = build({
+      actorId: REQUESTER_ID,
+      mine: [
+        approved('vencida', new Date(NOW.getTime() - MILLISECONDS_PER_MINUTE)),
+        approved('vigente', new Date(NOW.getTime() + MILLISECONDS_PER_MINUTE)),
+      ],
+    });
+
+    const statuses = (await useCase.listMine()).map((request) => [request.id, request.status]);
+
+    expect(statuses).toEqual([
+      ['vencida', 'expired'],
+      ['vigente', 'approved'],
+    ]);
   });
 });

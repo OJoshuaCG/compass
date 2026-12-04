@@ -244,6 +244,8 @@ describe('access requests (COD-6)', () => {
     );
 
     expect(await canSee(admin, account.id)).toBe(false);
+    const mine = await admin.client.get<{ data: AccessRequest[] }>('/access-requests/mine');
+    expect(mine.body.data.find((item) => item.id === created.body.id)?.status).toBe('expired');
   });
 
   it('refuses a request for a higher level while a live direct share exists', async () => {
