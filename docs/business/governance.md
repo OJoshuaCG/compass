@@ -166,6 +166,8 @@ Reduce el acceso permanente: en lugar de dar acceso "por si acaso", la persona l
 | 3 | Al aprobar, se crea una compartición con vencimiento. El sistema la retira al vencer y, además, la ignora al decidir |
 | 4 | Solicitud, decisión, uso y vencimiento quedan en la auditoría |
 
+**Quién aprueba (decisión del dueño, 2026-12-04).** Nadie aprueba su propia solicitud, aunque tenga MANAGE y el permiso: la decide otra persona. Al crear la solicitud se avisa a quienes tienen MANAGE sobre la cuenta, por el canal de avisos que ya existe, con un texto sin el nombre de la cuenta ni el motivo.
+
 **Recomendación operativa del plan.** Que los Operadores tengan acceso permanente solo a lo que usan a diario y pidan el resto por tiempo limitado.
 
 **Ejemplo.** Sofía necesita revisar un lunes una cuenta de Pinterest que normalmente no usa. Solicita nivel VIEW por 4 horas con el motivo "Auditoría trimestral de contenido". Luis, que tiene MANAGE sobre la cuenta, aprueba. Sofía tiene acceso hasta que pasan las 4 horas, y la compartición desaparece sin que nadie tenga que acordarse de retirarla.
@@ -218,7 +220,7 @@ Los correos de recuperación, los nombres y los registros de actividad de las pe
 | GO-8 | La exposición de una persona se calcula con la auditoría de los últimos 180 días |
 | GO-9 | Una tarea de rotación se cierra al registrar una nueva versión del secreto |
 | GO-10 | La salud de una credencial guarda un puntaje, nunca el secreto |
-| GO-11 | El acceso temporal tiene motivo y duración máxima (8 horas por defecto), la aprueba quien tiene MANAGE y el permiso, y vence solo |
+| GO-11 | El acceso temporal tiene motivo y duración máxima (8 horas por defecto), la aprueba otra persona que tiene MANAGE y el permiso (nunca quien la pidió), y vence solo |
 
 ## 9. Preguntas abiertas
 
@@ -229,7 +231,7 @@ Los correos de recuperación, los nombres y los registros de actividad de las pe
 | 3 | Cómo se mantienen al día señales como la antigüedad de una contraseña, si la salud se calcula al escribir | El plan indica que se calcula al guardar; una contraseña envejece sin que nadie la guarde de nuevo |
 | 4 | Cómo se garantiza que no se pierdan las negaciones cuando la acción se revierte | **Resuelta en la fase 1a:** cada negación se registra de forma independiente y queda en la auditoría aunque la acción se revierta (ver [`docs/adr/`](../adr/README.md), ADR 0022). Queda abierto cuántas negaciones repetidas conviene agrupar |
 | 5 | Plazo de retención definitivo de la auditoría y de las versiones de secretos | Debe validarse con el área legal antes de producción |
-| 6 | Si quien solicita un acceso temporal puede aprobarse a sí mismo cuando también tiene MANAGE | El plan define quién aprueba, sin prohibir expresamente la autoaprobación |
-| 7 | A quién se notifica cuando se crea una solicitud de acceso temporal | El plan lista el flujo, no las notificaciones |
+| 6 | Si quien solicita un acceso temporal puede aprobarse a sí mismo cuando también tiene MANAGE | **Resuelta el 2026-12-04 (decisión del dueño):** no. La decide otra persona con MANAGE sobre la cuenta y el permiso de aprobar; ver la sección 4 |
+| 7 | A quién se notifica cuando se crea una solicitud de acceso temporal | **Resuelta el 2026-12-04 (decisión del dueño):** a quienes tienen MANAGE sobre la cuenta, por el canal de avisos que ya existe, sin el nombre de la cuenta ni el motivo; ver la sección 4 |
 | 8 | Si la baja de una persona, que el plan califica como evento crítico de auditoría, también debe avisar en tiempo real | La lista de eventos que avisan en tiempo real (sección 1.5) no la incluye |
 | 9 | Umbrales exactos de los picos de ingresos fallidos y de negaciones que activan alerta alta | El plan nombra la señal, no el umbral |
