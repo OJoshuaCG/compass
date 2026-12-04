@@ -26,7 +26,7 @@ Antes de escribir, lee `docs/backend.md` (§5 casos de uso, §12 pruebas, §15 t
 
 - Casos de uso con puertos falsos en memoria; repositorios y controladores contra PostgreSQL real (`test:integration`). Reloj e identificadores falsos y deterministas.
 - Toda prueba de autorización, aislamiento, criptografía, auditoría o secretos lleva la marca de revisión humana. Para el archivo entero, un JSDoc al inicio cuya segunda línea es ` * SENSIBLE (ruta protegida: <área>). Esta prueba la debe revisar una persona.`; para un caso concreto, `// SENSIBLE (revisión humana): <qué protege>`. Búscalas con `grep -rn SENSIBLE`. Nunca quites una marca: la revisión se registra en la bitácora del documento ODD (REV-1 en `TODO.md`).
-- Comandos: `pnpm --filter @iam/api test:unit`, `pnpm --filter @iam/api test:integration` (necesita Podman o Docker) y `pnpm --filter @iam/db test`.
+- Comandos: con salida mínima, `pnpm test:quick` o `pnpm test --project unit|integration|schema`; con la salida normal de Vitest, `pnpm --filter @iam/api test:unit`, `pnpm --filter @iam/api test:integration` (necesita Podman o Docker) y `pnpm --filter @iam/db test`.
 
 ## Comandos de operación
 
