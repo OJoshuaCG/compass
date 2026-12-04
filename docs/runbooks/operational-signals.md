@@ -64,7 +64,7 @@ Cada 5 minutos coincide con la ventana de los picos, así que un pico no se esca
 
 ## Qué NO cubre todavía
 
-Quedan fuera de esta entrega (`TODO.md`, COD-24 y COD-25): errores del servicio de claves, el fallo de `audit-partitions` (corre con otro rol, sin alcance por organización), el aviso de eventos críticos a los gestores del recurso, el canal de seguridad por Telegram para Administradores y los destinatarios configurables por tipo de alerta. Hoy todas las alertas van a la Raíz por los canales de `/alerts`.
+No avisan a nadie, por decisión de la persona dueña (2026-12-04): los errores del servicio de claves (quedan en el registro de la API) y el fallo de `audit-partitions` (el comando sale con código 1, imprime el motivo en stderr y alerta si el margen previo era menor de 6 meses; lo ve quien programa el cron, y corre con otro rol, sin alcance por organización). El canal de seguridad por Telegram y los destinatarios configurables por tipo ya existen (COD-25).
 
 ## Historial de ensayos
 
