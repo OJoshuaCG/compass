@@ -161,7 +161,10 @@ describe('home screen', () => {
     expect(await within(inventory).findByText(c['home.stats.unavailableHint'])).toBeInTheDocument();
     expect(within(inventory).queryByText('100+')).toBeNull();
     expect(
-      screen.getByRole('link', { name: new RegExp(c['home.shortcuts.accounts']) }),
+      // El menú lateral también tiene «Cuentas»: el acceso directo se busca solo en el contenido.
+      within(screen.getByRole('main')).getByRole('link', {
+        name: new RegExp(c['home.shortcuts.accounts']),
+      }),
     ).toHaveAttribute('href', '/accounts');
     expect(await axeViolations(container)).toEqual([]);
   });

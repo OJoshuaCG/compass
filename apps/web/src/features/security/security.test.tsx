@@ -83,30 +83,31 @@ describe('security screen: passkeys', () => {
     expect(await axeViolations(container)).toEqual([]);
   });
 
-  it('is the first tab of Settings, before My sessions', async () => {
+  it('names its section above the title, like the other screens', async () => {
+    setup();
+    renderApp('/security');
+    await rowsLoaded();
+    const title = screen.getByRole('heading', { level: 1, name: es.security.title });
+    // Mismo eyebrow que Mis sesiones: la sección del menú a la que pertenece la pantalla.
+    const workspaceLabel = es.common['nav.group.workspace'];
+    // Sin texto esperado, la comprobación pasaría en vacío.
+    expect(workspaceLabel).toBeTruthy();
+    expect(title.previousElementSibling).toHaveTextContent(workspaceLabel);
+  });
+
+  it('is reachable from the navigation, right after My sessions', async () => {
     setup();
     const user = userEvent.setup();
     const { router } = renderApp('/');
-    await user.click(await screen.findByRole('link', { name: es.common['nav.settings'] }));
+    const nav = await screen.findByRole('navigation', { name: es.common['nav.label'] });
+    const labels = within(nav)
+      .getAllByRole('link')
+      .map((link) => link.textContent);
+    const sessions = labels.indexOf(es.common['nav.sessions']);
+    expect(labels[sessions + 1]).toBe(es.common['nav.security']);
+    await user.click(screen.getByRole('link', { name: es.common['nav.security'] }));
     await rowsLoaded();
     expect(router.state.location.pathname).toBe('/security');
-    const tabs = screen.getByRole('navigation', {
-      name: es.common['nav.sectionsOf'].replace('{{section}}', es.common['nav.settings']),
-    });
-    expect(
-      within(tabs)
-        .getAllByRole('link')
-        .map((link) => link.textContent),
-    ).toEqual([es.common['nav.security'], es.common['nav.sessions']]);
-    expect(within(tabs).getByRole('link', { name: es.common['nav.security'] })).toHaveAttribute(
-      'aria-current',
-      'page',
-    );
-    // La entrada de la sección sigue marcada en el menú principal.
-    expect(screen.getByRole('link', { name: es.common['nav.settings'] })).toHaveAttribute(
-      'aria-current',
-      'page',
-    );
   });
 
   it('explains what passkeys are in the empty state', async () => {

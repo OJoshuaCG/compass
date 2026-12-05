@@ -476,7 +476,7 @@ Quien invita nunca conoce la contraseña del invitado. Reenviar una invitación 
 - La web y la API se sirven desde el mismo origen; no hay CORS abierto ni tokens en `localStorage`.
 - Expiración por inactividad de 30 minutos y absoluta de 12 horas (configurables por organización).
 - El usuario ve y cierra sus sesiones activas; su responsable puede cerrarlas todas.
-- Desactivar, suspender, cambiar rango o roles revoca las sesiones del afectado en el acto.
+- Desactivar, suspender o cambiar rango revoca las sesiones del afectado en el acto. Cambiar roles no las revoca: el servidor recalcula los permisos en cada petición y la interfaz se actualiza sola (decisión de la persona dueña, 2026-11-30).
 - Protección CSRF: `SameSite` + cabecera personalizada obligatoria en peticiones que modifican (`X-Requested-With`) + verificación de `Origin`.
 
 ### Reautenticación (step-up)

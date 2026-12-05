@@ -167,19 +167,23 @@ export class TestClient {
     payload?: unknown,
     headers: Record<string, string> = {},
   ): Promise<ApiResponse<T>> {
+    const requestHeaders: Record<string, string> = {
+      // Como el cliente real: cada escritura lleva una clave de idempotencia nueva salvo que se indique.
+      ...(method !== 'GET'
+        ? { 'x-requested-with': 'test', origin: APP_ORIGIN, 'idempotency-key': randomUUID() }
+        : {}),
+      ...(this.cookie === null ? {} : { cookie: `__Host-session=${this.cookie}` }),
+      ...headers,
+    };
+    // Una clave de idempotencia vacía en `headers` significa «sin la cabecera»: el navegador solo la
+    // manda en las peticiones que crean recursos, y una prueba debe poder reproducir esa petición.
+    if (requestHeaders['idempotency-key'] === '') delete requestHeaders['idempotency-key'];
     const response = await this.env.app.inject({
       method,
       url: `/api/v1${url}`,
       ...(payload === undefined ? {} : { payload: payload as object }),
       remoteAddress: this.ip,
-      headers: {
-        // Como el cliente real: cada escritura lleva una clave de idempotencia nueva salvo que se indique.
-        ...(method !== 'GET'
-          ? { 'x-requested-with': 'test', origin: APP_ORIGIN, 'idempotency-key': randomUUID() }
-          : {}),
-        ...(this.cookie === null ? {} : { cookie: `__Host-session=${this.cookie}` }),
-        ...headers,
-      },
+      headers: requestHeaders,
     });
     for (const set of response.cookies) {
       if (set.name === '__Host-session') this.cookie = set.value === '' ? null : set.value;

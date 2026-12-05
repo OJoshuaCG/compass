@@ -11,10 +11,10 @@ Completa los runbooks [data-breach-response](../runbooks/data-breach-response.md
 | Servidor, 3 · Rotar credenciales de proveedores (correo saliente) | **Por definir** | El proveedor SMTP no está en el repositorio; se rota en su panel y se actualiza la variable en Dokploy. |
 | Fuga, 2 · Alcance de la copia de datos | **Por definir** | Depende de qué registra el servidor de PostgreSQL (`log_connections`, copias de seguridad ajenas). No se verificó la configuración del servidor. |
 | Fuga, 3 y Servidor, 4 · Uso del KMS | **Propuesto** | Bloque B. |
-| Servidor, 1 · Aislar la instancia | **Existe** (Dokploy) y **Por definir** (KMS) | Detener la aplicación desde Dokploy ([`deployment.md`](../deployment.md) §2.6). Cortar el acceso al KMS depende de cómo se autentica la API: **no verificado**, ver bloque C. |
+| Servidor, 1 · Aislar la instancia | **Existe** (Dokploy) y **Por definir** (KMS) | Detener la aplicación desde Dokploy ([`deployment.md`](../deployment.md) §2.6). Cortar el acceso al KMS depende de las credenciales que se den al SDK al desplegar, ver bloque C. |
 | Fuga, 6 · Invalidar todas las sesiones | **Por definir** | No encontré una operación masiva. Existe revocar las de una persona al desactivarla (A1); no verifiqué si hay algo para toda la organización. |
-| Fuga, 7 · Verificar la cadena de auditoría | **Por definir** | R1 del TODO (auditoría con verificación de la cadena) sigue abierta; no encontré un comando de verificación. |
-| Fuga, 8 · Plazos y contenido del aviso | **Por definir** | Decisión legal (C9), no un comando. |
+| Fuga, 7 · Verificar la cadena de auditoría | **Existe** | `node dist/main.verify-audit-chain.js` (`pnpm --filter @iam/api verify-audit-chain`): solo lectura, sale con código 1 si alguna cadena está rota ([audit-partitions.md](../runbooks/audit-partitions.md)). La pantalla de auditoría sigue pendiente (`TODO.md` COD-5). |
+| Fuga, 8 · Plazos y contenido del aviso | **Por definir** | Decisión legal (antes C9; hoy `TODO.md` DEC-10), no un comando. |
 
 ## Bloque A. Rotar la contraseña de un rol de base de datos
 
@@ -43,7 +43,7 @@ Qué buscar: llamadas desde un rol o dirección que no sea la de la API, y picos
 
 ## Bloque C. Cortar el acceso de una instancia al KMS
 
-No hay comando seguro que escribir hasta saber **cómo se autentica la API contra AWS**. Se buscó `AWS_ACCESS_KEY` en `apps/api/src/app/config.ts` y en el ADR 0020 y no apareció. Según la respuesta:
+No hay comando seguro que escribir hasta saber **cómo se autentica la API contra AWS**. `apps/api/src/app/config.ts` solo pide `AWS_KMS_KEY_ID` y `AWS_REGION`; las credenciales las resuelve el SDK con su cadena por defecto, así que dependen de lo que se configure al desplegar. Según esa elección:
 
 - **Con llaves de acceso de un usuario de IAM:** desactivar la llave (`aws iam update-access-key --access-key-id <id> --status Inactive --user-name <usuario>`) y crear una nueva.
 - **Con un rol:** añadir una política que niegue `kms:*` sobre la llave a ese rol, o quitar la relación de confianza.

@@ -24,6 +24,7 @@ Tipo de documento: how-to (guías de tarea para operadores con experiencia).
 | [Regenerar la contraseña inicial de la Raíz](regenerate-root-initial-password.md) | La Raíz recién dada de alta perdió o nunca recibió su contraseña inicial | Borrador |
 | [Programar la purga de filas vencidas](purge-expired.md) | Primer despliegue: programar `purge-expired` cada hora y vigilar su salida | Borrador |
 | [Programar el ancla externa de la auditoría](anchor-audit.md) | Primer despliegue: crear y verificar el bucket inmutable, programar `anchor-audit` una vez al día y vigilar su salida | Borrador |
+| [Verificar cada día el ancla externa de la auditoría](verify-audit-anchors.md) | Primer despliegue: crear la credencial de solo lectura, programar `verify-audit-anchors` después de `anchor-audit` y qué hacer ante un hallazgo | Borrador |
 | [Programar el sondeo de correo entrante](inbound-poll.md) | Activar `inbound-poll` cada minuto y vigilar su salida | Borrador |
 | [Rotar las claves de firma OIDC](rotate-oidc-signing-keys.md) | Rotación planeada o ante sospecha de compromiso de la clave de firma de SSO (dos pasos: publicar y retirar) | Borrador |
 | [Particiones de auditoría](audit-partitions.md) | Crear meses nuevos de `audit_events`, alerta de margen y verificación diaria de la cadena | Borrador |

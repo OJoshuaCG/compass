@@ -66,7 +66,6 @@ Cada módulo vive en `apps/api/src/modules/<modulo>/`. Tomando `vault` como ejem
 | Archivo de composición del módulo | Raíz de composición: une puertos con adaptadores                                                                                                                                    |
 | Fachada pública                   | Único punto de entrada para otros módulos                                                                                                                                           |
 | `README.md`                       | Responsabilidad, fachada, eventos que emite y consume                                                                                                                               |
-| `CLAUDE.md`                       | Solo en módulos protegidos                                                                                                                                                          |
 
 ### 3.4 `shared/kernel`
 
@@ -100,7 +99,7 @@ Además de `crypto`, `audit` y `organization` (fase 0), la fase 1a añadió seis
 
 La tabla anterior no incluye otros dos módulos: `integrations` ([ADR 0047](adr/0047-user-configured-integrations.md)), con los canales de alerta de infraestructura (Telegram y correo a la Raíz, configurables con `GET` y `PUT /integrations/alert-settings`), la cola `integration.infra_alert`, el cliente HTTPS protegido y la censura de identificadores; y `maintenance`, con los comandos de operación `purge-expired` y `sync-system-roles` (ver §16, G1 y B5a).
 
-Módulo fuera de la fase 1a: `inbound-codes` (protegido, [ADR 0045](adr/0045-inbound-codes-mail-and-sms.md) en propuesta) ya está cableado a la API y tiene su proceso periódico de sondeo. En `apps/api/src/modules/inbound-codes/`: dominio puro (compuerta DKIM, plantillas sin expresiones regulares, extracción de largo fijo, vigencia, deduplicación y clasificación que falla cerrada); casos de uso para listar el directorio, administrar fuentes, conexiones IMAP, vistas y comparticiones de vistas, leer códigos, revelar restablecimientos y sondear fuentes; 6 controladores en `interface/` (códigos e historial de una vista, directorio, configuración, conexión de una fuente, revelado de restablecimientos y comparticiones de vistas); y, en `infrastructure/`, adaptadores de Postgres, el conector IMAP (`imapflow`), la verificación de `Authentication-Results`, el analizador MIME en un proceso hijo y la protección de red contra SSRF. El sondeo corre aparte de la API, en `main.inbound-poll.ts` con el rol `iam_inbound_worker` (ver §6.3.2 y el [runbook](runbooks/inbound-poll.md)). Los adaptadores reales de correo y SMS pendientes siguen en `odd/tasks/inbound-codes.md`.
+Módulo fuera de la fase 1a: `inbound-codes` (protegido, [ADR 0045](adr/0045-inbound-codes-mail-and-sms.md), aceptado el 2026-11-13) ya está cableado a la API y tiene su proceso periódico de sondeo. En `apps/api/src/modules/inbound-codes/`: dominio puro (compuerta DKIM, plantillas sin expresiones regulares, extracción de largo fijo, vigencia, deduplicación y clasificación que falla cerrada); casos de uso para listar el directorio, administrar fuentes, conexiones IMAP, vistas y comparticiones de vistas, leer códigos, revelar restablecimientos y sondear fuentes; 6 controladores en `interface/` (códigos e historial de una vista, directorio, configuración, conexión de una fuente, revelado de restablecimientos y comparticiones de vistas); y, en `infrastructure/`, adaptadores de Postgres, el conector IMAP (`imapflow`), la verificación de `Authentication-Results`, el analizador MIME en un proceso hijo y la protección de red contra SSRF. El sondeo corre aparte de la API, en `main.inbound-poll.ts` con el rol `iam_inbound_worker` (ver §6.3.2 y el [runbook](runbooks/inbound-poll.md)). Los adaptadores reales de correo y SMS pendientes siguen en `odd/tasks/inbound-codes.md`.
 
 Endpoints y auditoría añadidos al cerrar la fase 1a (A5, A6 y A7):
 
@@ -199,6 +198,41 @@ Compass es un proveedor OpenID Connect (ADR 0050 a 0052; seguimiento en `odd/tas
 - **Una sola sesión** (ADR 0051): cada concesión nace ligada a una sesión de Compass y su vencimiento se recorta al de ella. Cerrar o revocar esa sesión, cambiar la contraseña, desactivar o suspender a la persona borra sus concesiones en la misma transacción y lo audita (`oidc.grants_revoked`); lo hace un decorador del repositorio de sesiones en la raíz de composición. Leer un token de acceso o de refresco cuenta como actividad de la sesión, sin mover el tope absoluto de 12 horas.
 - **Aviso de cierre de sesión por canal trasero**: al revocar se encola en el outbox un evento `oidc.backchannel_logout` por cada aplicación con sesión abierta (solo `clientId` y `sid`). El manejador firma el `logout_token` en cada intento (`NodeJwtSigner`, módulo de criptografía) y lo envía con un cliente HTTPS con guardia SSRF: solo `https`, sin redirecciones y con el host validado. Los clientes marcados con red privada permitida usan un segundo guardia limitado por `OIDC_BACKCHANNEL_PRIVATE_NETWORKS` (vacío por defecto). Las fallas de red, 408, 429 y 5xx se reintentan; el resto va a cuarentena.
 - **Qué no hace la biblioteca**: no se usa su envío de logout (se saltaría el guardia SSRF ni el outbox).
+
+### 3.10 Lectura de la auditoría (COD-5)
+
+Dos rutas con sesión completa, en `modules/audit/interface/audit.controller.ts`; el contrato está en `packages/contracts/src/audit.ts` y no hay migración (la tabla y su política de lectura ya existían).
+
+| Ruta | Qué hace |
+| --- | --- |
+| `GET /audit/events` | Página de eventos del más reciente al más antiguo, con cursor opaco (`limit`, `cursor`), filtro `type` (`reveal`, `totp`, `share`, `people`, `session`, `denied`), periodo `range` (`24h`, `7d`, `30d`, por omisión `7d`, contra el reloj del servidor) y búsqueda `q` por nombre de la persona o por la acción. Sin total ni conteos por tipo. Un cursor manipulado se ignora y devuelve la primera página; un valor de filtro desconocido responde `422` |
+| `GET /audit/chain` | Último eslabón de la cadena (número de eventos, último hash y su fecha). Exige `audit.read_all` |
+
+- **El alcance lo decide el servidor** (`ReadAuditEvents`), nunca un parámetro: con `audit.read_all`, toda la organización; con solo `audit.read_scope`, lo que hizo la persona o su subárbol de gestión, lo hecho sobre esas personas y lo hecho sobre los recursos que ella gestiona (nivel MANAGE en `effective_access`, solo los suyos y no los de su subárbol): cuentas y sus credenciales, y fuentes y vistas de correo, que se enlazan por los `sourceId` y `viewId` de los metadatos. Los eventos sin persona (sistema o previos a iniciar sesión) solo los ve quien lee toda la auditoría. Sin ninguno de los dos permisos, el motor audita la negación (`authz.denied`) y no se lee nada.
+- **Nombres:** el de las personas se resuelve siempre; el de cuentas y credenciales, solo para `audit.read_all`, porque quien lee su ámbito puede no tener acceso a esa cuenta.
+- **Leer no escribe un evento** por consulta; las negaciones sí quedan. Una acción sin categoría (`credential.username_copied`, `account.*`, `integration.*`) solo aparece sin filtro de tipo.
+- **Aislamiento:** la consulta filtra por la organización de la petición y RLS lo impone por debajo; las pruebas de `test/audit-read.integration.test.ts` y `test/audit-read.e2e.test.ts` (marcadas `SENSIBLE`) cubren dos organizaciones, el subárbol a tres niveles, MANAGE por grupo, vencido o revocado, y el cursor fuera de rango.
+- Pendiente: exportación a CSV, línea de tiempo por persona, cuenta y credencial (`TODO.md` COD-19 y COD-20) y medir la consulta con volumen real (PRB-7).
+
+### 3.11 Tareas de rotación tras una baja (COD-8)
+
+Una ruta con sesión completa en `modules/vault/interface/rotation-tasks.controller.ts`; el contrato está en `packages/contracts/src/rotation-tasks.ts` y no hay migración (la tabla `rotation_tasks` ya existía).
+
+| Ruta | Qué hace |
+| --- | --- |
+| `GET /rotation-tasks` | Página de tareas por cursor opaco (`limit`, `cursor`) y vista `view`: `pending` (abiertas dentro de plazo, la más urgente primero), `overdue` (abiertas con el plazo cumplido) o `completed` (la más reciente primero). Un valor de vista desconocido responde `422`; un cursor manipulado devuelve la primera página |
+
+- **Es también el informe de baja** (governance §2.4, paso 7): cada tarea de una baja lleva `triggeredBy` (la persona que se fue), la credencial y la cuenta. Se entrega aquí, en la pantalla autenticada, y no por correo: el aviso por correo no lleva nombres de cuentas ni de credenciales (`notify-offboarding`).
+- **Quién ve qué** (`ListRotationTasks`): exige `rotation.manage` (la negación se audita); Raíz y Administradores ven las tareas de toda la organización y el resto solo las asignadas a su persona. Lo decide el servidor con el rango, no un parámetro. Leer no escribe un evento.
+- **Se cierran solas** (governance §2.2), en la misma transacción que registra la versión nueva, mediante el puerto `RotationTaskCloser`, y solo cuando el secreto cambió de verdad:
+  - Una contraseña **que la credencial nunca tuvo** (`changePassword`) cierra las tareas de contraseña (todas menos `totp_exported`). Se compara el texto contra TODAS las versiones anteriores, no solo la vigente, y solo cuando hay tareas abiertas (para no descifrar de más); una versión que no se puede leer cuenta como «ya la tuvo»: ante la duda no se cierra. Guardar la misma contraseña, escribir una anterior que la persona saliente ya conocía o **restaurar una versión anterior** no cierra nada.
+  - Un segundo factor nuevo y **confirmado** (`ManageTotp.confirm`) cierra las de `totp_exported`, y solo si su secreto es distinto del de todas las versiones anteriores y la credencial ya no figura como expuesta (re-registrar el mismo secreto exportado, o volver a él tras pasar por otro, no cierra). Las tareas de una baja (`user_deactivated`) tratan de la contraseña: el servidor genera los códigos y la semilla no sale de la bóveda salvo que se exporte, y eso tiene su propia tarea.
+  - Retirar el segundo factor (`retire`) no cierra la tarea de segundo factor expuesto: se atiende registrando y confirmando uno nuevo.
+  - La auditoría de `credential.password_changed` y `credential.totp_confirmed` lleva `closedRotationTasks` (solo el número). Si la versión no se registra, no se cierra nada. No hay un botón de «marcar como hecha»: atender es cambiar el secreto.
+- **Las tareas de otro tipo asignadas a quien se va** (por ejemplo, la de un segundo factor que él mismo exportó) pasan a quien recibe la cuenta al darlo de baja: asignadas a alguien dado de baja, nadie con acceso las vería.
+- **La lista omite** las tareas de credenciales o cuentas archivadas: nadie puede atenderlas y no deben ensuciar el panel.
+- **Duración de la baja:** `user.deactivated` lleva `durationMs`: desde que la baja toma el bloqueo de la jerarquía de la organización hasta justo antes de escribir ese evento general, incluida la auditoría por cuenta (medición pedida el 2026-11-04 para decidir con datos si hace falta pasarla a trabajo asíncrono; sin umbral decidido).
+- Las pruebas (`list-rotation-tasks.test.ts`, `test/rotation-task-store.integration.test.ts` y `test/rotation-tasks.e2e.test.ts`, marcadas `SENSIBLE`) cubren el alcance por rango, las tres vistas, la paginación, el cierre por tipo de versión nueva, el aislamiento entre organizaciones y la negación auditada.
 
 ## 4. Dominio
 
@@ -407,7 +441,7 @@ Módulo `modules/outbox` ([ADR 0035](adr/0035-transactional-outbox-for-events.md
   ```
 
 - **Registro**: solo id del evento, tipo, organización, intento, resultado y código de fallo. Nunca el `payload` ni el mensaje del error.
-- **Pendiente**: separar en `main.worker.ts`.
+- **Pendiente**: si se separa en `main.worker.ts` o se da por cerrado con el diseño actual es la decisión abierta `TODO.md` DEC-13.
 
 ### 7.5 Respuestas con secretos
 
@@ -415,7 +449,7 @@ Solo la acción dedicada (revelar, código 2FA, exportar) devuelve un secreto, c
 
 ## 8. Buenas prácticas de NestJS
 
-- **Puntos de entrada, una imagen**: `main.http.ts` (API), `main.migrate.ts` (migraciones) y `main.provision.ts` (alta de organizaciones por operaciones), con comandos de arranque distintos, todos en `apps/api/src`. El publicador del outbox corre dentro de la API (§6.5); su punto de entrada propio (`main.worker.ts`) sigue planeado.
+- **Puntos de entrada, una imagen**: `main.http.ts` (API), `main.migrate.ts` (migraciones) y `main.provision.ts` (alta de organizaciones por operaciones), con comandos de arranque distintos, todos en `apps/api/src`. El publicador del outbox corre dentro de la API (§6.5); no hay `main.worker.ts` y si hará falta es la decisión abierta `TODO.md` DEC-13. Los demás `main.*.ts` son comandos de operación (purga, ancla y verificación de auditoría, particiones, transferencias de la Raíz, sondeo IMAP, recifrado, claves de firma OIDC y recuperación de la Raíz).
 - **Cabecera `Permissions-Policy`**: la API la emite en cada respuesta junto a la CSP (`PERMISSIONS_POLICY` en `app/create-app.ts`; Helmet no la genera). Solo permite `display-capture` al propio origen (alta de TOTP por captura de pestaña, ADR 0017) y niega cámara, micrófono, geolocalización, pagos, USB, serie y Bluetooth. Es configuración de cabeceras: ruta protegida.
 - **Fastify** como adaptador. Los plugins de Fastify (cabeceras de seguridad, cookies) se registran en el punto de entrada de la API, no en módulos de dominio.
 - **Módulos por funcionalidad**: un módulo de Nest por módulo de dominio; solo exporta lo que la fachada declara.
@@ -470,7 +504,7 @@ Reglas que aplican a todo el backend:
 | Unitarias de dominio   | Vitest                                         | Políticas, entidades, objetos de valor. 90 % de ramas en módulos protegidos    |
 | Matriz de autorización | Vitest, tabla generada                         | Cada actor × rango × relación × acción. 100 % de combinaciones                 |
 | Mutación               | Stryker                                        | `access` y `crypto` (mínimo 80 %)                                              |
-| Integración            | Vitest + Testcontainers                        | Repositorios, RLS, transacciones, auditoría, colas (PostgreSQL y Redis reales) |
+| Integración            | Vitest + Testcontainers                        | Repositorios, RLS, transacciones, auditoría, colas (PostgreSQL real; no hay Redis) |
 | Aislamiento de tenants | Testcontainers                                 | Dos organizaciones; ningún cruce                                               |
 | Contrato               | Zod + OpenAPI                                  | La API cumple su contrato                                                      |
 | Arquitectura           | `eslint-plugin-boundaries`, dependency-cruiser | Regla de dependencia                                                           |
@@ -484,37 +518,32 @@ Reglas que aplican a todo el backend:
 - **Matriz de autorización**: la escribe o la revisa una persona como código de producción (ver sección 14).
 - Las pruebas de integración usan contenedores efímeros; ningún dato real fuera de producción.
 - Vitest se divide en dos proyectos: uno unitario, sin contenedores, y otro de integración, con un PostgreSQL 18 por ejecución y una base por archivo, migrada con el rol de migraciones y usada con el rol de aplicación. Los comandos exactos de ejecución, incluido el uso de Podman, están en el [`README.md`](../README.md) raíz.
-- Comandos de `@iam/api`: `pnpm --filter @iam/api test:unit` (sin contenedores) y `pnpm --filter @iam/api test:integration` (necesita Podman o Docker). `pnpm e2e` ejecuta las pruebas en Chrome real contra la pila completa. Los totales verificados por paquete están en [`handoff.md`](handoff.md) §1.
+- Comandos de `@iam/api`: `pnpm --filter @iam/api test:unit` (sin contenedores) y `pnpm --filter @iam/api test:integration` (necesita Podman o Docker). `pnpm e2e` ejecuta en Chrome real las pruebas de accesibilidad, pantallas y llaves de acceso, y `pnpm e2e:full` suma los flujos completos de identidad y bóveda, ambas contra la pila completa. Los totales verificados por paquete están en [`handoff.md`](handoff.md) §1.
 - La validación de la configuración (`apps/api/src/app/config.ts`) también se prueba: una combinación inválida de variables de correo o de producción impide el arranque.
 
 ## 13. Flujo de trabajo
 
 - Trunk-based con ramas de vida corta; Conventional Commits; PR pequeños. Plantilla de PR con lista de seguridad (autorización, auditoría, secretos en logs, filtro de organización, pruebas de matriz).
 - Toda PR requiere revisión humana; las que tocan rutas protegidas requieren dos.
-- `CODEOWNERS`: `modules/identity`, `modules/access`, `modules/crypto`, `modules/audit`, migraciones con RLS, configuración de CSP y cabeceras.
-- Cada módulo tiene `README.md` (responsabilidad, fachada pública, eventos que emite y consume); los módulos protegidos, además, un `CLAUDE.md`.
+- Previsto, aún sin crear: `CODEOWNERS` para `modules/identity`, `modules/access`, `modules/crypto`, `modules/audit`, migraciones con RLS y configuración de CSP y cabeceras, y un `README.md` por módulo (responsabilidad, fachada pública, eventos que emite y consume).
+- Las reglas para asistentes de IA en el backend no viven por módulo: están en `CLAUDE.md` (mapa de rutas protegidas) y en `.claude/rules/api-and-db.md`, que se carga al tocar `apps/api`, `db` o `packages/contracts`.
 - Cada decisión de arquitectura nueva se registra como ADR en `docs/adr/`.
 - Dependencias: versiones exactas, lockfile, instalación con lockfile congelado en CI, espera de 7 días tras cada publicación, scripts de instalación deshabilitados con lista blanca.
 
 ## 14. Trabajo con agentes
 
-Se puede apoyar el desarrollo del backend en los agentes de Claude Code disponibles a nivel global. Son una ayuda para ejecutar: **todo lo que produzcan debe cumplir esta guía y pasar revisión humana**.
+Se puede apoyar el desarrollo del backend en agentes de Claude Code. Son una ayuda para ejecutar: **todo lo que produzcan debe cumplir esta guía y pasar revisión humana**. Solo se cuenta con los agentes integrados de Claude Code y los versionados en `.claude/agents/`; si falta uno, no se sustituye en silencio.
 
 ### Agentes y para qué sirven
 
-| Agente               | Úsalo para                                                                                            | Límites                                              |
-| -------------------- | ----------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
-| `general-purpose`    | Implementar un caso de uso, repositorio o controlador con sus pruebas, cuando el alcance está acotado | Escribe código; necesita rutas permitidas explícitas |
-| `typescript-pro`     | Tipos de marca, tipos genéricos del resultado, tipos derivados de `contracts`, utilidades tipadas     | Solo tipos y utilidades; no decide arquitectura      |
-| `Explore`            | Mapear dónde vive algo o cómo fluye una petición, sin tocar nada                                      | Solo lectura                                         |
-| `Plan`               | Diseñar la implementación de una funcionalidad antes de escribirla                                    | No escribe archivos                                  |
-| `review-risk`        | Revisar seguridad, permisos, exposición de datos y dependencias                                       | Revisión; no corrige                                 |
-| `review-resilience`  | Revisar reintentos, fallas parciales, transacciones, concurrencia                                     | Revisión; no corrige                                 |
-| `review-reliability` | Revisar valor y determinismo de las pruebas, bordes y regresiones                                     | Revisión; no corrige                                 |
-| `review-readability` | Revisar nombres, complejidad y tamaño del cambio                                                      | Revisión; no corrige                                 |
-| `git`                | Commits granulares con Conventional Commits                                                           | Pide confirmar el alcance antes de preparar archivos |
+| Agente | Úsalo para | Límites |
+| --- | --- | --- |
+| `general-purpose` | Implementar un caso de uso, repositorio o controlador con sus pruebas, cuando el alcance está acotado | Escribe código; necesita rutas permitidas explícitas |
+| `Explore` | Mapear dónde vive algo o cómo fluye una petición, sin tocar nada | Solo lectura |
+| `Plan` | Diseñar la implementación de una funcionalidad antes de escribirla | No escribe archivos |
+| `jd-judge-a`, `jd-judge-b` | Revisión ciega en pareja de un alcance congelado (protocolo en `CLAUDE.md`, «Cómo trabajar») | Solo lectura; entregan hallazgos con evidencia |
 
-No hay un agente específico de backend: la implementación la hace `general-purpose` con un encargo preciso. La revisión (`review-*`) es independiente de quien escribió el código.
+No hay un agente específico de backend: la implementación la hace `general-purpose` con un encargo preciso, y la revisión la hacen los jueces, independientes de quien escribió el código.
 
 ### Cómo delegar
 
@@ -528,7 +557,7 @@ No hay un agente específico de backend: la implementación la hace `general-pur
 ### Lo que los agentes no hacen
 
 - **No agregan dependencias**: proponen y se detienen.
-- **No escriben en módulos protegidos** (`identity`, `access`, `crypto`, `audit`), migraciones con RLS ni configuración de CSP y cabeceras, salvo encargo humano explícito. Sí pueden **revisarlos**.
+- **No escriben en módulos protegidos** (`identity`, `access`, `crypto`, `audit`), migraciones con RLS ni configuración de CSP y cabeceras, ni siquiera con encargo: con el encargo de la persona dueña, eso lo hace la sesión principal. Sí pueden **revisarlos**.
 - **No editan migraciones ya aplicadas.**
 - **No leen archivos de entorno** ni datos de producción; no ejecutan comandos de red ni de despliegue.
 - **No escriben las pruebas de la matriz de autorización** ni las de criptografía y aislamiento de tenants sin revisión humana línea por línea: si quien escribe el código escribe también la prueba, puede codificar el mismo error en ambos.
@@ -537,7 +566,7 @@ No hay un agente específico de backend: la implementación la hace `general-pur
 ### Revisión
 
 - En rutas protegidas se revisa línea por línea con dos personas; "las pruebas pasan" no basta.
-- Tras un cambio sensible (autorización, criptografía, auditoría, transacciones), se usan los revisores `review-*` pertinentes como segunda opinión independiente y sus hallazgos se triagean antes de actuar.
+- Tras un cambio sensible (autorización, criptografía, auditoría, transacciones), se sigue el protocolo de revisión de `CLAUDE.md`: los dos jueces a ciegas, corregir lo que ambos confirman y mutación manual.
 
 ## 15. Definición de terminado (backend)
 
@@ -573,7 +602,7 @@ Pendientes de la fase 1a:
 - [x] **Adaptador de KMS de proveedor** (L1): `AwsKeyManagement` (AWS KMS, [ADR 0020](adr/0020-reference-cloud-aws.md)). Sin probar contra AWS real; la API de HTTP comprueba el acceso al KMS al arrancar (ver §6, sonda de arranque).
 - [x] **Rotación de claves de firma OIDC** (ADR 0052): comando `signing-keys list | rotate [ES256|RS256] | retire <kid>` (`apps/api/src/main.signing-keys.ts`, módulo `crypto`; [runbook](runbooks/rotate-oidc-signing-keys.md)). Rotación en dos pasos: `rotate` publica la clave nueva sin retirar la vieja y `retire` quita una activa tras la ventana (se niega a retirar la última). Cada acción imprime una línea JSON (acción, `kid`, algoritmo, hora UTC y usuario del sistema operativo), nunca material de clave; cada alta y retiro escriben además una fila en `platform_audit_events` (migración 0047, solo inserción; actor `os:<usuario>`, o `system:api-process` para la clave inicial del arranque). La API carga las claves solo al arrancar: reiníciala después de `rotate` y de `retire`.
 - [x] **Sincronización de roles de sistema** (B5a): comando de mantenimiento `sync-system-roles` (`apps/api/src/main.sync-system-roles.ts`, módulo `maintenance`), hermano de `purge-expired`. Recorre las organizaciones con una transacción por organización bajo el rol `iam_app` y el aislamiento por filas normal, y alinea los permisos de los roles de sistema vivos con la plantilla del mismo nombre de `SYSTEM_ROLES` (comparación como conjuntos; sube `version`). Nunca toca roles personalizados ni roles de sistema sin plantilla. Cada rol modificado escribe la auditoría `role.system_synced` (sin actor, con `roleName`, `removed` y `added` como nombres de permisos separados por coma) en la misma transacción; si no se puede auditar, esa organización se revierte. Es idempotente y debe correrse una vez por despliegue que cambie las plantillas ([runbook](runbooks/provision-organization.md)). Imprime solo conteos y sale con código 1 si alguna organización falló.
-- [ ] **Worker**: no hay punto de entrada de worker (`apps/api/src` tiene API, migraciones, alta de organizaciones, recuperación de la Raíz, purga y recifrado).
+- [ ] **Worker**: no hay punto de entrada de worker y no se planea uno por ahora: el publicador del outbox corre dentro de la API (§6.5) y los trabajos periódicos son comandos `main.*.ts` que programa el cron del anfitrión (`TODO.md` OPS-1). Dar por cerrado este punto con ese diseño es la decisión abierta `TODO.md` DEC-13.
 - [x] **Correo real** (A8, parte de correo): adaptador SMTP del dominio propio (§6.3.1). Avisos a la persona (G5, parcial): código de recuperación usado y llave de acceso agregada o quitada; salen después del _commit_, con tope de 5 s y de mejor esfuerzo, y su fallo se audita como `auth.security_notice_failed` (solo el tipo). Baja de la aplicación autenticadora (G5, decisión del panel de dos jueces): sale por el outbox, no después del _commit_; ver §6.5. Siguen sin existir dispositivo nuevo y regeneración de códigos porque no hay un flujo que los origine (`odd/tasks/security-notices.md`).
 - [ ] **CI en GitHub y escáneres** (A9): despriorizada por el dueño (2026-10-27), no bloqueada; el repositorio ya tiene remoto y el flujo de `.github/workflows/ci.yml` nunca se ha ejecutado allí.
 - [x] **Idempotencia** de las peticiones que crean recursos (§7.2.1, A7): hecha. Limitaciones: la purga de filas vencidas (`purge-expired`) falta programarla y no hay nueva comprobación de permisos en el reintento.

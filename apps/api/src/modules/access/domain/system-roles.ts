@@ -32,7 +32,7 @@ const operatorPermissions = (): Permission[] =>
  * Plantillas del sistema (no editables). Raíz: todo. Administrador: todo salvo la configuración de
  * la organización. Líder y Operador: el plan solo dice "conjuntos por defecto"; aquí se definen como
  * todo lo que su rango puede tener (decisión pendiente de confirmar con el negocio, ver
- * docs/business/roadmap-and-status.md).
+ * docs/business/permissions-and-sharing.md, plantillas de rol).
  */
 export const SYSTEM_ROLES: readonly SystemRole[] = [
   { key: 'root', name: 'Root', permissions: [...PERMISSIONS] },

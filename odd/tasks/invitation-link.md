@@ -1,6 +1,8 @@
 # Enlace de invitación visible para quien invita
 
-Estado: **implementada** (commit c19a52f; revisado 2026-11-03). Pendiente: la ronda de jueces ciegos y la prueba de mutación, que no quedaron registradas en esta bitácora. Ruta protegida (identidad, acceso, migración con permisos de roles): requiere revisión humana de las pruebas SENSIBLE, jueces ciegos y prueba de mutación.
+**Estado (2026-11-30):** HECHO (commit c19a52f). Pendiente: PRB-6 (jueces ciegos y mutación, sin registro), PRB-2 (e2e de navegador), REV-1 (ver TODO.md).
+
+Ruta protegida (identidad, acceso, migración con permisos de roles): requiere revisión humana de las pruebas SENSIBLE, jueces ciegos y prueba de mutación.
 
 ## Especificación
 
@@ -33,7 +35,7 @@ Riesgo declarado: quien ve el enlace puede aceptar la invitación en lugar del i
 - [x] Migración 0026 (función de techo y concesión a roles de sistema con `user.invite`).
 - [x] Casos de uso, controlador, auditoría, contenedor.
 - [x] Web: diálogo con el enlace y botón de copiar; i18n es-MX y en-US.
-- [ ] Pruebas (ver abajo), documentación, jueces ciegos y mutación. Pruebas y documentación están en c19a52f; faltan jueces ciegos y mutación.
+- [ ] Pruebas (ver abajo), documentación, jueces ciegos y mutación. Pruebas y documentación están en c19a52f; faltan jueces ciegos y mutación: PRB-6.
 
 ## Bitácora
 

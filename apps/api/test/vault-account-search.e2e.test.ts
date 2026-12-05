@@ -410,10 +410,12 @@ describe('tags', () => {
     await operator.client.post(`/accounts/${shared.id}/shares/${granted.body.id}/revoke`);
     expect(await tagsOf(outsider)).not.toContain('shared-tag');
 
-    const archived = await createAccount(operator, 'Tag Archived', { tags: ['archived-tag'] });
-    expect(await tagsOf(operator)).toContain('archived-tag');
-    expect((await operator.client.post(`/accounts/${archived.id}/archive`)).status).toBe(204);
-    expect(await tagsOf(operator)).not.toContain('archived-tag');
+    // Archivar exige `account.archive`, con techo de Líder (rango 2): un Operador no puede, así que la
+    // cuenta la crea y la archiva el Administrador, que la gestiona por haberla creado.
+    const archived = await createAccount(admin, 'Tag Archived', { tags: ['archived-tag'] });
+    expect(await tagsOf(admin)).toContain('archived-tag');
+    expect((await admin.client.post(`/accounts/${archived.id}/archive`)).status).toBe(204);
+    expect(await tagsOf(admin)).not.toContain('archived-tag');
   });
 
   it('gives the inventory tags of every active account, behind the inventory permission', async () => {

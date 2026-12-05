@@ -46,6 +46,8 @@ const PHASE1_TENANT_TABLES = [
   'integration_secrets',
   // SENSIBLE (revisión humana): registro local del ancla externa de la auditoría (migración 0033, ADR 0042).
   'audit_anchors',
+  // SENSIBLE (revisión humana): puntos de control de la cadena al retirar particiones de auditoría (migración 0048, ADR 0024).
+  'audit_chain_checkpoints',
   // SENSIBLE (revisión humana): canales de alerta de la Raíz (migración 0034).
   'alert_settings',
   // SENSIBLE (revisión humana): traspaso de la Raíz (0035) y vistas guardadas de «Mis cuentas» (0036); faltaban aquí.
@@ -56,8 +58,8 @@ const PHASE1_TENANT_TABLES = [
   // SENSIBLE (revisión humana): vista previa transitoria y cifrada de un correo del buzón (migración 0040).
   'mail_preview_requests',
   // SENSIBLE (revisión humana): proveedor OIDC (migración 0045, ADR 0052). `oidc_signing_keys` y `platform_audit_events`
-  // (migración 0047) no aparecen porque son las tablas de plataforma sin organización: se prueban aparte en
-  // `oidc-tables.test.ts` y `platform-audit.test.ts`.
+  // (migración 0047) y `audit_partition_lifecycle` (migración 0048) no aparecen porque son tablas sin organización: se
+  // prueban aparte en `oidc-tables.test.ts`, `platform-audit.test.ts` y `audit-partition-retirement.test.ts`.
   'oidc_clients',
   'oidc_payloads',
 ];

@@ -110,6 +110,7 @@ function buildHarness(options: HarnessOptions = {}) {
     ids: { next: () => 'id' },
     clock: { now: () => currentTime },
     confirmAttempts,
+    rotationTasks: { completeOpenTasks: () => Promise.resolve(0) },
   } as unknown as ManageTotpDeps;
 
   return {

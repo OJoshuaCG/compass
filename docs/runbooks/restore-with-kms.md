@@ -1,6 +1,6 @@
 # Runbook: Restaurar con el KMS
 
-> **Borrador, pendiente de ensayo antes de producción.** El adaptador de AWS KMS existe (L1) pero no se probó contra AWS real, y los comandos de infraestructura de restauración **no existen todavía** (L2 del `TODO.md`). Lo que sí está en el código: el esquema `data_keys`, el comando de migraciones y las DEK atadas a su clave y a su organización.
+> **Borrador, pendiente de ensayo antes de producción.** El adaptador de AWS KMS existe (antes `TODO.md` L1) pero no se probó contra AWS real (`TODO.md` OPS-4), y los comandos de infraestructura de restauración **no existen todavía** (`TODO.md` OPS-3 y OPS-5, antes L2). Lo que sí está en el código: el esquema `data_keys`, el comando de migraciones y las DEK atadas a su clave y a su organización.
 
 Referencias: [Restaurar respaldo](restore-backup.md); [Pérdida o borrado de la KEK](kek-loss.md); [Rotar DEK](rotate-dek.md); [ADR 0004](../adr/0004-server-side-encryption-kms-per-org-dek.md); [`plan.md`](../../plan.md) ("Respaldo y recuperación").
 

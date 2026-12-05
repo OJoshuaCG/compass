@@ -50,6 +50,11 @@ jobs:
       - name: Test (unit and integration, real PostgreSQL)
         run: pnpm test
 
+      # Mide la bitácora de auditoría (ADR 0023): corre aparte porque con la suite en paralelo mide la
+      # saturación de la máquina y no la auditoría (DEC-18).
+      - name: Test (audit latency, apart from the rest)
+        run: pnpm test:latency
+
       # Navegador real (Chrome del runner) contra la plataforma completa: PostgreSQL en contenedor,
       # la API sirviendo la SPA en el mismo origen, con la CSP estricta y la cookie de sesión.
       - name: Browser end-to-end tests

@@ -5,6 +5,7 @@
   "panel.title": "Active sessions",
   "item.lastSeen": "last activity: {{date}}",
   "item.expires": "expires: {{date}}",
+  "item.ip": "IP address:",
   "badge.current": "This session",
   "device.unknown": "Unknown device",
   "ip.unknown": "Unknown",

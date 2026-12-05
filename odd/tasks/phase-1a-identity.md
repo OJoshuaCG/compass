@@ -1,5 +1,7 @@
 # Fase 1a · Identidad
 
+**Estado (2026-11-30):** HECHO. Pendiente: PRB-2 (e2e de navegador que faltan), REV-1, OPS-11 (CI en GitHub) (ver TODO.md).
+
 Objetivo: invitación → contraseña → segundo factor obligatorio → sesión → reautenticación, con la matriz de jerarquía y permisos completa. Rama: `main`. Runner: Vitest (`pnpm test`). Método: Ralph (hasta 5 iteraciones) + Judgment Day (dos jueces ciegos, máximo dos rondas).
 
 ## Specs
@@ -23,7 +25,7 @@ Objetivo: invitación → contraseña → segundo factor obligatorio → sesión
 | T4 Capa HTTP (guardas de sesión y CSRF, límites, controladores, composición) | S4, S7 | inline | hecho |
 | T5 Pruebas de punta a punta contra PostgreSQL real | S1–S8 | inline | hecho (47 casos) |
 | T6 Pantallas de identidad | S8 | delegado (frontend-developer) | hecho (130 pruebas web) |
-| T7 Documentación de negocio y ADR | todas | delegado (documentation-expert) | en curso |
+| T7 Documentación de negocio y ADR | todas | delegado (documentation-expert) | hecho: la documentación de negocio y los ADR viven en `docs/business/` y `docs/adr/` y se actualizan con cada trabajo |
 | T8 Revisión adversarial y correcciones | S1–S7 | delegado (jd-judge-a/b) | JUDGMENT APPROVED, ronda 2 |
 
 Route declaration: T6 y T7 son unidades independientes de varios minutos con superficies disjuntas (frontend y docs), lanzadas junto con el backend (Writer trigger, motivo a: paralelismo). El backend (T1–T5) quedó inline por estar fuertemente acoplado.

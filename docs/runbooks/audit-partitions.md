@@ -55,3 +55,21 @@ Una sola corrida en PostgreSQL 18 (contenedor local), 2 000 000 de eventos sint�
 - La migración corre en una sola transacción: durante todo ese tiempo `audit_events` no responde (ni lectura ni escritura). Con 2 millones de eventos son unos 8 s; con más volumen crece, probablemente de forma lineal (suposición, no medida). Conviene correrla en una ventana de mantenimiento.
 - No se observó degradación del insert ni de `audit_verify_chain()` con 25 particiones. Los eventos de la prueba están todos en la partición legada, así que no mide el reparto entre varias particiones con datos. Es una sola corrida, con ruido.
 - No se midió el bloqueo de `audit_create_month_partition` en línea (sigue pendiente en staging).
+
+## Retirar una partición antigua (etapa 1: solo la base; todavía no se puede operar)
+
+> **No se puede ejecutar todavía.** La migración `0048` dejó las funciones, pero sin la exportación al archivo inmutable (etapa 2) ninguna guarda se cumple y no hay forma de retirar nada. Esta sección describe lo que existe y lo que hará falta; se completa con la etapa 2. Hasta mediados de 2027 no habrá ninguna partición retirable: se retira el mes completo cuando todo él supera los 6 meses.
+
+Todas las funciones las ejecuta solo el dueño (rol de migraciones o administrador); ni `iam_app` ni ningún rol de la aplicación tienen acceso. Cada una tiene una variante `_as_of` que recibe la hora y existe solo para ensayar los márgenes: la que se concederá a quien archive siempre usa `now()`.
+
+| Paso | Función | Qué comprueba |
+| --- | --- | --- |
+| 1. Registrar la exportación | `audit_record_partition_export(partición, clave del objeto, SHA-256, filas, resumen por organización, versión del formato, actor)` | La partición ya cerró (ya no puede recibir eventos), el resumen y el total coinciden con el contenido REAL (la base no confía en quien exporta) y un ancla ya publicada cubre el último evento de cada organización. Se registra una sola vez por partición |
+| 2. Separar | `audit_detach_partition(partición, actor)` | Es la partición más antigua; todo su rango supera 6 meses; hay una exportación registrada y el contenido sigue idéntico; un ancla cubre el último evento de cada organización; **no contiene el último evento de ninguna organización**. Su primer eslabón empalma con el punto de control anterior (o con el génesis) y no faltan filas. Escribe un punto de control por organización y separa la partición. Se deshace con `alter table audit_events attach partition ...` (con los límites de la partición) y se puede volver a separar: la espera de 30 días vuelve a contar desde la última separación |
+| 3. Eliminar | `audit_drop_detached_partition(partición, actor)` | La partición fue separada por la función, pasaron 30 días y su contenido sigue siendo el exportado. Es lo único que destruye datos |
+
+- **Qué deja rastro:** `audit_partition_lifecycle` (exportada, separada, eliminada, con quién y cuándo) y `audit_chain_checkpoints` (el último eslabón retirado de cada organización). Ambas son de solo agregar, incluso para el dueño.
+- **La cadena sigue verificable:** `audit_verify_chain()` arranca desde el punto de control y el disparador de encadenado continúa desde él. `verify-audit-anchors` **no usa** los puntos de control: seguirá avisando `ANCHORED_EVENT_MISSING` por las anclas de eventos retirados. Es a propósito: los puntos de control los escribe quien administra la base y no prueban que el retiro fue legítimo (si el verificador los aceptara, un dueño comprometido ocultaría un borrado o un hash alterado). Perdonarlos exige comprobar la exportación en el archivo inmutable, que llega con la etapa 2; hasta entonces ese aviso es el comportamiento correcto ante un retiro (y ninguno es posible antes de mediados de 2027).
+- **Una organización inactiva retrasa el retiro:** si su último evento está en la partición, esa partición no se puede separar hasta que la organización tenga un evento más nuevo.
+- **Separar toma un bloqueo exclusivo breve** sobre `audit_events` (espera como máximo 5 s y falla en vez de detener la auditoría): hacerlo en una ventana de poco tráfico.
+- **Pendiente de la etapa 2:** el exportador al archivo inmutable, el rol `iam_audit_archiver` con login propio y su política de lectura, y el ensayo contra el bucket real.

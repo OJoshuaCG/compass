@@ -9,8 +9,11 @@ import { changeLocale } from './setup';
  * (ES | EN) y el activo resaltado. Recuerda la elección (ver `locale-storage`).
  *
  * Accesibilidad: es un grupo con nombre ("Idioma") de botones con `aria-pressed`. El texto visible es
- * el código corto; el nombre accesible es el nombre del idioma en su propio idioma, que empieza con
- * ese código (WCAG 2.5.3), y `lang` hace que el lector de pantalla lo pronuncie bien (WCAG 3.1.2).
+ * el código corto y el nombre accesible es ese mismo código seguido del nombre del idioma en su propio
+ * idioma ("EN English (US)"): WCAG 2.5.3 exige que el texto visible esté dentro del nombre como palabra
+ * (axe marcaba «English (US)» frente a «EN»). `lang` hace que se pronuncie bien (WCAG 3.1.2). Cada
+ * botón mide 40 px de alto a cualquier ancho, como el selector de tema vecino: un teléfono en
+ * horizontal ya usa el tamaño de escritorio y sigue siendo táctil (docs/frontend.md §4.4).
  */
 export function LanguageSwitcher() {
   const { t, i18n } = useTranslation('common');
@@ -19,29 +22,30 @@ export function LanguageSwitcher() {
     <div
       role="group"
       aria-label={t('language.label')}
-      className="flex gap-0.5 rounded-full border border-border-strong bg-surface p-0.5"
+      className="flex gap-0.5 rounded-full border border-border-strong bg-surface"
     >
       {LOCALES.map((locale) => {
         const active = locale === current;
+        // Código corto derivado del locale (es-MX → ES): no es texto de interfaz.
+        const code = locale.slice(0, 2).toUpperCase();
         const name = t(`language.${locale}`, { lng: locale });
         return (
           <button
             key={locale}
             type="button"
             lang={locale}
-            aria-label={name}
+            aria-label={`${code} ${name}`}
             title={name}
             aria-pressed={active}
             onClick={() => {
               if (!active) void changeLocale(i18n, locale);
             }}
             className={cn(
-              'h-7 min-w-10 rounded-full px-3 text-sm font-semibold transition-colors duration-fast',
+              'h-10 min-w-10 rounded-full px-3 text-sm font-semibold transition-colors duration-fast',
               active ? 'bg-accent-solid text-on-accent' : 'text-text-muted hover:text-text',
             )}
           >
-            {/* Código corto derivado del locale (es-MX → ES): no es texto de interfaz. */}
-            {locale.slice(0, 2).toUpperCase()}
+            {code}
           </button>
         );
       })}

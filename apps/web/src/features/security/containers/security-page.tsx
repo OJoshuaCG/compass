@@ -56,7 +56,11 @@ export function SecurityPage() {
 
   return (
     <>
-      <PageHeader title={t('title')} description={t('description')} />
+      <PageHeader
+        eyebrow={t('nav.group.workspace', { ns: 'common' })}
+        title={t('title')}
+        description={t('description')}
+      />
       {supported === false ? <Alert tone="info">{t('unsupported.message')}</Alert> : null}
       <PasskeysList
         passkeys={table.rows}

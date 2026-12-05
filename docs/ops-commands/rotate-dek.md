@@ -6,8 +6,8 @@ Completa el runbook [rotate-dek](../runbooks/rotate-dek.md). Leyenda y advertenc
 
 | Línea del runbook | Estado | Qué falta de verdad |
 | --- | --- | --- |
-| Paso 7: destruir físicamente la versión `retired` | **Por definir** | Depende de la política de retención (C9, pendiente del dueño y de legal). No hay comando que escribir antes de esa decisión. |
-| Rollback: "marcar la nueva versión como no usable y devolver la anterior a `active`" | **Por definir**, y es código que falta | No existe esa operación. Las versiones de DEK son inmutables ([ADR 0040](../adr/0040-dek-rotation-and-cache-coherence.md)), así que editar `data_keys` a mano contradice el diseño y toca criptografía (ruta protegida). Propuesta: tratar la operación "invalidar una versión recién creada" como parte de F4a, con su ADR y sus pruebas. |
+| Paso 7: destruir físicamente la versión `retired` | **Por definir** | Depende de la política de retención (antes `TODO.md` C9; la revisión legal es `TODO.md` DEC-10). No hay comando que escribir antes de esa decisión. |
+| Rollback: "marcar la nueva versión como no usable y devolver la anterior a `active`" | **Por definir**, y es código que falta | No existe esa operación. Las versiones de DEK son inmutables ([ADR 0040](../adr/0040-dek-rotation-and-cache-coherence.md)), así que editar `data_keys` a mano contradice el diseño y toca criptografía (ruta protegida). Propuesta: tratar la operación "invalidar una versión recién creada" como parte de F4a (antes `TODO.md` F4a; hoy COD-17), con su ADR y sus pruebas. |
 
 ## Cómo verificar que ya se puede retirar la versión anterior
 

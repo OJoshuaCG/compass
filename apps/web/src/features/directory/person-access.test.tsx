@@ -352,6 +352,128 @@ describe('person roles and permissions dialog', () => {
     ).toBeInTheDocument();
   });
 
+  it('refreshes the team list after saving the roles, so its roles column is current', async () => {
+    const user = userEvent.setup();
+    const api = setup({
+      [`POST /users/${LUIS_ID}/roles`]: () =>
+        jsonResponse({ roles: [SUPPORT_ROLE, AUDIT_ROLE], specialPermissions: [] }),
+    });
+    renderApp('/users?view=team');
+    const dialog = await openDialog(user);
+    const before = api.callsTo('GET', '/users/managed').length;
+
+    await user.click(within(dialog).getByRole('checkbox', { name: 'Auditoría' }));
+    await user.click(
+      within(dialog).getByRole('button', { name: es.directory['access.roles.submit'] }),
+    );
+
+    await screen.findByText(es.directory['access.roles.toast'].replace('{{name}}', 'Luis Gómez'));
+    await waitFor(() => {
+      expect(api.callsTo('GET', '/users/managed').length).toBeGreaterThan(before);
+    });
+  });
+
+  it('asks before discarding unsaved changes; Keep editing keeps them, Discard closes', async () => {
+    const user = userEvent.setup();
+    setup();
+    renderApp('/users?view=team');
+    const dialog = await openDialog(user);
+
+    await user.click(within(dialog).getByRole('checkbox', { name: 'Auditoría' }));
+    const closeButtons = within(dialog).getAllByRole('button', { name: es.common['dialog.close'] });
+    await user.click(closeButtons[closeButtons.length - 1] as HTMLElement);
+
+    const confirm = await screen.findByRole('dialog', {
+      name: es.directory['access.discard.title'],
+    });
+    expect(within(confirm).getByText(/Luis Gómez/)).toBeInTheDocument();
+    expect(await axeViolations(confirm)).toEqual([]);
+
+    await user.click(
+      within(confirm).getByRole('button', { name: es.directory['access.discard.keep'] }),
+    );
+    await waitFor(() => {
+      expect(
+        screen.queryByRole('dialog', { name: es.directory['access.discard.title'] }),
+      ).toBeNull();
+    });
+    expect(within(dialog).getByRole('checkbox', { name: 'Auditoría' })).toBeChecked();
+
+    await user.keyboard('{Escape}');
+    const again = await screen.findByRole('dialog', { name: es.directory['access.discard.title'] });
+    await user.click(
+      within(again).getByRole('button', { name: es.directory['access.discard.confirm'] }),
+    );
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+  });
+
+  it.each([
+    ['the X of the dialog', 0],
+    ['the footer button', -1],
+  ])(
+    'also asks before discarding an unsaved special permission, closing with %s',
+    async (_name, position) => {
+      const user = userEvent.setup();
+      setup();
+      renderApp('/users?view=team');
+      const dialog = await openDialog(user);
+
+      // Quitar el permiso especial que la persona ya tiene es un cambio sin guardar del otro bloque.
+      await user.click(
+        within(dialog).getByRole('checkbox', { name: label('credential.use_totp') }),
+      );
+      expect(
+        within(dialog).getByRole('button', { name: es.directory['access.special.submit'] }),
+      ).toBeEnabled();
+      expect(
+        within(dialog).getByRole('button', { name: es.directory['access.roles.submit'] }),
+      ).toBeDisabled();
+
+      const closeButtons = within(dialog).getAllByRole('button', {
+        name: es.common['dialog.close'],
+      });
+      // La X del diálogo es el primer botón de cierre y el del pie, el último.
+      expect(closeButtons.length).toBeGreaterThanOrEqual(2);
+      await user.click(closeButtons.at(position) as HTMLElement);
+
+      expect(
+        await screen.findByRole('dialog', { name: es.directory['access.discard.title'] }),
+      ).toBeInTheDocument();
+      // El diálogo de debajo sigue abierto y con lo que se editó: la confirmación no lo cierra.
+      expect(dialog).toBeInTheDocument();
+      expect(
+        within(dialog).getByRole('button', {
+          name: es.directory['access.special.submit'],
+          hidden: true,
+        }),
+      ).toBeEnabled();
+    },
+  );
+
+  it('closes without asking once the changes are saved', async () => {
+    const user = userEvent.setup();
+    setup({
+      [`POST /users/${LUIS_ID}/roles`]: () =>
+        jsonResponse({ roles: [SUPPORT_ROLE, AUDIT_ROLE], specialPermissions: [] }),
+    });
+    renderApp('/users?view=team');
+    const dialog = await openDialog(user);
+
+    await user.click(within(dialog).getByRole('checkbox', { name: 'Auditoría' }));
+    await user.click(
+      within(dialog).getByRole('button', { name: es.directory['access.roles.submit'] }),
+    );
+    await screen.findByText(es.directory['access.roles.toast'].replace('{{name}}', 'Luis Gómez'));
+
+    const closeButtons = within(dialog).getAllByRole('button', { name: es.common['dialog.close'] });
+    await user.click(closeButtons[closeButtons.length - 1] as HTMLElement);
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+  });
+
   it('closes from the footer button', async () => {
     const user = userEvent.setup();
     setup();

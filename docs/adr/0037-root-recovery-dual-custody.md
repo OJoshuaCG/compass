@@ -1,12 +1,12 @@
 # ADR 0037: Recuperación de la Raíz por operaciones con control dual de los custodios
 
-- **Estado**: Aceptada (2026-10-27). La decisión de diseño es del dueño (`TODO.md` C3); se implementó por encargo explícito y el dueño delegó el cierre en la misma fecha por no estar disponible para ratificarla en persona
+- **Estado**: Aceptada (2026-10-27). La decisión de diseño es del dueño (antes `TODO.md` C3); se implementó por encargo explícito y el dueño delegó el cierre en la misma fecha por no estar disponible para ratificarla en persona
 - **Fecha**: 2026-10-27
 - **Referencias**: [`plan.md`](../../plan.md) ("Autenticación del propio sistema", recuperación de la Raíz); [ADR 0027](0027-emergency-codes-root-reset-model.md); [ADR 0016](0016-append-only-audit-hash-chain.md); [ADR 0033](0033-reauthentication-totp-and-passkey.md); [`docs/threat-model.md`](../threat-model.md); [runbook](../runbooks/recover-root.md).
 
 ## Contexto
 
-El ADR 0027 permite que quien conserva la contraseña de la Raíz recupere el segundo factor con un código de emergencia. Deja dos huecos que los documentos repiten como limitación (handoff §4 punto 4; `TODO.md` C3 y G2):
+El ADR 0027 permite que quien conserva la contraseña de la Raíz recupere el segundo factor con un código de emergencia. Deja dos huecos que los documentos repiten como limitación (handoff §4 punto 4; antes `TODO.md` C3 y G2):
 
 - Si la Raíz olvida la contraseña **y** pierde sus factores, el sistema no tiene recuperación: un código de emergencia no sustituye a la contraseña.
 - No existe forma de emitir códigos de emergencia nuevos.

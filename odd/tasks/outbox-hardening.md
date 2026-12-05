@@ -1,5 +1,7 @@
 # Endurecimiento del outbox: correo duplicado, errores no reintentables y retención
 
+**Estado (2026-11-30):** HECHO. Pendiente: DEC-9 (hacer definitiva la retención de 7 días), OPS-1 (programar `purge-expired`) (ver TODO.md).
+
 Las tres decisiones las tomó el panel de dos jueces (`jd-judge-a` y `jd-judge-b`) por unanimidad. Trabajo sobre el publicador del outbox ([ADR 0035](../../docs/adr/0035-transactional-outbox-for-events.md)).
 
 ## Especificaciones (lo pedido)

@@ -165,6 +165,10 @@ export class ManageUsers {
   deactivate(targetId: UserId): Promise<Outcome> {
     return this.deps.uow.run(async () => {
       await this.deps.directory.lockHierarchy();
+      // La baja es síncrona y retiene el bloqueo de la jerarquía de toda la organización: se mide cuánto, desde que
+      // lo tomó hasta justo antes de escribir el evento general, para decidir con datos si hace falta pasarla a trabajo
+      // asíncrono (decisión del dueño, 2026-11-04). Incluye la auditoría por cuenta, que es el tramo largo.
+      const startedAt = this.deps.clock.now();
       const { directory, invitations } = this.deps;
       const target = await this.authorizeOn('user.deactivate', targetId);
       if (target.status === 'deactivated' || target.managedBy === null) return invalidState();
@@ -187,7 +191,7 @@ export class ManageUsers {
         offboarded,
         at,
       });
-      await this.recordOffboarding(target.id, reassigned, offboarded);
+      await this.recordOffboarding(target.id, reassigned, offboarded, startedAt);
       return ok(undefined);
     });
   }
@@ -464,6 +468,7 @@ export class ManageUsers {
     leaverId: UserId,
     reassignedReports: number,
     offboarded: OffboardAccountsReport,
+    startedAt: Date,
   ): Promise<void> {
     const { reassigned, unassignedAccountIds } = offboarded.reassignment;
     for (const reassignment of reassigned) {
@@ -483,6 +488,8 @@ export class ManageUsers {
     for (const accountId of unassignedAccountIds) {
       await this.record('account.offboarding_unassigned', accountId, { leaverId }, 'account');
     }
+    // Tras la auditoría de cada cuenta y justo antes del evento general, que no puede incluir su propia escritura.
+    const durationMs = this.deps.clock.now().getTime() - startedAt.getTime();
     await this.record('user.deactivated', leaverId, {
       reassignedReports,
       exposedAccounts: offboarded.exposedAccountCount,
@@ -491,6 +498,7 @@ export class ManageUsers {
       revokedShares: offboarded.revokedShareCount,
       removedGroups: offboarded.removedGroupMembershipCount,
       rotationTasks: offboarded.rotationTasksCreated,
+      durationMs,
     });
   }
 

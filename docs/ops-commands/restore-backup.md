@@ -2,7 +2,7 @@
 
 Completa los pasos del runbook [restore-backup](../runbooks/restore-backup.md) que dicen "Comando: por definir". Leyenda y advertencias en el [README](README.md).
 
-> **Antes de usarlo.** El runbook supone PITR administrado; la decisión C1 es PostgreSQL dedicado con `pg_dump` y copias en Wasabi. Los pasos de abajo siguen la decisión C1. Falta fijar la frecuencia del volcado, que es el RPO real.
+> **Antes de usarlo.** El runbook supone PITR administrado; la decisión C1 es PostgreSQL dedicado con `pg_dump` y copias en Wasabi. Los pasos de abajo siguen la decisión C1. La frecuencia ya está decidida: un volcado cada hora, RPO 1 h y RTO 4 h; el script y el cron aún no existen (`TODO.md` OPS-3).
 
 ## Pasos
 
@@ -12,7 +12,7 @@ Completa los pasos del runbook [restore-backup](../runbooks/restore-backup.md) q
 | 2. Restaurar la base | **Propuesto** | Primero los roles del servidor, después la base: ver bloque B. |
 | 3. Aplicar migraciones pendientes | **Existe** | `MIGRATION_DATABASE_URL='postgres://iam_migrator:<secreto>@<host>/<base>' node apps/api/dist/main.migrate.js` ([`deployment.md`](../deployment.md) §2.5). |
 | 4. Redis y secretos de infraestructura | **Existe**, con una salvedad | No hay Redis (descartado por el dueño, 2026-11-17): los contadores viven en memoria (handoff §8, A8), así que no hay nada que restaurar. Los secretos de infraestructura se reinyectan como variables de entorno en Dokploy con la plantilla `.env.dokploy.example` ([`deployment.md`](../deployment.md) §2.6). |
-| 5. Verificar el KMS y desplegar | **Existe** | Se despliega desde Dokploy ([`deployment.md`](../deployment.md) §2.6 y §2.7). El acceso al KMS se comprueba solo: al arrancar, la API genera y abre una clave desechable y **no arranca** si falla (L1a, TODO). |
+| 5. Verificar el KMS y desplegar | **Existe** | Se despliega desde Dokploy ([`deployment.md`](../deployment.md) §2.6 y §2.7). El acceso al KMS se comprueba solo: al arrancar, la API genera y abre una clave desechable y **no arranca** si falla (antes `TODO.md` L1a, hecho). La prueba contra AWS real sigue pendiente (`TODO.md` OPS-4). |
 | 9. Destruir el entorno del simulacro | **Propuesto** | Ver bloque C. Es destructivo: lo ejecuta una persona, tras confirmar el servidor. |
 
 ## Bloque A. Listar volcados
@@ -48,7 +48,7 @@ dropdb --host=<host-del-simulacro> --username=<admin> <base-del-simulacro>
 
 ## Checklist antes de ensayar
 
-- [ ] Frecuencia del volcado decidida y RPO escrito en el plan.
+- [x] Frecuencia del volcado decidida: cada hora, RPO 1 h y RTO 4 h (`docs/handoff.md` §5).
 - [ ] Volcados y `globals.sql` cifrados antes de subirse a Wasabi.
 - [ ] El destino del simulacro es un servidor aparte, nunca el de producción.
-- [ ] Después de restaurar, el simulacro abre un secreto con la clave (TODO Q2).
+- [ ] Después de restaurar, el simulacro abre un secreto con la clave (`TODO.md` OPS-6, antes Q2).

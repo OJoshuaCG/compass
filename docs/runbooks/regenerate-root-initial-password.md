@@ -25,7 +25,7 @@ Que la Raíz recién dada de alta, que perdió o nunca recibió su contraseña i
 - Acceso de operaciones a la conexión de administración (`PROVISION_DATABASE_URL`). La API nunca ejecuta estos comandos.
 - Saber **si se conservan los códigos de emergencia** de los dos custodios (grupos A y B).
 - Identidad de la Raíz y motivo verificados por un canal independiente.
-- Canal seguro para entregar la contraseña nueva (**por definir**: decisión C8 del `TODO.md`).
+- Canal seguro para entregar la contraseña nueva (**por definir**, DEC-17 en `TODO.md`; los custodios Compa1 y Compa2 ya están decididos).
 
 ## Pasos
 

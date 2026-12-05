@@ -15,10 +15,19 @@ declare module 'vitest' {
   }
 }
 
+/**
+ * Conexiones del contenedor de pruebas. El valor por defecto de PostgreSQL (100) no alcanza cuando
+ * los archivos corren en paralelo: las dos pruebas de latencia de auditoría abren 50 conexiones cada
+ * una y, sumadas a las demás, fallaban con «too many clients already» sin medir latencia alguna.
+ */
+const TEST_MAX_CONNECTIONS = 300;
+
 // One container for the whole run. Roles are cluster-wide, so they are provisioned here once
 // (parallel test files would otherwise race on `create role`); each file gets its own database.
 export default async function setup(project: TestProject): Promise<() => Promise<void>> {
-  const container = await new PostgreSqlContainer('postgres:18-alpine').start();
+  const container = await new PostgreSqlContainer('postgres:18-alpine')
+    .withCommand(['-c', `max_connections=${String(TEST_MAX_CONNECTIONS)}`])
+    .start();
   const adminUrl = container.getConnectionUri();
   await bootstrapRoles({ connectionString: adminUrl });
   const admin = new Client({ connectionString: adminUrl });

@@ -1,6 +1,6 @@
 # ADR 0031: Límite de revelaciones por usuario
 
-- **Estado**: Aceptada (2026-10-27). Límite implementado en b3fa673 (B2a); aviso por correo a la Raíz implementado en R2a (2026-10-28) con el trabajador del ADR 0035. Sin ejecutar aún las pruebas de R2a (ver "Pendiente")
+- **Estado**: Aceptada (2026-10-27). Límite implementado en b3fa673 (B2a); aviso por correo a la Raíz implementado en R2a (2026-10-28) con el trabajador del ADR 0035. Sin ejecutar aún las pruebas de R2a (ver "Pendiente"). **Actualización 2026-11-30:** el traspaso registró esas pruebas en verde el 2026-11-11; falta su revisión humana (REV-1 en `TODO.md`)
 - **Fecha**: 2026-10-27
 - **Referencias**: [`plan.md`](../../plan.md); [ADR 0022](0022-audit-of-denials-in-independent-transaction.md); [ADR 0023](0023-audit-advisory-lock-and-long-transactions.md); [ADR 0024](0024-audit-retention-vs-revoke-delete.md); `docs/handoff.md` §5 (límite de revelaciones).
 

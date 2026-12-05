@@ -19,6 +19,8 @@ import {
 } from '../modules/directory/index.js';
 import { GroupsController } from '../modules/directory/interface/groups.controller.js';
 import { RootTransferController } from '../modules/directory/interface/root-transfer.controller.js';
+import { ReadAuditEvents } from '../modules/audit/index.js';
+import { AuditController } from '../modules/audit/interface/audit.controller.js';
 import { UsersController } from '../modules/directory/interface/users.controller.js';
 import {
   AcceptInvitation,
@@ -45,6 +47,7 @@ import {
   ManageSavedViews,
   GetAccountHealth,
   GetCredentialHealthSummary,
+  ListRotationTasks,
   ManageCredentials,
   ManageShares,
   ImportCredentials,
@@ -64,6 +67,7 @@ import {
 } from '../modules/vault/interface/credentials.controller.js';
 import { CredentialImportController } from '../modules/vault/interface/credential-import.controller.js';
 import { TotpController } from '../modules/vault/interface/totp.controller.js';
+import { RotationTasksController } from '../modules/vault/interface/rotation-tasks.controller.js';
 import {
   ListInboundDirectory,
   ManageInboundConfiguration,
@@ -125,6 +129,7 @@ export class AppModule {
       { provide: RevokeMySession, useValue: container.revokeMySession },
       { provide: ListDirectory, useValue: container.listDirectory },
       { provide: ListManaged, useValue: container.listManaged },
+      { provide: ReadAuditEvents, useValue: container.readAuditEvents },
       { provide: ManageUsers, useValue: container.manageUsers },
       { provide: ManageGroups, useValue: container.manageGroups },
       { provide: ManageOidcClients, useValue: container.manageOidcClients },
@@ -143,6 +148,7 @@ export class AppModule {
       { provide: ManageSavedViews, useValue: container.manageSavedViews },
       { provide: ManageCredentials, useValue: container.manageCredentials },
       { provide: GetAccountHealth, useValue: container.getAccountHealth },
+      { provide: ListRotationTasks, useValue: container.listRotationTasks },
       {
         provide: GetCredentialHealthSummary,
         useValue: container.getCredentialHealthSummary,
@@ -180,6 +186,7 @@ export class AppModule {
         PersonRolesController,
         DataKeyController,
         UsersController,
+        AuditController,
         RootTransferController,
         GroupsController,
         OidcClientsController,
@@ -189,6 +196,7 @@ export class AppModule {
         AccountCredentialsController,
         AccountHealthController,
         CredentialHealthSummaryController,
+        RotationTasksController,
         AccountSharesController,
         CredentialsController,
         CredentialImportController,

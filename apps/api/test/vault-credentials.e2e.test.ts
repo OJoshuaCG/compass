@@ -331,7 +331,7 @@ describe('changing the password and the history', () => {
     const events = (await auditRows('credential.password_changed')).filter(
       (row) => row.target_id === own.id,
     );
-    expect(events.map((row) => row.metadata)).toEqual([{ version: 2 }]);
+    expect(events.map((row) => row.metadata)).toEqual([{ version: 2, closedRotationTasks: 0 }]);
   });
 
   it('denies the history below EDIT and audits the denial', async () => {

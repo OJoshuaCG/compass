@@ -1,7 +1,10 @@
 import type { Permission, ShareLevel } from '@iam/contracts';
 import { describe, expect, it, vi } from 'vitest';
 
-import { RANK, asOrganizationId, asUserId, ok } from '../../../shared/kernel/index.js';
+import type { RotationTaskCloser } from './ports/rotation-task-store.js';
+
+import { DomainError } from '../../../shared/kernel/index.js';
+import { RANK, asOrganizationId, asUserId, err, ok } from '../../../shared/kernel/index.js';
 import { Authorizer, DenialGrouper } from '../../access/index.js';
 import type { AuditLog } from '../../audit/index.js';
 import type { SecretCipher } from '../../crypto/index.js';
@@ -24,6 +27,8 @@ interface BuildOptions {
   readonly permissions: readonly Permission[];
   /** Nivel efectivo de la persona sobre la cuenta. */
   readonly level: ShareLevel | null;
+  /** El cifrado de la contraseña nueva falla (por ejemplo, el servicio de claves no responde). */
+  readonly encryptFails?: boolean;
 }
 
 /**
@@ -33,6 +38,8 @@ interface BuildOptions {
  */
 function buildUseCase(options: BuildOptions) {
   const auditEvents: RecordedAuditEvent[] = [];
+  // Como la unidad de trabajo real: confirma salvo que la función LANCE; devolver un `err` confirma.
+  const transaction = { committed: false, rolledBack: false };
   const audit = {
     record: (event: RecordedAuditEvent) => {
       auditEvents.push(event);
@@ -91,9 +98,23 @@ function buildUseCase(options: BuildOptions) {
   };
   const decrypt = vi.fn(() => Promise.resolve(ok(new TextEncoder().encode(OLD_PASSWORD_CANARY))));
 
+  const completeOpenTasks = vi.fn<RotationTaskCloser['completeOpenTasks']>(() =>
+    Promise.resolve(2),
+  );
   const deps = {
     context,
-    uow: { run: <T>(fn: () => Promise<T>) => fn() },
+    uow: {
+      run: async <T>(fn: () => Promise<T>): Promise<T> => {
+        try {
+          const result = await fn();
+          transaction.committed = true;
+          return result;
+        } catch (error) {
+          transaction.rolledBack = true;
+          throw error;
+        }
+      },
+    },
     authorizer,
     accounts: {
       findById: () => Promise.resolve({ id: ACCOUNT_ID, status: 'active' }),
@@ -120,7 +141,9 @@ function buildUseCase(options: BuildOptions) {
       decrypt,
       encrypt: () =>
         Promise.resolve(
-          ok({ ciphertext: new Uint8Array([9]), nonce: new Uint8Array([9]), dekVersion: 1 }),
+          options.encryptFails === true
+            ? err(new DomainError('CRYPTO.KMS_UNAVAILABLE', 'The key service did not answer'))
+            : ok({ ciphertext: new Uint8Array([9]), nonce: new Uint8Array([9]), dekVersion: 1 }),
         ),
       blindIndex: () => Promise.resolve(ok({ index: 'ab12' })),
     } as unknown as SecretCipher,
@@ -129,21 +152,81 @@ function buildUseCase(options: BuildOptions) {
     auditCounter: { count: () => Promise.resolve(0) },
     ids: { next: () => 'id-1' },
     clock,
+    rotationTasks: { completeOpenTasks },
   } as unknown as ManageCredentialsDeps;
 
   return {
     useCase: new ManageCredentials(deps),
+    transaction,
     auditEvents,
     decrypt,
     retireCurrentSecret,
     insertSecret,
     markRotated,
     upsertPasswordFingerprint,
+    completeOpenTasks,
   };
 }
 
 const denialsOf = (events: readonly RecordedAuditEvent[]) =>
   events.filter((event) => event.action === 'authz.denied');
+
+// SENSIBLE (revisión humana): atomicidad de restaurar una versión. Se retira la contraseña vigente y
+// después se cifra la nueva: si el cifrado falla, la transacción DEBE revertirse, porque confirmarla
+// dejaría la credencial sin contraseña vigente, sin versión nueva y sin auditoría.
+describe('ManageCredentials.restoreVersion atomicity', () => {
+  it('rolls back when encrypting the restored password fails, writing nothing and auditing no success', async () => {
+    const {
+      useCase,
+      transaction,
+      auditEvents,
+      retireCurrentSecret,
+      insertSecret,
+      markRotated,
+      completeOpenTasks,
+    } = buildUseCase({
+      permissions: ['credential.restore_version'],
+      level: 'EDIT',
+      encryptFails: true,
+    });
+
+    // El error se lanza (no se devuelve como resultado): solo así la unidad de trabajo revierte.
+    await expect(useCase.restoreVersion(CREDENTIAL_ID, OLD_VERSION)).rejects.toMatchObject({
+      code: 'CRYPTO.KMS_UNAVAILABLE',
+    });
+
+    expect(transaction.rolledBack).toBe(true);
+    expect(transaction.committed).toBe(false);
+    // La vigente se retiró dentro de la transacción revertida; nada más se llegó a escribir.
+    expect(retireCurrentSecret).toHaveBeenCalledTimes(1);
+    expect(insertSecret).not.toHaveBeenCalled();
+    expect(markRotated).not.toHaveBeenCalled();
+    // Sin versión nueva no se cierra ninguna tarea de rotación.
+    expect(completeOpenTasks).not.toHaveBeenCalled();
+    expect(auditEvents.filter((event) => event.action === 'credential.version_restored')).toEqual(
+      [],
+    );
+  });
+
+  it('commits exactly once when everything works, with the new version and its audit, and closes no rotation task', async () => {
+    const { useCase, transaction, auditEvents, insertSecret, completeOpenTasks } = buildUseCase({
+      permissions: ['credential.restore_version'],
+      level: 'EDIT',
+    });
+
+    const restored = await useCase.restoreVersion(CREDENTIAL_ID, OLD_VERSION);
+
+    expect(restored.ok).toBe(true);
+    expect(transaction.committed).toBe(true);
+    expect(transaction.rolledBack).toBe(false);
+    expect(insertSecret).toHaveBeenCalledTimes(1);
+    // Restaurar crea una versión nueva pero reutiliza un secreto que ya existió: NO atiende las tareas de rotación.
+    expect(completeOpenTasks).not.toHaveBeenCalled();
+    expect(
+      auditEvents.find((event) => event.action === 'credential.version_restored')?.metadata,
+    ).toEqual({ restoredVersion: OLD_VERSION, newVersion: 3 });
+  });
+});
 
 // SENSIBLE (revisión humana): permiso propio para restaurar una versión de la contraseña.
 describe('ManageCredentials.restoreVersion permission', () => {
@@ -178,7 +261,10 @@ describe('ManageCredentials.restoreVersion permission', () => {
     );
     const restored = auditEvents.filter((event) => event.action === 'credential.version_restored');
     expect(restored).toHaveLength(1);
-    expect(restored[0]?.metadata).toEqual({ restoredVersion: OLD_VERSION, newVersion: 3 });
+    expect(restored[0]?.metadata).toEqual({
+      restoredVersion: OLD_VERSION,
+      newVersion: 3,
+    });
     expect(denialsOf(auditEvents)).toHaveLength(0);
     expect(JSON.stringify(auditEvents)).not.toContain(OLD_PASSWORD_CANARY);
   });

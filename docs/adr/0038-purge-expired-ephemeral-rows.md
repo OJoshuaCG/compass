@@ -33,7 +33,7 @@ El mismo comando destruye las versiones del secreto del segundo factor que un re
 
 ## Ampliación (2026-11-04, tarea C9): versiones de contraseña reemplazadas
 
-Decisión del dueño del 2026-11-04 (TODO C9, opción A): las versiones viejas de la contraseña de una credencial se conservan **30 días** después de que una edición las reemplaza y luego se destruyen (`docs/business/vault.md` BO-6).
+Decisión del dueño del 2026-11-04 (antes `TODO.md` C9, opción A): las versiones viejas de la contraseña de una credencial se conservan **30 días** después de que una edición las reemplaza y luego se destruyen (`docs/business/vault.md` BO-6).
 
 1. **Mismo mecanismo que H1b**: la misma regla de reemplazo (existe una versión posterior creada hace 30 días o más), la misma política de la base y los mismos lotes por organización. El SQL vive en una sola función compartida (`purge-replaced-secret-versions.ts`) que recibe el campo; cada campo tiene su almacén (`PgReplacedTotpSecretStore`, `PgReplacedPasswordSecretStore`).
 2. **Alcance**: solo `password`. Las versiones viejas de usuario, códigos de recuperación y notas **se conservan**: su plazo no está decidido y la opción conservadora es no destruir lo que no se pidió.

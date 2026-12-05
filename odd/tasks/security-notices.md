@@ -1,5 +1,7 @@
 # Avisos de seguridad a la dueña de la cuenta (G5)
 
+**Estado (2026-11-30):** EN CURSO (parcial): hecho el aviso de baja del TOTP; dispositivo nuevo, regeneración de códigos, aviso al responsable y aviso a la Raíz por `recover-root` esperan decisión. Pendiente: DEC-6, REV-1 (ver TODO.md).
+
 Trabajo sobre rutas protegidas (identidad), encargado de forma explícita por el dueño el 2026-10-29. La opción A fue **decidida por unanimidad del panel de dos jueces** (`jd-judge-a` y `jd-judge-b`).
 
 ## Especificaciones (lo pedido)
@@ -43,7 +45,7 @@ Si un evento no existe todavía como flujo, no se inventa una regla de negocio: 
 - [x] Pruebas: renderizador, manejador, dominio del evento e integración con PostgreSQL real (marcada `SENSIBLE`).
 - [x] Documentación: negocio, backend, traspaso.
 - [x] Aserción en `emergency.e2e.test.ts` de que el restablecimiento con código de emergencia encola el evento (en verde el 2026-11-11).
-- [ ] Revisión humana de las pruebas marcadas `SENSIBLE`.
+- [ ] Revisión humana de las pruebas marcadas `SENSIBLE`. REV-1.
 - [x] Mutación deliberada (quitar el `enqueue` de `consumeRecoveryCode`) y comprobar que falla la aserción e2e (2026-11-02: falla `emergency.e2e.test.ts:172`).
 
 ## Bitácora

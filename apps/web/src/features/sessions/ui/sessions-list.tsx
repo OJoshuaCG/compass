@@ -89,6 +89,7 @@ export function SessionsList({
                   <span className="flex min-w-0 flex-1 flex-col">
                     <span className="truncate text-sm font-semibold text-text">{device}</span>
                     <span className="text-xs text-text-muted">
+                      <span className="sr-only">{t('item.ip', { ns: 'sessions' })} </span>
                       <span className="font-mono">
                         {session.ip ?? t('ip.unknown', { ns: 'sessions' })}
                       </span>

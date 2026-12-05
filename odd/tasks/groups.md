@@ -1,5 +1,7 @@
 # Grupos: crear, listar, administrar miembros y elegir grupo al compartir
 
+**Estado (2026-11-30):** HECHO. Pendiente: PRB-2 (e2e de grupos), REV-1 (ver TODO.md).
+
 Ruta protegida (acceso y auditoría), encargada por el dueño el 2026-11-13: "Adelante con ello, tanto pantalla frontend como la logica backend".
 
 ## Especificaciones (lo pedido)
@@ -17,8 +19,8 @@ Ruta protegida (acceso y auditoría), encargada por el dueño el 2026-11-13: "Ad
 | G3 | Pruebas: dominio/caso de uso (`manage-groups.test.ts`), integración con PostgreSQL (`groups.integration.test.ts`), matriz de autorización | Hecha: `manage-groups.test.ts`, matriz de autorización e integración con PostgreSQL (4 de 4) en verde el 2026-11-13 |
 | G4 | Pantalla web de grupos y selector de grupo al compartir | Hecha: `groups.test.tsx`, `groups-model.test.ts`, `shares.test.tsx` e `inbound-view-shares.test.tsx` en verde (78 de 78, 2026-11-13) |
 | G5 | Revisión ciega (`jd-judge-a`, `jd-judge-b`) y regla rota a propósito | Hecha: un defecto confirmado por ambos, corregido; mutación en `canManageGroupMembers` detectada por `manage-groups.test.ts` y restaurada |
-| G7 | Decisiones del dueño: rotación al quitar miembro (decidido: sin tareas de rotación y sin bloquear), rango del gestor, carrera con la baja | Parcial |
-| G6 | Revisión humana de las pruebas marcadas `SENSIBLE` | Pendiente |
+| G7 | Decisiones del dueño: rotación al quitar miembro (decidido: sin tareas de rotación y sin bloquear), rango del gestor, carrera con la baja | Hecha: rotación (2026-11-13), rango del gestor y carrera con la baja (2026-11-14), ver bitácora |
+| G6 | Revisión humana de las pruebas marcadas `SENSIBLE` | Pendiente: REV-1 |
 
 ## Bitácora
 

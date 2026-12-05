@@ -1,6 +1,6 @@
 # ADR 0052: Almacenamiento, clientes y claves de firma del proveedor OIDC
 
-- **Estado**: Aceptada por la persona dueña del proyecto el 2026-11-18 («proceder con las decisiones recomendadas»: 1A, 2A, 3A y 4A). Sin implementar.
+- **Estado**: Aceptada por la persona dueña del proyecto el 2026-11-18 («proceder con las decisiones recomendadas»: 1A, 2A, 3A y 4A). Sin implementar. **Actualización 2026-11-30:** implementada en la fase 2 (`apps/api/src/modules/federation`, migración `0045`), apagada por defecto con `OIDC_ENABLED`.
 - **Fecha**: 2026-11-18
 - **Referencias**: [ADR 0006](0006-multitenancy-ready-rls.md); [ADR 0018](0018-sso-provider-oidc-provider-and-samlify.md); [ADR 0021](0021-pre-authentication-access-with-rls.md); [ADR 0050](0050-sso-libraries-evidence-and-saml-conditions.md); [ADR 0051](0051-single-session-across-sso-protocols.md); [`odd/tasks/phase-2-oidc-sso.md`](../../odd/tasks/phase-2-oidc-sso.md).
 

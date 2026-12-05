@@ -2,6 +2,7 @@ import { PERMISSIONS } from '@iam/contracts';
 import type { MeResponse, ProblemDetails } from '@iam/contracts';
 import { afterAll, beforeAll, beforeEach, describe, expect, inject, it } from 'vitest';
 
+import { PERMISSION_CEILING } from '../src/modules/access/index.js';
 import { PgAuditEventRepository, VerifyAuditChain } from '../src/modules/audit/index.js';
 import { asOrganizationId, asUserId } from '../src/shared/kernel/index.js';
 import {
@@ -462,9 +463,17 @@ describe('6. Invitations: hierarchy, no escalation and single use', () => {
     const onboarded = await enroll(env, guest);
     const me = await onboarded.client.get<MeResponse>('/me');
     expect(me.body.user).toMatchObject({ email: 'admin@acme.test', rank: 1 });
+    // El Administrador (rango 1) recibe todo permiso cuyo techo admite su rango y ninguno exclusivo de
+    // la Raíz (techo 0): hoy `org.settings` y `alerts.infra.manage` (ADR 0047). Se calcula del catálogo
+    // en vez de fijar «todos menos uno», que dejó de ser cierto al sumarse el segundo permiso de la Raíz.
+    const ADMINISTRATOR_RANK = 1;
+    const expected = PERMISSIONS.filter(
+      (permission) => PERMISSION_CEILING[permission] >= ADMINISTRATOR_RANK,
+    );
     expect(me.body.permissions).not.toContain('org.settings');
+    expect(me.body.permissions).not.toContain('alerts.infra.manage');
     expect(me.body.permissions).toContain('user.invite');
-    expect(me.body.permissions).toHaveLength(PERMISSIONS.length - 1);
+    expect([...me.body.permissions].sort()).toEqual([...expected].sort());
 
     const row = await env.db.admin.query<{ managed_by: string; created_by: string }>(
       "select managed_by, created_by from users where email = 'admin@acme.test'",

@@ -18,7 +18,12 @@ import {
   REAUTH_WINDOW_MS,
   RootRoleHandoverAdapter,
 } from '../modules/access/index.js';
-import { PgAuditEventRepository, RecordAuditEvent } from '../modules/audit/index.js';
+import {
+  PgAuditEventReader,
+  PgAuditEventRepository,
+  ReadAuditEvents,
+  RecordAuditEvent,
+} from '../modules/audit/index.js';
 import {
   API_PROCESS_AUDIT_ACTOR,
   DataKeyResolver,
@@ -126,6 +131,8 @@ import type { Mailer } from '../modules/notification/index.js';
 import {
   GetAccountHealth,
   GetCredentialHealthSummary,
+  ListRotationTasks,
+  PgRotationTaskStore,
   ManageAccounts,
   ManageSavedViews,
   ManageShares,
@@ -314,6 +321,13 @@ export function buildContainer(options: ContainerOptions) {
   const createUser = new CreateUser({ directory, ids });
   const listDirectory = new ListDirectory({ directory, uow, authorizer });
   const listManaged = new ListManaged({ directory, uow, authorizer, roleNames: roles });
+  const rotationTasks = new PgRotationTaskStore(uow);
+  const readAuditEvents = new ReadAuditEvents({
+    reader: new PgAuditEventReader(uow),
+    uow,
+    authorizer,
+    clock,
+  });
   const shareRepository = new PgShareRepository(uow);
 
   // identity
@@ -615,6 +629,7 @@ export function buildContainer(options: ContainerOptions) {
     strength,
     listDirectory,
     listManaged,
+    readAuditEvents,
     passkeys: new Passkeys({
       context: requestContext,
       uow,
@@ -692,6 +707,7 @@ export function buildContainer(options: ContainerOptions) {
       auditCounter: auditEvents,
       ids,
       clock,
+      rotationTasks,
     }),
     getAccountHealth: new GetAccountHealth({
       uow,
@@ -700,6 +716,7 @@ export function buildContainer(options: ContainerOptions) {
       health: new PgCredentialHealthReader(uow),
       clock,
     }),
+    listRotationTasks: new ListRotationTasks({ uow, authorizer, reader: rotationTasks, clock }),
     getCredentialHealthSummary: new GetCredentialHealthSummary({
       uow,
       authorizer,
@@ -733,6 +750,7 @@ export function buildContainer(options: ContainerOptions) {
       ids,
       clock,
       confirmAttempts: new InMemoryTotpConfirmAttemptStore(),
+      rotationTasks,
     }),
     listInboundDirectory: new ListInboundDirectory({
       context: requestContext,

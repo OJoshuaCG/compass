@@ -1,6 +1,8 @@
 # Ajustes del sistema en base de datos (retención del outbox como primer caso)
 
-**Estado: DIFERIDO.** No se crea tabla, permiso ni puerto mientras no haya un consumidor de escritura ni pantalla: sería código muerto en una ruta protegida (migraciones con aislamiento, permisos, auditoría). Retomar con el disparador de abajo.
+**Estado (2026-11-30):** DIFERIDO hasta que haya un caso que lo necesite (ver TODO.md, «Diferido o descartado»). Pendiente: nada.
+
+No se crea tabla, permiso ni puerto mientras no haya un consumidor de escritura ni pantalla: sería código muerto en una ruta protegida (migraciones con aislamiento, permisos, auditoría). Retomar con el disparador de abajo.
 
 ## Especificaciones (lo pedido)
 

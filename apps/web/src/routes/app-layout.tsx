@@ -2,23 +2,30 @@ import {
   AlertTriangle,
   AppShell,
   ArrowRightLeft,
+  Bell,
   BrandMark,
   House,
   IconButton,
+  Inbox,
   KeyRound,
+  Layers,
   LayoutGrid,
-  Lock,
   LogOut,
-  Mail,
+  Monitor,
   NavGroup,
   navItemClass,
   navItemIconClass,
   PanelLeftClose,
   PanelLeftOpen,
-  Settings,
+  RefreshCw,
+  ScrollText,
+  ShieldCheck,
   SIDEBAR_ID,
+  SlidersHorizontal,
+  UserCog,
   UserMenu,
   Users,
+  UsersRound,
   type LucideIcon,
 } from '@iam/ui';
 import { Link, Outlet, useRouterState } from '@tanstack/react-router';
@@ -31,16 +38,14 @@ import { LanguageSwitcher } from '../shared/i18n';
 import { useSidebarVisibility } from '../shared/layout';
 import { ThemeSwitcher } from '../shared/theme';
 
-import { SectionNav, type SectionLink } from './section-nav';
-
 /** La ruta actual cae en `path` o en alguna de sus subrutas (`/accounts/:id/...`). */
 const isWithin = (pathname: string, path: string) =>
   pathname === path || pathname.startsWith(`${path}/`);
 
 /**
  * Entrada del menú lateral con las clases de `NavItem` (ADR 0049). `paths` son las rutas que la
- * dejan marcada: una sección (Personas, Configuración) agrupa varias pantallas y sigue activa en
- * cualquiera de ellas. El aspecto activo sale de `aria-current`, como en `navItemClass`.
+ * dejan marcada (Cuentas sigue activa en el detalle de una cuenta y en sus compartidos). El aspecto
+ * activo sale de `aria-current`, como en `navItemClass`.
  */
 function NavLink({
   to,
@@ -53,14 +58,21 @@ function NavLink({
   to:
     | '/'
     | '/users'
+    | '/groups'
+    | '/sessions'
     | '/security'
     | '/accounts'
     | '/catalog'
+    | '/audit'
+    | '/alerts'
+    | '/roles'
     | '/inbound'
     | '/inbound/sources'
+    | '/inbound/view-settings'
     | '/root-transfer'
     | '/sso/clients'
-    | '/credential-health';
+    | '/credential-health'
+    | '/rotation-tasks';
   paths?: readonly string[];
   icon: LucideIcon;
   exact?: boolean;
@@ -75,6 +87,7 @@ function NavLink({
       <Link
         to={to}
         className={navItemClass}
+        activeOptions={{ exact: exact === true }}
         aria-current={active ? 'page' : undefined}
         onClick={onNavigate}
       >
@@ -87,10 +100,7 @@ function NavLink({
   );
 }
 
-const VAULT_PATHS = ['/accounts', '/vault'] as const;
-const PEOPLE_PATHS = ['/users', '/groups', '/roles'] as const;
-const SETTINGS_PATHS = ['/security', '/sessions', '/audit', '/alerts'] as const;
-const INBOUND_PATHS = ['/inbound'] as const;
+const ACCOUNTS_PATHS = ['/accounts', '/vault'] as const;
 
 /** Rango máximo (número) que ve el enlace de la transferencia de la Raíz: la Raíz y los Administradores. */
 const MAX_RANK_TO_SEE_ROOT_TRANSFER = 1;
@@ -102,6 +112,7 @@ export function AppLayout() {
   const canManageRoles = usePermission('role.manage');
   const canReadAllAudit = usePermission('audit.read_all');
   const canReadScopeAudit = usePermission('audit.read_scope');
+  // Solo comodidad: el enlace se ofrece a quien puede leer la auditoría (toda o la de su ámbito).
   const canReadAudit = canReadAllAudit || canReadScopeAudit;
   // Solo comodidad: el enlace se ofrece a quien puede leer códigos; el servidor decide siempre.
   const canReadInboundCodes = usePermission('inbound.read_codes');
@@ -109,6 +120,8 @@ export function AppLayout() {
   const canConfigureInbound = usePermission('inbound.configure');
   // Solo comodidad: el enlace de salud de credenciales se ofrece con `credential.view_health`; el servidor decide.
   const canViewCredentialHealth = usePermission('credential.view_health');
+  // Solo comodidad: el enlace de tareas de rotación se ofrece con `rotation.manage`; el servidor decide.
+  const canManageRotation = usePermission('rotation.manage');
   // Solo comodidad: el enlace de alertas de infraestructura se ofrece con `alerts.infra.manage`; el servidor decide.
   const canManageInfraAlerts = usePermission('alerts.infra.manage');
   // Solo comodidad: el enlace de las aplicaciones SSO se ofrece con `sso.clients.manage`; el servidor decide.
@@ -119,44 +132,15 @@ export function AppLayout() {
   const sidebarState = useSidebarVisibility(me?.user.id);
   const sidebarVisible: boolean = sidebarState.visible;
   const closeSidebar: () => void = sidebarState.close;
-  const pathname = useRouterState({ select: (state) => state.location.pathname });
-
-  // Pestañas de cada sección, como en el diseño: Personas (usuarios y roles) y Configuración
-  // (seguridad y sesiones). Una sección con una sola pantalla no muestra pestañas.
-  const peopleLinks: SectionLink[] = [
-    { to: '/users', label: t('nav.users') },
-    // Sin permiso previo: la lista ya llega acotada por el servidor a lo que la persona ve.
-    { to: '/groups', label: t('nav.groups') },
-    ...(canManageRoles ? [{ to: '/roles' as const, label: t('nav.roles') }] : []),
-  ];
-  const settingsLinks: SectionLink[] = [
-    { to: '/security', label: t('nav.security') },
-    { to: '/sessions', label: t('nav.sessions') },
-    // Vista previa con eventos ficticios: solo en desarrollo hasta que exista la lectura (R1).
-    ...(import.meta.env.DEV && canReadAudit
-      ? [{ to: '/audit' as const, label: t('nav.audit') }]
-      : []),
-    ...(canManageInfraAlerts ? [{ to: '/alerts' as const, label: t('nav.alerts') }] : []),
-  ];
-  // Códigos de acceso: leerlos y configurar sus fuentes y vistas son pantallas hermanas.
-  const inboundLinks: SectionLink[] = [
-    ...(canReadInboundCodes
-      ? [{ to: '/inbound' as const, label: t('nav.inbound'), exact: true }]
-      : []),
-    ...(canConfigureInbound
-      ? [
-          { to: '/inbound/sources' as const, label: t('nav.inboundSources') },
-          { to: '/inbound/view-settings' as const, label: t('nav.inboundViewSettings') },
-        ]
-      : []),
-  ];
-  const section = PEOPLE_PATHS.some((path) => isWithin(pathname, path))
-    ? { label: t('nav.sectionsOf', { section: t('nav.people') }), links: peopleLinks }
-    : SETTINGS_PATHS.some((path) => isWithin(pathname, path))
-      ? { label: t('nav.sectionsOf', { section: t('nav.settings') }), links: settingsLinks }
-      : INBOUND_PATHS.some((path) => isWithin(pathname, path))
-        ? { label: t('nav.sectionsOf', { section: t('nav.codes') }), links: inboundLinks }
-        : undefined;
+  const showCatalog: boolean = import.meta.env.DEV;
+  // El grupo Acceso se oculta entero cuando ninguno de sus enlaces aplica a la persona.
+  const showAccessGroup: boolean =
+    canManageRoles ||
+    canManageInfraAlerts ||
+    canSeeRootTransfer ||
+    canManageSsoClients ||
+    canReadAudit ||
+    showCatalog;
 
   return (
     <AppShell
@@ -221,63 +205,96 @@ export function AppLayout() {
             <NavLink onNavigate={closeSidebar} to="/" exact icon={House}>
               {t('nav.home')}
             </NavLink>
-            <NavLink onNavigate={closeSidebar} to="/users" paths={PEOPLE_PATHS} icon={Users}>
-              {t('nav.people')}
+            <NavLink onNavigate={closeSidebar} to="/users" icon={Users}>
+              {t('nav.users')}
+            </NavLink>
+            <NavLink onNavigate={closeSidebar} to="/groups" icon={UsersRound}>
+              {t('nav.groups')}
+            </NavLink>
+            <NavLink onNavigate={closeSidebar} to="/sessions" icon={Monitor}>
+              {t('nav.sessions')}
+            </NavLink>
+            <NavLink onNavigate={closeSidebar} to="/security" icon={ShieldCheck}>
+              {t('nav.security')}
             </NavLink>
           </NavGroup>
           <NavGroup label={t('nav.group.vault')}>
             {/* La vista previa del diseño (/vault, solo en desarrollo) no tiene entrada propia. */}
-            <NavLink onNavigate={closeSidebar} to="/accounts" paths={VAULT_PATHS} icon={Lock}>
-              {t('nav.vault')}
+            <NavLink
+              onNavigate={closeSidebar}
+              to="/accounts"
+              paths={ACCOUNTS_PATHS}
+              icon={KeyRound}
+            >
+              {t('nav.accounts')}
             </NavLink>
-            {canReadInboundCodes || canConfigureInbound ? (
-              <NavLink
-                onNavigate={closeSidebar}
-                to={canReadInboundCodes ? '/inbound' : '/inbound/sources'}
-                paths={INBOUND_PATHS}
-                icon={Mail}
-              >
-                {t('nav.codes')}
+            {canReadInboundCodes ? (
+              <NavLink onNavigate={closeSidebar} to="/inbound" exact icon={Inbox}>
+                {t('nav.inbound')}
               </NavLink>
+            ) : null}
+            {canConfigureInbound ? (
+              <>
+                <NavLink onNavigate={closeSidebar} to="/inbound/sources" icon={Layers}>
+                  {t('nav.inboundSources')}
+                </NavLink>
+                <NavLink
+                  onNavigate={closeSidebar}
+                  to="/inbound/view-settings"
+                  icon={SlidersHorizontal}
+                >
+                  {t('nav.inboundViewSettings')}
+                </NavLink>
+              </>
             ) : null}
             {canViewCredentialHealth ? (
               <NavLink onNavigate={closeSidebar} to="/credential-health" icon={AlertTriangle}>
                 {t('nav.credentialHealth')}
               </NavLink>
             ) : null}
-          </NavGroup>
-          <NavGroup label={t('nav.group.access')}>
-            <NavLink
-              onNavigate={closeSidebar}
-              to="/security"
-              paths={SETTINGS_PATHS}
-              icon={Settings}
-            >
-              {t('nav.settings')}
-            </NavLink>
-            {canSeeRootTransfer ? (
-              <NavLink onNavigate={closeSidebar} to="/root-transfer" icon={ArrowRightLeft}>
-                {t('nav.rootTransfer')}
-              </NavLink>
-            ) : null}
-            {canManageSsoClients ? (
-              <NavLink onNavigate={closeSidebar} to="/sso/clients" icon={KeyRound}>
-                {t('nav.ssoClients')}
-              </NavLink>
-            ) : null}
-            {import.meta.env.DEV ? (
-              <NavLink onNavigate={closeSidebar} to="/catalog" icon={LayoutGrid}>
-                {t('nav.catalog')}
+            {canManageRotation ? (
+              <NavLink onNavigate={closeSidebar} to="/rotation-tasks" icon={RefreshCw}>
+                {t('nav.rotationTasks')}
               </NavLink>
             ) : null}
           </NavGroup>
+          {showAccessGroup ? (
+            <NavGroup label={t('nav.group.access')}>
+              {canManageRoles ? (
+                <NavLink onNavigate={closeSidebar} to="/roles" icon={UserCog}>
+                  {t('nav.roles')}
+                </NavLink>
+              ) : null}
+              {canManageInfraAlerts ? (
+                <NavLink onNavigate={closeSidebar} to="/alerts" icon={Bell}>
+                  {t('nav.alerts')}
+                </NavLink>
+              ) : null}
+              {canSeeRootTransfer ? (
+                <NavLink onNavigate={closeSidebar} to="/root-transfer" icon={ArrowRightLeft}>
+                  {t('nav.rootTransfer')}
+                </NavLink>
+              ) : null}
+              {canManageSsoClients ? (
+                <NavLink onNavigate={closeSidebar} to="/sso/clients" icon={KeyRound}>
+                  {t('nav.ssoClients')}
+                </NavLink>
+              ) : null}
+              {canReadAudit ? (
+                <NavLink onNavigate={closeSidebar} to="/audit" icon={ScrollText}>
+                  {t('nav.audit')}
+                </NavLink>
+              ) : null}
+              {showCatalog ? (
+                <NavLink onNavigate={closeSidebar} to="/catalog" icon={LayoutGrid}>
+                  {t('nav.catalog')}
+                </NavLink>
+              ) : null}
+            </NavGroup>
+          ) : null}
         </nav>
       }
     >
-      {/* Las pestañas de la sección van sobre el contenido: la barra superior es global. */}
-      {section !== undefined && section.links.length > 1 ? (
-        <SectionNav label={section.label} links={section.links} />
-      ) : null}
       <Outlet />
     </AppShell>
   );

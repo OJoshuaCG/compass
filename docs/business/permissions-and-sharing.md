@@ -8,17 +8,18 @@ Este documento explica cómo el sistema decide si una persona puede hacer algo: 
 
 | Tema | Estado hoy |
 | --- | --- |
-| Catálogo de 34 permisos con sus techos de rango | **Implementado y probado.** Es una lista fija; no se crean permisos desde la pantalla |
+| Catálogo de permisos (49 hoy) con sus techos de rango | **Implementado y probado.** Es una lista fija; no se crean permisos desde la pantalla |
 | Plantillas de rol del sistema (Raíz, Administrador, Líder, Operador) | **Funcionan.** Se crean con cada organización. Los conjuntos de Líder y Operador son una decisión asumida (ver [preguntas abiertas](#11-preguntas-abiertas)) |
 | Permisos efectivos (unión de roles recortada por el techo) | **Funciona** |
 | No escalamiento al invitar | **Funciona.** Quien invita no puede otorgar roles con permisos que no tiene ni que superen el techo del rango invitado |
-| Motor de decisión (organización, sesión, permiso, jerarquía, contexto) | **Funciona.** El paso de compartición llega con la bóveda (fase 1b) |
-| Reautenticación, motivo escrito y auditoría crítica como obligaciones | **El motor las exige.** La reautenticación está disponible con la aplicación autenticadora; el motivo escrito y la auditoría crítica se aplicarán cuando existan las acciones que los usan (exportar el secreto de segundo factor y el acceso de emergencia; revelar una contraseña pide solo reautenticación, por decisión del dueño del 2026-10-31) |
+| Motor de decisión (organización, sesión, permiso, jerarquía, contexto) | **Funciona**, incluido el paso de compartición (fase 1b) |
+| Reautenticación, motivo escrito y auditoría crítica como obligaciones | **El motor las exige.** La reautenticación está disponible con la aplicación autenticadora o con passkey; el motivo escrito y la auditoría crítica se aplicarán cuando existan las acciones que los usan (exportar el secreto de segundo factor y el acceso de emergencia; revelar una contraseña pide solo reautenticación, por decisión del dueño del 2026-10-31) |
 | Auditoría de negaciones | **Funciona.** Toda negación se registra con su código de motivo, aunque la acción se revierta (ver [ADR 0022](../adr/0022-audit-of-denials-in-independent-transaction.md)) |
 | Roles personalizados (crear, editar, archivar, elegir al invitar) | **Funciona.** Un rol ya creado se edita desde su pantalla (nombre y permisos) |
 | Ver el catálogo de permisos y a partir de qué rango se pueden tener | **Funciona.** Segunda pestaña de «Roles y permisos» |
 | Asignar roles a una persona ya existente y darle un permiso especial | **Funciona** desde el equipo. Exige poder asignar roles, confirmar la identidad hace poco y tener uno mismo todos los permisos que se otorgan. Un permiso especial no cambia a la persona de rol: se suma a los que ya tiene y se retira desde el mismo lugar |
-| Niveles de compartición, vencimientos, revocación, acceso de emergencia | **Pendiente** (fase 1b y 1c) |
+| Niveles de compartición, vencimientos y revocación | **Funcionan** (fase 1b) |
+| Acceso temporal con aprobación y acceso de emergencia | **Pendiente** (fase 1c; el acceso temporal es COD-6 en [`TODO.md`](../../TODO.md)) |
 
 ## Contenido
 
@@ -252,7 +253,7 @@ Para cada acción, el sistema recorre estos pasos en orden. Al primer fallo, nie
 | 6 | Restricciones de contexto: reautenticación reciente, ventana de acceso temporal, límite de uso | Contexto |
 | 7 | Se permite, con las obligaciones que correspondan: reautenticar, escribir motivo, auditoría crítica | (Permitido) |
 
-**Estado hoy.** El motor evalúa los pasos 1 a 4, 6 y 7 y se niega por defecto. El paso 5 (compartición) llega con la bóveda. Una persona que todavía está en estado "invitada" no pasa el paso 2, por lo que no puede ejercer permisos hasta completar su alta. Cada negación se audita con su motivo (organización, sesión, permiso, jerarquía o reautenticación requerida), y también se audita la negación de una regla de negocio fuera del motor, como invitar a un rango no permitido o intentar otorgar un rol que supera los permisos de quien invita. La negación queda registrada aunque la acción completa se revierta.
+**Estado hoy.** El motor evalúa los pasos 1 a 4, 6 y 7 y se niega por defecto. El paso 5 (compartición) se evalúa desde la fase 1b. Una persona que todavía está en estado "invitada" no pasa el paso 2, por lo que no puede ejercer permisos hasta completar su alta. Cada negación se audita con su motivo (organización, sesión, permiso, jerarquía o reautenticación requerida), y también se audita la negación de una regla de negocio fuera del motor, como invitar a un rango no permitido o intentar otorgar un rol que supera los permisos de quien invita. La negación queda registrada aunque la acción completa se revierta.
 
 Dos garantías adicionales:
 
@@ -320,7 +321,7 @@ Como concede VIEW y no MANAGE, con este acceso **no** se puede exportar el secre
 
 | N.º | Pregunta | Por qué importa |
 | --- | --- | --- |
-| 1 | Qué permisos incluye por defecto la plantilla de Líder y la de Operador | El plan indica "conjuntos por defecto" sin enumerarlos. **La implementación asumió** "todo lo que su rango puede tener" (23 permisos para el Líder y 8 para el Operador). Pendiente de confirmar con el negocio: con esa elección, un Operador puede revelar contraseñas y compartir cuentas por defecto (siempre que tenga el nivel de compartición que se exige), y un Líder puede archivar cuentas y exportar el secreto de segundo factor |
+| 1 | Qué permisos incluye por defecto la plantilla de Líder y la de Operador | El plan indica "conjuntos por defecto" sin enumerarlos. **Resuelta:** cada plantilla trae lo que su rango puede tener, salvo que el Operador **no** puede revelar contraseñas por defecto (decisión B5; ver la sección de plantillas). Las plantillas del sistema se actualizan solas en cada arranque |
 | 2 | Si el vencimiento de una compartición que ya tuvo una revelación debe también generar tarea de rotación | El plan solo la prevé al revocar y en las bajas |
 | 3 | Si el acceso de emergencia puede renovarse pasada la hora | El plan fija 1 hora, sin hablar de renovación |
 | 4 | Cuál es la lista cerrada de eventos que cuentan como "uso" de un secreto en la auditoría ligera (copiar el usuario, código de segundo factor) frente a la auditoría completa | Define el volumen y la utilidad de la auditoría |

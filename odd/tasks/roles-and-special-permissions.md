@@ -1,6 +1,8 @@
 # Pantalla de roles y permisos, y permisos especiales por persona
 
-Estado: **commiteada** (159f866, 6949ebf, 8db773d, 7a08c56; revisado 2026-11-03). Pendiente: volver a correr las pruebas después de la simplificación. Ruta protegida (acceso, autorización, migración con aislamiento por filas, auditoría): el dueño asignó el trabajo; requiere jueces ciegos y prueba de mutación (ambas hechas en el backend).
+**Estado (2026-11-30):** HECHO (commits 159f866, 6949ebf, 8db773d, 7a08c56). Pendiente: PRB-1 (volver a correr las pruebas tras la simplificación), PRB-2 (e2e de permisos especiales y del diálogo «Acceso»), COD-13 (UX del diálogo «Acceso»), REV-1 (ver TODO.md).
+
+Ruta protegida (acceso, autorización, migración con aislamiento por filas, auditoría): el dueño asignó el trabajo; requiere jueces ciegos y prueba de mutación (ambas hechas en el backend).
 
 ## Especificación
 
@@ -32,7 +34,7 @@ Fase 2 (solo si hace falta, no ahora): permisos directos por persona, sin rol in
 - [x] Pruebas e2e de API (17 o más) y de web.
 - [x] Jueces ciegos A y B sobre el backend; prueba de mutación (quitar la comprobación del techo hizo fallar dos pruebas).
 - [x] Simplify (predicado compartido, `Set`, constante sin ajuste, paginación compartida).
-- [ ] Revisión de seguridad y re-ejecución de pruebas tras simplify.
+- [ ] Revisión de seguridad y re-ejecución de pruebas tras simplify. PRB-1.
 - [ ] Jueces ciegos sobre la parte web (opcional).
 
 ## Pendientes del dueño

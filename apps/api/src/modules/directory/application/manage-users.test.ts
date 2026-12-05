@@ -73,6 +73,12 @@ interface SetupOptions {
   readonly shareTotal?: number;
   /** Permisos efectivos de quien actúa; por defecto todos (como la Raíz). */
   readonly actorPermissions?: readonly Permission[];
+  /** Reloj de la prueba; por defecto fijo en `NOW`. */
+  readonly clock?: { now(): Date };
+  /** Se llama cada vez que se escribe un evento de auditoría (para simular lo que tarda). */
+  readonly onAuditAppend?: () => void;
+  /** Se llama al reasignar a los subordinados, tramo que ocurre DESPUÉS de tomar el bloqueo de la jerarquía. */
+  readonly onReassignReports?: () => void;
 }
 
 function setup(options: SetupOptions = {}) {
@@ -95,7 +101,17 @@ function setup(options: SetupOptions = {}) {
   roles.grant(LEADER_ID, LEADER_ROLE.id);
   roles.grant(LEADER_ID, CUSTOM_ROLE.id);
 
+  const reassignReports = directory.reassignReports.bind(directory);
+  directory.reassignReports = (...args) => {
+    options.onReassignReports?.();
+    return reassignReports(...args);
+  };
   const auditRepository = new InMemoryAuditEventRepository();
+  const appendEvent = auditRepository.append.bind(auditRepository);
+  auditRepository.append = (event) => {
+    options.onAuditAppend?.();
+    return appendEvent(event);
+  };
   let nextId = 0;
   const audit = new RecordAuditEvent({
     repository: auditRepository,
@@ -163,7 +179,7 @@ function setup(options: SetupOptions = {}) {
       },
     },
     audit,
-    clock: { now: () => NOW },
+    clock: options.clock ?? { now: () => NOW },
   });
   return {
     manageUsers,
@@ -593,6 +609,30 @@ describe('deactivate: offboarding of vault accounts', () => {
       unassignedAccountCount: 0,
       offboardedAt: NOW,
     });
+  });
+
+  it('measures how long the offboarding held the hierarchy lock, including the per-account audit', async () => {
+    const AUDIT_WRITE_MS = 40;
+    let elapsedMs = 0;
+    const REASSIGN_MS = 25;
+    const { manageUsers, offboardingAccounts, auditEvents } = setup({
+      clock: { now: () => new Date(NOW.getTime() + elapsedMs) },
+      onAuditAppend: () => {
+        elapsedMs += AUDIT_WRITE_MS;
+      },
+      onReassignReports: () => {
+        elapsedMs += REASSIGN_MS;
+      },
+    });
+    offboardingAccounts.orphanedBy.set(OPERATOR_ID, ['acc-1', 'acc-2', 'acc-3']);
+
+    const result = await manageUsers.deactivate(OPERATOR_ID);
+
+    expect(result.ok).toBe(true);
+    const summary = auditEvents.find((event) => event.action === 'user.deactivated');
+    // Desde que toma el bloqueo: reasignar a los subordinados y una escritura de auditoría por cada una de las tres
+    // cuentas reasignadas, antes del evento general.
+    expect(summary?.metadata).toMatchObject({ durationMs: REASSIGN_MS + 3 * AUDIT_WRITE_MS });
   });
 
   it('writes nothing about accounts when the person had none', async () => {

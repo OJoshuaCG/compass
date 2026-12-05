@@ -366,6 +366,72 @@ describe('OffboardingRotationStore against PostgreSQL', () => {
     });
   });
 
+  describe('an open task of another kind assigned to the person leaving', () => {
+    const DUE_AT = new Date('2030-01-09T00:00:00.000Z');
+
+    async function insertOpenTask(credentialId: string, trigger: string, assignedTo: string) {
+      await db.admin.query(
+        `insert into rotation_tasks (organization_id, credential_id, trigger, triggered_by_user, assigned_to, priority, due_at)
+         values ($1, $2, $3, $4, $5, 'normal', $6)`,
+        [orgA.organizationId, credentialId, trigger, assignedTo, assignedTo, DUE_AT],
+      );
+    }
+
+    const assigneesOf = async (credentialId: string): Promise<Record<string, string>> =>
+      Object.fromEntries(
+        (
+          await db.admin.query<{ trigger: string; assigned_to: string }>(
+            `select trigger, assigned_to from rotation_tasks where credential_id = $1`,
+            [credentialId],
+          )
+        ).rows.map((row) => [row.trigger, row.assigned_to]),
+      );
+
+    it('is handed to whoever receives the account, so somebody with access can see and attend it', async () => {
+      const account = await insertAccount(orgA, 'exported-by-leaver');
+      const credentialId = await insertCredential(orgA, account);
+      // Quien se va exportó el segundo factor: la tarea nació asignada a él.
+      await insertOpenTask(credentialId, 'totp_exported', orgA.leaverId);
+
+      await inOrg(orgA, () =>
+        new PgOffboardingRotationStore(uow).createTasks([
+          {
+            credentialId,
+            triggeredBy: orgA.leaverId,
+            assignedTo: orgA.rootId,
+            priority: 'normal',
+            dueAt: DUE_AT,
+          },
+        ]),
+      );
+
+      expect(await assigneesOf(credentialId)).toEqual({
+        totp_exported: orgA.rootId,
+        user_deactivated: orgA.rootId,
+      });
+    });
+
+    it('leaves alone the open tasks assigned to someone else', async () => {
+      const account = await insertAccount(orgA, 'exported-by-other');
+      const credentialId = await insertCredential(orgA, account);
+      await insertOpenTask(credentialId, 'totp_exported', orgA.otherId);
+
+      await inOrg(orgA, () =>
+        new PgOffboardingRotationStore(uow).createTasks([
+          {
+            credentialId,
+            triggeredBy: orgA.leaverId,
+            assignedTo: orgA.rootId,
+            priority: 'normal',
+            dueAt: DUE_AT,
+          },
+        ]),
+      );
+
+      expect((await assigneesOf(credentialId)).totp_exported).toBe(orgA.otherId);
+    });
+  });
+
   it('cannot create a task for a credential of another organization', async () => {
     const accountB = await insertAccount(orgB, 'foreign-tasks');
     const credentialB = await insertCredential(orgB, accountB);

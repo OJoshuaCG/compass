@@ -41,6 +41,8 @@ export const AUDIT_METADATA_ALLOWLIST: Readonly<Record<string, readonly string[]
     'unassignedAccounts',
     'revokedShares',
     'removedGroups',
+    // Milisegundos que la baja retuvo el bloqueo de la jerarquía de la organización (medición de la baja síncrona).
+    'durationMs',
   ],
   // Una por cuenta que se quedó sin responsable en una baja. `receiverId` es el id opaco de quien la recibe;
   // `reason` es `branch` o `nearest_administrator`; `notified` indica si se le avisó por estar fuera de la rama
@@ -72,7 +74,8 @@ export const AUDIT_METADATA_ALLOWLIST: Readonly<Record<string, readonly string[]
   'account.archived': ['revokedShares'],
   // Credenciales: nunca el contenido. `version` es el número de versión de la contraseña.
   'credential.created': ['kind'],
-  'credential.password_changed': ['version'],
+  // `closedRotationTasks`: cuántas tareas de rotación atendió esta versión nueva (solo un número).
+  'credential.password_changed': ['version', 'closedRotationTasks'],
   // Restaurar crea una versión nueva con el contenido de una anterior: se anotan solo los dos números.
   'credential.version_restored': ['restoredVersion', 'newVersion'],
   'credential.username_copied': [],
@@ -86,7 +89,8 @@ export const AUDIT_METADATA_ALLOWLIST: Readonly<Record<string, readonly string[]
   // Segundo factor: nunca el secreto ni el código. `algorithm`, `digits` y `period` son los parámetros públicos
   // del URI; `previousVersion` es la versión del secreto que queda retenida al re-registrar.
   'credential.totp_registered': ['algorithm', 'digits', 'period'],
-  'credential.totp_confirmed': [],
+  // `closedRotationTasks`: tareas de segundo factor expuesto que atendió el factor nuevo (solo un número).
+  'credential.totp_confirmed': ['closedRotationTasks'],
   'credential.totp_reregistered': ['algorithm', 'digits', 'period', 'previousVersion'],
   'credential.totp_retired': [],
   'credential.totp_code_issued': [],

@@ -1,6 +1,6 @@
 # ADR 0035: Eventos mediante bandeja de salida transaccional
 
-- **Estado**: Aceptada (2026-10-27). Trabajador implementado dentro de la API (2026-10-28, tarea H1a); primer manejador real (aviso de revelaciones a la Raíz, R2a) con acuses de entrega; retención de publicados a 7 días (adenda D6, 2026-10-30)
+- **Estado**: Aceptada (2026-10-27). Trabajador implementado dentro de la API (2026-10-28, tarea H1a); primer manejador real (aviso de revelaciones a la Raíz, R2a) con acuses de entrega; retención de publicados a 7 días (adenda D6, 2026-10-30). **Actualización 2026-11-30:** `main.worker.ts` no existe: el trabajador sigue dentro de la API y los trabajos periódicos son comandos `apps/api/src/main.*.ts`; si se da por cerrado así es la decisión abierta `TODO.md` DEC-13
 - **Fecha**: 2026-10-27
 - **Referencias**: `db/migrations/0003_*` (tabla `outbox_events`, hoy sin escritor ni publicador); [ADR 0023](0023-audit-advisory-lock-and-long-transactions.md); tarea H1.
 

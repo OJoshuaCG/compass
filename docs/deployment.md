@@ -19,7 +19,7 @@ Requisitos: los de la tabla del [`README.md`](../README.md) (Node 24, pnpm 10, P
 
 3. Levanta la plataforma completa: `pnpm stack`. Compila API y web, arranca una base de datos temporal, crea una organización de ejemplo y muestra: la dirección de la app (`http://localhost:3100`), el correo y la contraseña de la Raíz, y el buzón de pruebas donde llega el último correo (`http://127.0.0.1:3101/last`). Los datos se borran con Ctrl+C.
 4. Solo interfaz con recarga en vivo: `pnpm --filter @iam/web dev`.
-5. Verificación completa antes de un cambio: `pnpm format:check`, `pnpm build`, `pnpm typecheck`, `pnpm lint`, `pnpm test` (y `pnpm e2e` si cambió la interfaz o la API).
+5. Verificación completa antes de un cambio: `pnpm format:check`, `pnpm build`, `pnpm typecheck`, `pnpm lint`, `pnpm test` (y `pnpm e2e` si cambió la interfaz; `pnpm e2e:full` si cambió un flujo completo de identidad o bóveda).
 
 Notas:
 
@@ -167,7 +167,8 @@ Esta ruta se armó a partir del código y de `pnpm stack`; todavía **no se ha e
 | Purga de datos temporales (`purge-expired`) | Proceso periódico aparte, programado desde el anfitrión (cada hora, minuto 17); no corre dentro del contenedor | Ops debe programarlo; ver [programar la purga](runbooks/purge-expired.md) |
 | Aviso de eventos en cuarentena (`check-quarantined-events`) | Proceso periódico aparte, programado desde el anfitrión (por ejemplo cada 15 minutos); mismo archivo de entorno que la purga (`DATABASE_URL`, rol `iam_app`) | Ops debe programarlo (`node apps/api/dist/main.check-quarantined-events.js`). Encola la alerta a la Raíz, máximo una por día y organización; **la entrega depende de que la API corra con `OUTBOX_WORKER_ENABLED=true`**. No detecta una API o una base de datos caídas: en ese caso no hay quien entregue el aviso |
 | Ancla diaria de la auditoría (`anchor-audit`) | Proceso periódico aparte, **una vez al día**, programado desde el anfitrión; escribe en un bucket aparte de Wasabi con Object Lock (modo de cumplimiento, 2 años). Variables propias `AUDIT_ANCHOR_S3_*` en el mismo archivo de entorno de la API | **Ops todavía tiene que crear y verificar el bucket real y programar el cron**; ver [programar el ancla](runbooks/anchor-audit.md). Si falla, alerta a la Raíz por el outbox |
-| Respaldos de la base | Servidor dedicado | `pg_dump` cada hora a Wasabi (RPO de 1 h, RTO de 4 h; decidido el 2026-11-04). El trabajo programado y la retención: **por definir** |
+| Verificación diaria del ancla (`verify-audit-anchors`) | Proceso periódico aparte, **una vez al día, después de `anchor-audit`**, programado desde el anfitrión; solo lee. Variables `AUDIT_ANCHOR_S3_*` del ancla y una credencial propia de **solo lectura** `AUDIT_ANCHOR_VERIFY_S3_*` en el mismo archivo de entorno de la API | Ops debe programarlo; ver [programar la verificación](runbooks/verify-audit-anchors.md) |
+| Respaldos de la base | Servidor dedicado | `pg_dump` cada hora a Wasabi (RPO de 1 h, RTO de 4 h; decidido el 2026-11-04). El trabajo programado y la retención: **por definir** (`TODO.md` OPS-3) |
 
 Restricción vigente: **una sola réplica** de la API ([ADR 0039](adr/0039-single-instance-until-redis.md), [runbook](runbooks/single-instance-operation.md)).
 
@@ -251,6 +252,7 @@ El arranque lo hace [`docker/start.sh`](../docker/start.sh), que también atiend
    | `WEBAUTHN_RP_NAME`, `LOG_LEVEL`, `DB_POOL_MAX` | Opcionales (ver `apps/api/src/app/config.ts`) |
    | `OUTBOX_WORKER_ENABLED`, `OUTBOX_POLL_INTERVAL_MS` | Opcionales; el publicador del outbox está apagado por defecto (ver `docs/backend.md` §6.5). **Con él apagado no sale el aviso por correo a la Raíz cuando alguien revela un restablecimiento de códigos entrantes**: el aviso viaja por el outbox. Si usas los códigos entrantes, pon `OUTBOX_WORKER_ENABLED=true`. **Lo mismo vale para las alertas de infraestructura a la Raíz** (por ejemplo, que `anchor-audit` no pudo anclar una organización): sin el publicador, nunca salen |
    | `AUDIT_ANCHOR_S3_ENDPOINT`, `AUDIT_ANCHOR_S3_REGION`, `AUDIT_ANCHOR_S3_BUCKET`, `AUDIT_ANCHOR_S3_ACCESS_KEY_ID`, `AUDIT_ANCHOR_S3_SECRET_ACCESS_KEY` | No las lee la API sino el comando `anchor-audit`; van en el mismo archivo de entorno, que custodia Ops. Detalle en el [runbook](runbooks/anchor-audit.md) |
+   | `AUDIT_ANCHOR_VERIFY_S3_ACCESS_KEY_ID`, `AUDIT_ANCHOR_VERIFY_S3_SECRET_ACCESS_KEY` | Credencial de solo lectura del comando `verify-audit-anchors` (distinta de la de publicación, que solo escribe); además usa `AUDIT_ANCHOR_S3_ENDPOINT`, `_REGION` y `_BUCKET`. Detalle en el [runbook](runbooks/verify-audit-anchors.md) |
 
    La imagen ya fija `NODE_ENV=production`, `HOST=0.0.0.0`, `PORT=3000` y `WEB_DIST_DIR`. La API falla al arrancar si la configuración es inválida y el error nombra la variable, nunca su valor.
 

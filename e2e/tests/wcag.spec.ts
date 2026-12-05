@@ -76,26 +76,38 @@ test.describe.serial('WCAG 2.2 A/AA scan with axe in a real browser (signed in a
   });
 
   test('users directory (en-US)', async () => {
-    await page.getByRole('link', { name: 'People', exact: true }).click();
+    await page.getByRole('link', { name: 'Users', exact: true }).click();
     await waitForScreen(page, 'Users');
     await expectNoWcagViolations(page, 'Users (en-US)');
   });
 
   test('accounts (en-US)', async () => {
-    await page.getByRole('link', { name: 'Vault', exact: true }).click();
+    await page.getByRole('link', { name: 'Accounts', exact: true }).click();
     await waitForScreen(page, 'Accounts');
     await expectNoWcagViolations(page, 'Accounts (en-US)');
   });
 
   test('security (en-US)', async () => {
-    await page.getByRole('link', { name: 'Settings', exact: true }).click();
+    await page.getByRole('link', { name: 'Security', exact: true }).click();
     await waitForScreen(page, 'Security');
     await expectNoWcagViolations(page, 'Security (en-US)');
   });
 
+  test('audit (en-US)', async () => {
+    await page.getByRole('link', { name: 'Audit', exact: true }).click();
+    await waitForScreen(page, 'Audit');
+    await expectNoWcagViolations(page, 'Audit (en-US)');
+  });
+
+  test('rotation tasks (en-US)', async () => {
+    await page.getByRole('link', { name: 'Rotation tasks', exact: true }).click();
+    await waitForScreen(page, 'Rotation tasks');
+    await expectNoWcagViolations(page, 'Rotation tasks (en-US)');
+  });
+
   test('credentials of an account (en-US)', async () => {
     test.setTimeout(120_000);
-    await page.getByRole('link', { name: 'Vault', exact: true }).click();
+    await page.getByRole('link', { name: 'Accounts', exact: true }).click();
     await waitForScreen(page, 'Accounts');
 
     await page.getByRole('button', { name: 'Create account' }).click();
@@ -117,7 +129,7 @@ test.describe.serial('WCAG 2.2 A/AA scan with axe in a real browser (signed in a
   test('users directory, accounts and security (es-MX)', async () => {
     await page.getByRole('button', { name: 'Español (México)' }).click();
 
-    await page.getByRole('link', { name: 'Personas', exact: true }).click();
+    await page.getByRole('link', { name: 'Usuarios', exact: true }).click();
     await waitForScreen(page, 'Usuarios');
     await expectNoWcagViolations(page, 'Usuarios (es-MX)');
 
@@ -129,6 +141,16 @@ test.describe.serial('WCAG 2.2 A/AA scan with axe in a real browser (signed in a
     await waitForScreen(page, 'Seguridad');
     await expectNoWcagViolations(page, 'Seguridad (es-MX)');
 
+    await page.getByRole('link', { name: 'Auditoría', exact: true }).click();
+    await waitForScreen(page, 'Auditoría');
+    await expectNoWcagViolations(page, 'Auditoría (es-MX)');
+
     expect(violations).toEqual([]);
+  });
+
+  test('rotation tasks (es-MX)', async () => {
+    await page.getByRole('link', { name: 'Tareas de rotación', exact: true }).click();
+    await waitForScreen(page, 'Tareas de rotación');
+    await expectNoWcagViolations(page, 'Tareas de rotación (es-MX)');
   });
 });

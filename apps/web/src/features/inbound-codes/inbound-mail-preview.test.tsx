@@ -257,8 +257,13 @@ describe('mail preview subject flow', () => {
     const dialog = await openDialog(user);
     await viewSubject(user, dialog);
 
-    expect(await within(dialog).findByText(t['mailPreview.status.pending'])).toBeVisible();
-    expect(within(dialog).getByText(t['mailPreview.status.waiting'])).toBeVisible();
+    // Se vuelve a buscar en cada intento: el elemento puede reemplazarse por un nuevo render entre
+    // encontrarlo y comprobarlo (bajo carga, `findByText` + `toBeVisible` fallaba con «no está en el
+    // documento»).
+    await waitFor(() => {
+      expect(within(dialog).getByText(t['mailPreview.status.pending'])).toBeVisible();
+      expect(within(dialog).getByText(t['mailPreview.status.waiting'])).toBeVisible();
+    });
   });
 
   it('warns that it takes longer than expected after the polling limit and allows checking again', async () => {

@@ -24,6 +24,18 @@ export type {
 export { GetAccountHealth } from './application/get-account-health.js';
 export type { GetAccountHealthDeps } from './application/get-account-health.js';
 export { GetCredentialHealthSummary } from './application/get-credential-health-summary.js';
+export { ListRotationTasks } from './application/list-rotation-tasks.js';
+export type {
+  ListRotationTasksQuery,
+  RotationTasksPageView,
+} from './application/list-rotation-tasks.js';
+export type {
+  RotationCompletion,
+  RotationTaskCloser,
+  RotationTaskReadQuery,
+  RotationTaskReader,
+} from './application/ports/rotation-task-store.js';
+export { PgRotationTaskStore } from './infrastructure/pg-rotation-task-store.js';
 export type { GetCredentialHealthSummaryDeps } from './application/get-credential-health-summary.js';
 export { PgCredentialHealthReader } from './infrastructure/pg-credential-health-reader.js';
 export { ImportCredentials } from './application/import-credentials.js';

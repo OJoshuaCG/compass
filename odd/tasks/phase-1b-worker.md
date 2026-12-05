@@ -1,5 +1,7 @@
 # Fase 1b · Publicador del outbox (H1a)
 
+**Estado (2026-11-30):** HECHO. Pendiente: REV-1 (pruebas `SENSIBLE` y la expectativa corregida de H1b-2), DEC-9 (retención de 7 días del outbox, secreto retirado sin sucesora), DEC-13 (punto de entrada del worker), OPS-1 (programar `purge-expired`) (ver TODO.md).
+
 Objetivo: implementar el [ADR 0035](../../docs/adr/0035-transactional-outbox-for-events.md): trabajador por sondeo con `FOR UPDATE SKIP LOCKED`, entrega al menos una vez, reintentos con espera exponencial y cuarentena, dentro de la API. Sin manejadores reales (correo, avisos): es solo el registro y el bucle.
 
 ## Specs (textuales del encargo)
@@ -15,12 +17,12 @@ Objetivo: implementar el [ADR 0035](../../docs/adr/0035-transactional-outbox-for
 | ----- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------ |
 | H1a-1 | Módulo `outbox` (dominio, aplicación, infraestructura) y cableado en el contenedor                           | Hecha                                |
 | H1a-2 | Configuración validada y arranque/apagado en `main.http.ts`                                                  | Hecha                                |
-| H1a-3 | Pruebas unitarias e de integración (SKIP LOCKED, aislamiento, rollback)                                      | Escritas, sin ejecutar               |
+| H1a-3 | Pruebas unitarias e de integración (SKIP LOCKED, aislamiento, rollback)                                      | En verde como regresión de N1a (2026-11-02)               |
 | H1a-4 | Documentación (ADR 0035, `docs/backend.md` §6.5, `docs/deployment.md`)                                       | Hecha                                |
-| H1b   | Manejadores reales: aviso de 24 h del segundo factor (N1a)                                                   | Hecha, pruebas escritas sin ejecutar |
-| R2a   | Manejador del aviso de revelaciones a la Raíz (ADR 0031) con acuses de entrega idempotentes (migración 0019) | Hecha, pruebas escritas sin ejecutar |
-| H1b-2 | Purga de versiones de secreto TOTP reemplazadas a los 30 días, dentro de `purge-expired` (ADR 0038)           | Hecha, pruebas escritas sin ejecutar |
-| G1    | Retención de publicados: propuesta de 7 días NO definitiva, decide el dueño                                  | Implementada con 7 días (0c53dac); falta que el dueño la haga definitiva |
+| H1b   | Manejadores reales: aviso de 24 h del segundo factor (N1a)                                                   | Hecha; pruebas en verde (2026-11-02) |
+| R2a   | Manejador del aviso de revelaciones a la Raíz (ADR 0031) con acuses de entrega idempotentes (migración 0019) | Hecha; en verde como regresión de N1a (2026-11-02) |
+| H1b-2 | Purga de versiones de secreto TOTP reemplazadas a los 30 días, dentro de `purge-expired` (ADR 0038)           | Hecha; pruebas en verde (2026-11-02) |
+| G1    | Retención de publicados: propuesta de 7 días NO definitiva, decide el dueño                                  | Implementada con 7 días (0c53dac); falta que el dueño la haga definitiva: DEC-9 |
 
 ## Bitácora
 
