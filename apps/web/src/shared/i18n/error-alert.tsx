@@ -11,18 +11,26 @@ export type ErrorAlertProps = {
   secondsLeft?: number;
   /** Si se da, se ofrece "Reintentar" (útil en errores de red y 5xx). */
   onRetry?: () => void;
+  /**
+   * Cuando la persona canceló la confirmación de identidad no hubo falla: no se avisa y solo queda
+   * «Reintentar» (si se da). Es opt-in: las demás pantallas siguen mostrando el error original.
+   */
+  quietWhenReauthCancelled?: boolean;
 };
 
 /**
  * Aviso de error de una operación (docs/frontend.md §7.2): mensaje traducido por `code`, con
  * `requestId` visible para soporte (lo agrega `useErrorMessage`) y la espera de un 429.
- * Si la persona canceló la confirmación de identidad no hubo falla: no se avisa, y solo queda
- * «Reintentar» (cuando se da) para volver a pedirla.
  */
-export function ErrorAlert({ error, secondsLeft = 0, onRetry }: ErrorAlertProps) {
+export function ErrorAlert({
+  error,
+  secondsLeft = 0,
+  onRetry,
+  quietWhenReauthCancelled = false,
+}: ErrorAlertProps) {
   const { t } = useTranslation(['common', 'errors']);
   const message = useErrorMessage();
-  if (isReauthCancelled(error)) {
+  if (quietWhenReauthCancelled && isReauthCancelled(error)) {
     return onRetry === undefined ? null : (
       <div>
         <Button size="sm" variant="secondary" onClick={onRetry}>

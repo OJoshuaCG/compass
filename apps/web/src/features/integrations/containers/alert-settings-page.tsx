@@ -68,6 +68,7 @@ export function AlertSettingsPage() {
         <PageHeader eyebrow={t('nav.group.access', { ns: 'common' })} title={t('alerts.title')} />
         <ErrorAlert
           error={query.error}
+          quietWhenReauthCancelled
           onRetry={() => {
             void query.refetch();
           }}

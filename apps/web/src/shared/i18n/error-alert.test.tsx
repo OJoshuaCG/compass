@@ -32,7 +32,7 @@ describe('ErrorAlert', () => {
     expect(screen.queryByRole('timer')).not.toBeInTheDocument();
   });
 
-  describe('when the person cancelled the identity check', () => {
+  describe('when the person cancelled the identity check and the screen opts in', () => {
     const cancelled = () => {
       const error = new ApiError({ status: 403, code: 'AUTHZ.REAUTH_REQUIRED', title: 'Reauth' });
       markReauthCancelled(error);
@@ -41,7 +41,11 @@ describe('ErrorAlert', () => {
     const renderCancelled = (onRetry?: () => void) =>
       render(
         <I18nextProvider i18n={createI18n('en-US')}>
-          <ErrorAlert {...(onRetry === undefined ? {} : { onRetry })} error={cancelled()} />
+          <ErrorAlert
+            {...(onRetry === undefined ? {} : { onRetry })}
+            error={cancelled()}
+            quietWhenReauthCancelled
+          />
         </I18nextProvider>,
       );
 
@@ -54,6 +58,15 @@ describe('ErrorAlert', () => {
       renderCancelled(() => undefined);
       expect(screen.queryByRole('alert')).not.toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument();
+    });
+
+    it('keeps showing the original error on screens that do not opt in', () => {
+      render(
+        <I18nextProvider i18n={createI18n('en-US')}>
+          <ErrorAlert error={cancelled()} />
+        </I18nextProvider>,
+      );
+      expect(screen.getByRole('alert')).toBeInTheDocument();
     });
 
     it('still shows a reauth error that was not cancelled', () => {
