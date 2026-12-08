@@ -4,6 +4,7 @@ import {
   ArrowRightLeft,
   Bell,
   BrandMark,
+  Clock,
   House,
   IconButton,
   Inbox,
@@ -63,6 +64,7 @@ function NavLink({
     | '/sessions'
     | '/security'
     | '/accounts'
+    | '/access-requests'
     | '/catalog'
     | '/audit'
     | '/alerts'
@@ -232,6 +234,9 @@ export function AppLayout() {
               icon={KeyRound}
             >
               {t('nav.accounts')}
+            </NavLink>
+            <NavLink onNavigate={closeSidebar} to="/access-requests" icon={Clock}>
+              {t('nav.accessRequests')}
             </NavLink>
             {canReadInboundCodes ? (
               <NavLink onNavigate={closeSidebar} to="/inbound" exact icon={Inbox}>

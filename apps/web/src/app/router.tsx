@@ -202,6 +202,15 @@ const accountsRoute = createRoute({
   component: lazyRouteComponent(() => import('../routes/accounts-route'), 'AccountsRoute'),
 });
 
+const accessRequestsRoute = createRoute({
+  getParentRoute: () => appLayout,
+  path: '/access-requests',
+  component: lazyRouteComponent(
+    () => import('../routes/access-requests-route'),
+    'AccessRequestsRoute',
+  ),
+});
+
 const credentialsRoute = createRoute({
   getParentRoute: () => appLayout,
   path: '/accounts/$accountId/credentials',
@@ -352,6 +361,7 @@ const routeTree = rootRoute.addChildren([
     newRoleRoute,
     roleRoute,
     accountsRoute,
+    accessRequestsRoute,
     credentialsRoute,
     credentialImportRoute,
     credentialHealthRoute,

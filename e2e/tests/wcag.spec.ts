@@ -117,6 +117,12 @@ test.describe.serial('WCAG 2.2 A/AA scan with axe in a real browser (signed in a
     await expectNoWcagViolations(page, 'Rotation tasks (en-US)');
   });
 
+  test('access requests (en-US)', async () => {
+    await page.getByRole('link', { name: 'Access requests', exact: true }).click();
+    await waitForScreen(page, 'Access requests');
+    await expectNoWcagViolations(page, 'Access requests (en-US)');
+  });
+
   test('credentials of an account (en-US)', async () => {
     test.setTimeout(120_000);
     await page.getByRole('link', { name: 'Accounts', exact: true }).click();

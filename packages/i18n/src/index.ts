@@ -25,7 +25,7 @@ export const resources = {
 /**
  * Catálogos que NO viajan en el JavaScript inicial: se descargan con la pantalla que los usa
  * (docs/frontend.md §12). `directory` solo hace falta en `/users`; `sessions`, en `/sessions` y en
- * el diálogo "Cerrar sesiones" de la gestión del equipo; `roles`, en `/roles`; `security`, en `/security`; `accounts`, en `/accounts`; `credentials`, en `/accounts/:id/credentials`; `shares`, en `/accounts/:id/shares`; `inbound`, en `/inbound` y `/inbound/views/:viewId`; `sso`, en `/sso/reauth` y `/sso/consent`; `oidcClients`, en `/sso/clients`. Cada cargador trae los dos idiomas.
+ * el diálogo "Cerrar sesiones" de la gestión del equipo; `roles`, en `/roles`; `security`, en `/security`; `accounts`, en `/accounts`; `credentials`, en `/accounts/:id/credentials`; `shares`, en `/accounts/:id/shares`; `accessRequests`, en `/access-requests`; `inbound`, en `/inbound` y `/inbound/views/:viewId`; `sso`, en `/sso/reauth` y `/sso/consent`; `oidcClients`, en `/sso/clients`. Cada cargador trae los dos idiomas.
  */
 export const LAZY_NAMESPACES = [
   'directory',
@@ -35,6 +35,7 @@ export const LAZY_NAMESPACES = [
   'accounts',
   'credentials',
   'shares',
+  'accessRequests',
   'inbound',
   'integrations',
   'sso',
@@ -94,6 +95,12 @@ export const loadSharesCatalog = () =>
     import('./locales/en-US/shares.json', { with: { type: 'json' } }),
   );
 
+export const loadAccessRequestsCatalog = () =>
+  bothLocales(
+    import('./locales/es-MX/accessRequests.json', { with: { type: 'json' } }),
+    import('./locales/en-US/accessRequests.json', { with: { type: 'json' } }),
+  );
+
 export const loadInboundCatalog = () =>
   bothLocales(
     import('./locales/es-MX/inbound.json', { with: { type: 'json' } }),
@@ -126,6 +133,7 @@ export const lazyCatalogLoaders: Record<LazyNamespace, () => Promise<LazyCatalog
   accounts: loadAccountsCatalog,
   credentials: loadCredentialsCatalog,
   shares: loadSharesCatalog,
+  accessRequests: loadAccessRequestsCatalog,
   inbound: loadInboundCatalog,
   integrations: loadIntegrationsCatalog,
   sso: loadSsoCatalog,

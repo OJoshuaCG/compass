@@ -1,6 +1,6 @@
 # Acceso temporal con aprobación (COD-6)
 
-**Estado (2026-12-04):** EN CURSO. Pendiente: COD-6 (ver TODO.md).
+**Estado (2026-12-04):** HECHO. Sin pendientes en TODO.md; se conserva porque `docs/handoff.md` §5 lo enlaza.
 
 ## Especificación
 

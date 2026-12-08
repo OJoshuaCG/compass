@@ -168,6 +168,8 @@ Reduce el acceso permanente: en lugar de dar acceso "por si acaso", la persona l
 
 **Vencimiento.** La compartición se ignora sola al vencer; la solicitud aprobada se muestra como «vencida» a partir de esa fecha, que ya quedó en la auditoría al aprobar (`access_request.approved`, campo `expiresAt`).
 
+**Estado hoy (2026-12-04).** Construido: solicitud, aprobación, rechazo y cancelación (API y pantalla «Solicitudes de acceso»), compartición con vencimiento, aviso a quienes gestionan la cuenta y auditoría. El máximo de 8 horas no es configurable todavía (no hay tabla de ajustes).
+
 **Quién aprueba (decisión del dueño, 2026-12-04).** Nadie aprueba su propia solicitud, aunque tenga MANAGE y el permiso: la decide otra persona. Al crear la solicitud se avisa a quienes tienen MANAGE sobre la cuenta, por el canal de avisos que ya existe, con un texto sin el nombre de la cuenta ni el motivo.
 
 **Recomendación operativa del plan.** Que los Operadores tengan acceso permanente solo a lo que usan a diario y pidan el resto por tiempo limitado.

@@ -334,6 +334,7 @@
   "audit.action.oidc_client.secret_rotated": "Rotated the secret of an SSO application",
   "audit.action.organization.provisioned": "The organization was created",
   "nav.accounts": "Accounts",
+  "nav.accessRequests": "Access requests",
   "nav.codes": "Codes",
   "nav.inbound": "Access codes",
   "nav.inboundSources": "Code sources",

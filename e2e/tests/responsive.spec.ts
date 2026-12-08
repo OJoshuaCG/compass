@@ -35,6 +35,7 @@ const SIGNED_IN_ROUTES = [
   '/',
   '/users',
   '/accounts',
+  '/access-requests',
   '/groups',
   '/roles',
   '/sessions',
