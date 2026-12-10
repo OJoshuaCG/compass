@@ -56,7 +56,7 @@ Lo hace quien administra el servidor, **en el servidor**, con el usuario del sis
    sudo -u postgres createdb --owner=compass_admin --encoding=UTF8 --template=template0 compass
    ```
 
-   `compass_admin` es dueño de la base y tiene `CREATEROLE`: basta para `local:bootstrap` sin darle poder sobre el resto del clúster. No uses el rol `postgres` en las cadenas de conexión: en una instalación estándar solo entra por el socket local (`peer`), no por red.
+   `compass_admin` es dueño de la base y tiene `CREATEROLE`: basta para `db:setup` sin darle poder sobre el resto del clúster. No uses el rol `postgres` en las cadenas de conexión: en una instalación estándar solo entra por el socket local (`peer`), no por red.
 
 2. Haz que PostgreSQL escuche en la interfaz por la que llegas desde tu equipo (por ejemplo, la IP del servidor en tu VPN), nunca en todas (`*`). En Debian y Ubuntu ponlo en un archivo propio dentro de `/etc/postgresql/<versión>/main/conf.d/`; en Fedora y RHEL, en `postgresql.conf` dentro del directorio de datos:
 
@@ -86,7 +86,7 @@ Lo hace quien administra el servidor, **en el servidor**, con el usuario del sis
 
 4. Abre el puerto 5432 en el firewall del servidor solo para tu IP o para la interfaz de la VPN.
 
-**Resultado esperado:** desde tu equipo, `pnpm local:bootstrap` (paso 2 de la ruta rápida) termina sin errores. Si falla, busca el mensaje en [Si algo falla](#si-algo-falla).
+**Resultado esperado:** desde tu equipo, `pnpm db:setup` (paso 3 de la ruta rápida) termina sin errores. Si falla, busca el mensaje en [Si algo falla](#si-algo-falla).
 
 ### Ruta rápida
 
@@ -97,15 +97,8 @@ Lo hace quien administra el servidor, **en el servidor**, con el usuario del sis
    cp .env.example .env.local
    ```
 
-2. Crea los roles (una vez por servidor; es idempotente): `pnpm local:bootstrap`.
-3. Dales login a los dos roles que inician sesión, con contraseñas generadas, desde una sesión de administrador (`psql` u otro cliente):
-
-   ```sql
-   ALTER ROLE iam_migrator LOGIN PASSWORD '<contraseña-generada>';
-   ALTER ROLE iam_app LOGIN PASSWORD '<contraseña-generada>';
-   ```
-
-   Pon la de `iam_migrator` en `MIGRATION_DATABASE_URL` de `.env.setup.local` y la de `iam_app` en `DATABASE_URL` de `.env.local`.
+2. Genera las contraseñas de `iam_migrator` e `iam_app` (por ejemplo `openssl rand -base64 24`) y ponlas en `IAM_MIGRATOR_PASSWORD` e `IAM_APP_PASSWORD` de `.env.setup.local`.
+3. Prepara los usuarios de la base (crea los roles y les da login con esas contraseñas; se puede repetir): `pnpm db:setup`. Después pon la de `iam_migrator` en `MIGRATION_DATABASE_URL` de `.env.setup.local` y la de `iam_app` en `DATABASE_URL` de `.env.local`.
 
 4. Aplica las migraciones: `pnpm local:migrate`. Repítelo cada vez que bajes cambios con migraciones nuevas.
 5. Da de alta la organización de pruebas (una vez): `pnpm local:provision`. Imprime **una sola vez** la contraseña inicial de la Raíz y ocho códigos de emergencia; cópialos antes de cerrar la terminal.
@@ -118,7 +111,8 @@ Lo hace quien administra el servidor, **en el servidor**, con el usuario del sis
 
 | Script | Lee | Conecta como | Cuándo |
 | --- | --- | --- | --- |
-| `local:bootstrap` | `.env.setup.local` (`DATABASE_URL`) | Administrador | Una vez por servidor |
+| `db:setup` | `.env.setup.local` (`DATABASE_URL`, `IAM_*_PASSWORD`) | Administrador | Una vez por servidor y al rotar una contraseña |
+| `local:bootstrap` | `.env.setup.local` (`DATABASE_URL`) | Administrador | Solo crea los roles, sin login; lo cubre `db:setup` |
 | `local:migrate` | `.env.setup.local` (`MIGRATION_DATABASE_URL`) | `iam_migrator` | Tras bajar migraciones nuevas |
 | `local:provision` | `.env.setup.local` (`PROVISION_DATABASE_URL`, `ORG_*`, `ROOT_*`) | Administrador | Una vez por organización |
 | `local:api` | `.env.local` | `iam_app` | Cada vez que trabajas |
@@ -197,23 +191,29 @@ Después abre `http://<ip-del-servidor>:3000` y crea la cuenta de administració
 
 Detalle de los roles en [`database.md`](database.md) §3.
 
-1. Con una conexión de administrador del clúster, crea la base y ejecuta el `bootstrap` de roles (idempotente):
+1. Crea la base. Con una conexión de administrador del clúster (o dueño de la base con `CREATEROLE`), un solo comando crea los cinco roles y da `LOGIN` y contraseña a los que inician sesión. Las contraseñas salen de variables de entorno, generadas y guardadas en tu gestor de secretos:
 
    ```bash
    pnpm --filter @iam/db build
-   DATABASE_URL='postgres://<admin>@<host>/<base>' node db/dist/cli.js bootstrap
+   DATABASE_URL='postgres://<admin>@<host>/<base>' \
+   IAM_MIGRATOR_PASSWORD='<secreto>' IAM_APP_PASSWORD='<secreto>' \
+   node db/dist/cli.js setup
    ```
 
-2. Los roles `iam_migrator` e `iam_app` se crean **sin login**. Asígnales `LOGIN` y una contraseña generada, guardada en tu gestor de secretos (`iam_auth_reader` no inicia sesión nunca). El `bootstrap` también crea `iam_inbound_worker`, el rol del sondeo de correo entrante: también nace sin login, y solo necesita `LOGIN` si vas a programar `inbound-poll` (ver su [runbook](runbooks/inbound-poll.md)). Crea además `iam_totp_generator`, el rol del generador de códigos TOTP, que **tiene que existir** (la migración `0051` falla sin él) pero solo necesita `LOGIN` si activas el generador aparte, opcional desde el [ADR 0054](adr/0054-totp-codes-in-api-process-again.md) (ver su [runbook](runbooks/totp-generator.md)). En un despliegue que ya existía, vuelve a ejecutar el `bootstrap` antes de migrar:
+   O, desde tu equipo con `.env.setup.local`, `pnpm db:setup`. Es idempotente: repetirlo con otra contraseña la rota.
 
-   ```sql
-   ALTER ROLE iam_migrator LOGIN PASSWORD '<secreto>';
-   ALTER ROLE iam_app LOGIN PASSWORD '<secreto>';
-   -- Solo si programas el sondeo de correo entrante:
-   ALTER ROLE iam_inbound_worker LOGIN PASSWORD '<secreto>';
-   -- Solo si activas el generador de códigos TOTP aparte (ver su runbook):
-   ALTER ROLE iam_totp_generator LOGIN PASSWORD '<secreto>';
-   ```
+2. Qué roles inician sesión:
+
+   | Rol | Variable | Cuándo |
+   | --- | --- | --- |
+   | `iam_migrator` | `IAM_MIGRATOR_PASSWORD` | Siempre (obligatoria) |
+   | `iam_app` | `IAM_APP_PASSWORD` | Siempre (obligatoria) |
+   | `iam_inbound_worker` | `IAM_INBOUND_WORKER_PASSWORD` | Solo si programas `inbound-poll` ([runbook](runbooks/inbound-poll.md)) |
+   | `iam_totp_generator` | `IAM_TOTP_GENERATOR_PASSWORD` | Solo si activas el generador aparte, opcional desde el [ADR 0054](adr/0054-totp-codes-in-api-process-again.md) ([runbook](runbooks/totp-generator.md)) |
+
+   Sin su variable, un rol opcional se crea igual (sin login si es nuevo; si ya tenía login, lo conserva): `iam_totp_generator` **tiene que existir** porque la migración `0051` falla sin él. `iam_auth_reader` no inicia sesión nunca. En un despliegue que ya existía, ejecuta `setup` (o al menos `bootstrap`) antes de migrar.
+
+   La contraseña llega al servidor dentro de la sentencia `ALTER ROLE`, igual que si la escribieras a mano, así que puede quedar en su registro: si `log_statement` está en `ddl` o `all`, o si la sentencia falla (por omisión `log_min_error_statement = error` registra la sentencia completa; por ejemplo, un administrador con `CREATEROLE` que no tiene `ADMIN OPTION` sobre roles que creó otro). Revisa esa configuración antes de correrlo y, si falló, rota la contraseña.
 
 3. Restringe `pg_hba.conf` y el firewall para que solo entre el servidor de Dokploy, y exige TLS.
 

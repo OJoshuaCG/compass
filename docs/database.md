@@ -64,11 +64,12 @@ Diseño de la base de datos de la plataforma (PostgreSQL 18). Este documento des
 
 ### Cómo se ejecuta
 
-El CLI de `db/src/cli.ts` ofrece dos operaciones, ambas con la dirección de la base de datos en la variable de entorno `DATABASE_URL`:
+El CLI de `db/src/cli.ts` ofrece tres operaciones, todas con la dirección de la base de datos en la variable de entorno `DATABASE_URL`:
 
 | Operación                    | Quién la ejecuta                          | Cuándo                                       |
 | ---------------------------- | ----------------------------------------- | -------------------------------------------- |
 | Preparar roles (`bootstrap`) | Una conexión de administrador del clúster | Una sola vez por clúster                     |
+| Preparar usuarios (`setup`): `bootstrap` más `LOGIN` y contraseña desde `IAM_*_PASSWORD` | Una conexión de administrador del clúster | Una vez por clúster y al rotar una contraseña |
 | Migrar (`migrate`)           | El rol de migraciones                     | En cada despliegue, antes de arrancar la API |
 
 El ejecutor aplica cada archivo en su propia transacción junto con su registro en la tabla de control de migraciones, serializa ejecuciones concurrentes con un bloqueo consultivo y rechaza tres situaciones: huella (SHA-256) distinta de un archivo ya aplicado, archivo aplicado que desapareció y archivo nuevo numerado antes del último aplicado. Patrón _expandir y contraer_: se agrega, se despliega código compatible, y se retira lo viejo en otra migración.
@@ -100,7 +101,7 @@ Los **respaldos de datos** dentro de una migración deben recordar que el aislam
 
 ## 3. Roles de base de datos
 
-Los roles son del clúster, no de la base, por eso **no** los crea una migración (el migrador no tiene `CREATEROLE`): los provisiona una vez `bootstrapRoles()` (`db/src/bootstrap.ts`) con una conexión de administrador, y `0001` solo verifica que existan. Se crean `NOLOGIN`: operaciones asigna `LOGIN` y contraseña desde el gestor de secretos; ninguna credencial vive en el repositorio.
+Los roles son del clúster, no de la base, por eso **no** los crea una migración (el migrador no tiene `CREATEROLE`): los provisiona una vez `bootstrapRoles()` (`db/src/bootstrap.ts`) con una conexión de administrador, y `0001` solo verifica que existan. Se crean `NOLOGIN`; `setup` (`db/src/setup.ts`, `pnpm db:setup`) los crea y además da `LOGIN` y contraseña a `iam_migrator` e `iam_app` (y a `iam_inbound_worker` o `iam_totp_generator` si se da su variable), con valores del gestor de secretos; ninguna credencial vive en el repositorio.
 
 | Rol               | Es                                            | Puede                                                                                 | No puede                                                                                                                                           |
 | ----------------- | --------------------------------------------- | ------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |

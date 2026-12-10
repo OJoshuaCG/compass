@@ -45,13 +45,12 @@ Los dos contenedores corren con el mismo usuario de la imagen, así que ambos pu
 
 ## Primer despliegue (o al actualizar a esta versión)
 
-Orden: **bootstrap → migración → generador → API.** La migración `0051` falla a propósito si falta el rol.
+Orden: **setup → migración → generador → API.** La migración `0051` falla a propósito si falta el rol.
 
-1. Con la conexión de administración, vuelve a ejecutar el `bootstrap` (idempotente) para crear `iam_totp_generator`: `DATABASE_URL='postgres://<admin>@<host>/<base>' node db/dist/cli.js bootstrap`.
-2. Asígnale login y contraseña: `ALTER ROLE iam_totp_generator LOGIN PASSWORD '<secreto>';`, guardada en el gestor de secretos.
-3. Aplica las migraciones ([`deployment.md`](../deployment.md) §2.5): la `0051` le da sus permisos mínimos.
-4. Crea la segunda aplicación en Dokploy (misma imagen, el comando de arriba, su archivo de entorno y el volumen del socket) y despliégala. En el registro debe aparecer «Generador de códigos TOTP escuchando».
-5. Actualiza la API con `TOTP_GENERATOR_MODE=remote`, la ruta del socket y el mismo volumen.
+1. Con la conexión de administración, vuelve a ejecutar `setup` (idempotente) agregando `IAM_TOTP_GENERATOR_PASSWORD` (guardada en el gestor de secretos) a las variables de siempre: crea `iam_totp_generator` si falta y le da login y contraseña ([despliegue](../deployment.md) §2.4). Usa **los mismos valores** de `IAM_MIGRATOR_PASSWORD` e `IAM_APP_PASSWORD`: un valor nuevo rota esa contraseña y la API en marcha dejaría de abrir conexiones.
+2. Aplica las migraciones ([`deployment.md`](../deployment.md) §2.5): la `0051` le da sus permisos mínimos.
+3. Crea la segunda aplicación en Dokploy (misma imagen, el comando de arriba, su archivo de entorno y el volumen del socket) y despliégala. En el registro debe aparecer «Generador de códigos TOTP escuchando».
+4. Actualiza la API con `TOTP_GENERATOR_MODE=remote`, la ruta del socket y el mismo volumen.
 
 ## Verificación
 

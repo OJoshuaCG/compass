@@ -20,6 +20,7 @@
     "e2e": "turbo run e2e",
     "e2e:full": "turbo run e2e:full",
     "stack": "pnpm --filter @iam/api --filter @iam/web build && pnpm --filter @iam/e2e stack",
+    "db:setup": "pnpm --filter @iam/db build && node --env-file=.env.setup.local db/dist/cli.js setup",
     "local:bootstrap": "pnpm --filter @iam/db build && node --env-file=.env.setup.local db/dist/cli.js bootstrap",
     "local:migrate": "pnpm --filter \"@iam/api...\" build && node --env-file=.env.setup.local apps/api/dist/main.migrate.js",
     "local:provision": "pnpm --filter \"@iam/api...\" build && node --env-file=.env.setup.local apps/api/dist/main.provision.js",
