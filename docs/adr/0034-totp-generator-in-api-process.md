@@ -1,6 +1,7 @@
 # ADR 0034: Generador de TOTP en el proceso de la API
 
 - **Estado**: Aceptada (2026-10-27). El aislamiento previo a producción es la tarea N4. **Actualización 2026-11-30:** sigue pendiente como `TODO.md` COD-4 (antes N4); las opciones de cómo aislarlo están en el [ADR 0053](0053-totp-generator-isolation.md) (propuesta, pendiente de decisión)
+- **Actualización 2026-12-10:** el requisito de aislar antes de producción se retira: la persona dueña decidió que los códigos se generen dentro de la API también en producción ([ADR 0054](0054-totp-codes-in-api-process-again.md)).
 - **Fecha**: 2026-10-27
 - **Referencias**: [ADR 0013](0013-server-side-totp-generation.md); [ADR 0019](0019-cerby-style-broker-ports-first.md); [`plan.md`](../../plan.md).
 

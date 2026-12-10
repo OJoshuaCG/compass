@@ -233,12 +233,13 @@ describe('loadConfig', () => {
       expect(config.TOTP_GENERATOR_TIMEOUT_MS).toBe(3000);
     });
 
-    // SENSIBLE (revisión humana): en producción la API no descifra semillas para emitir códigos.
-    it('does not start in production without the separate generator', () => {
-      expect(() => loadConfig(productionBase)).toThrow(/TOTP_GENERATOR_MODE/);
-      expect(() => loadConfig({ ...productionBase, TOTP_GENERATOR_MODE: 'in-process' })).toThrow(
-        /TOTP_GENERATOR_MODE/,
-      );
+    // SENSIBLE (revisión humana): ADR 0054, en producción la API genera los códigos ella misma salvo que se elija
+    // `remote`; antes (ADR 0053) se negaba a arrancar sin el generador aparte.
+    it('generates the codes in the API process in production, by default', () => {
+      expect(loadConfig(productionBase).TOTP_GENERATOR_MODE).toBe('in-process');
+      expect(
+        loadConfig({ ...productionBase, TOTP_GENERATOR_MODE: 'in-process' }).TOTP_GENERATOR_MODE,
+      ).toBe('in-process');
     });
 
     it('needs the socket path with the remote mode', () => {

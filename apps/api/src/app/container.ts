@@ -241,7 +241,7 @@ export interface ContainerOptions {
   readonly oidcBackchannelPrivateNetworks?: readonly string[];
   /**
    * Origen de los códigos TOTP al emitirlos (COD-4, ADR 0053). Sin valor, la API los genera ella misma
-   * (desarrollo y pruebas). Con un origen remoto, la API no descifra ninguna semilla para emitir códigos.
+   * (el modo por defecto, también en producción, ADR 0054). Con un origen remoto (opcional), la API no descifra ninguna semilla para emitir códigos.
    */
   readonly totpCodeSource?: TotpCodeSource;
 }
@@ -817,7 +817,7 @@ export function buildContainer(options: ContainerOptions) {
         totps: new PgTotpRepository(uow),
         cipher,
         generator: totpGenerator,
-        // Sin origen remoto (desarrollo y pruebas) el código se genera aquí con el mismo caso de uso que usa el
+        // Sin origen remoto (por defecto, también en producción, ADR 0054) el código se genera aquí con el mismo caso de uso que usa el
         // proceso generador; con uno remoto, esta API no descifra semillas para emitir códigos.
         codes:
           options.totpCodeSource ??

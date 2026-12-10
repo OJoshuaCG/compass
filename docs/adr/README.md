@@ -43,7 +43,7 @@ Plantilla: [`template.md`](template.md).
 | [0031](0031-reveal-rate-limit-per-user.md) | Límite de revelaciones por usuario | Aceptada (implementada en b3fa673; aviso por correo a la Raíz con el trabajador del outbox, R2a) |
 | [0032](0032-blind-index-derived-from-dek.md) | Índice ciego derivado de la clave de datos | Aceptada |
 | [0033](0033-reauthentication-totp-and-passkey.md) | Reautenticación con TOTP o passkey (amplía el 0028) | Aceptada (implementada, con prueba de navegador `e2e/tests/reauth-passkey.spec.ts`) |
-| [0034](0034-totp-generator-in-api-process.md) | Generador de TOTP en el proceso de la API, aislado antes de producción | Aceptada (aislamiento pendiente, `TODO.md` COD-4) |
+| [0034](0034-totp-generator-in-api-process.md) | Generador de TOTP en el proceso de la API, aislado antes de producción | Aceptada; el requisito de aislar lo retira el ADR 0054 (2026-12-10) |
 | [0035](0035-transactional-outbox-for-events.md) | Eventos mediante bandeja de salida transaccional | Aceptada (trabajador implementado dentro de la API; retención de publicados a 7 días; separarlo es la decisión abierta `TODO.md` DEC-13) |
 | [0036](0036-effective-access-computed-on-the-fly.md) | Acceso efectivo calculado al vuelo | Aceptada |
 | [0037](0037-root-recovery-dual-custody.md) | Recuperación de la Raíz por operaciones con control dual de los custodios | Aceptada |
@@ -70,7 +70,8 @@ Plantilla: [`template.md`](template.md).
 | [0051](0051-single-session-across-sso-protocols.md) | Una sola sesión de Compass para OIDC y SAML: revocación en cascada y vidas de token acotadas (decisiones D1 a D4 aceptadas) | Aceptada (2026-11-17; implementada en la fase 2, apagada por defecto con `OIDC_ENABLED`) | Antes de abrir la fase 2 (SSO) |
 | [0052](0052-oidc-provider-storage-clients-and-signing-keys.md) | Almacenamiento, clientes y claves de firma del proveedor OIDC (decisiones 1A a 4A) | Aceptada (2026-11-18; implementada en la fase 2, apagada por defecto con `OIDC_ENABLED`) | Al cambiar clientes OIDC o rotar claves de firma |
 
-| [0053](0053-totp-generator-isolation.md) | Aislamiento del generador de TOTP: opciones y recomendación para cumplir el requisito del ADR 0034 (`TODO.md` COD-4, DEC-19) | Aceptada (2026-12-01) | Antes de empezar COD-4 |
+| [0053](0053-totp-generator-isolation.md) | Aislamiento del generador de TOTP: opciones y recomendación para cumplir el requisito del ADR 0034 (`TODO.md` COD-4, DEC-19) | Aceptada (2026-12-01); la exigencia de producción la reemplaza el ADR 0054 | Antes de empezar COD-4 |
+| [0054](0054-totp-codes-in-api-process-again.md) | Los códigos TOTP vuelven a generarse dentro de la API; el generador aparte queda opcional | Aceptada (2026-12-10) | Antes de desplegar o de reactivar el generador aparte |
 
 Las fases indicadas son una recomendación de este registro, no una decisión del plan.
 

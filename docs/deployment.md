@@ -163,7 +163,7 @@ Esta ruta se armó a partir del código y de `pnpm stack`; todavía **no se ha e
 | PostgreSQL | Servidor dedicado, fuera de Dokploy | Por provisionar |
 | Claves (KEK) | AWS KMS (`KMS_ADAPTER=aws`, [ADR 0020](adr/0020-reference-cloud-aws.md)) | Adaptador listo; **no probado contra AWS real**. La API comprueba el acceso a la clave al arrancar y no arranca si falla (ver la sonda de arranque en [`backend.md`](backend.md) §6) |
 | Correo | SMTP del dominio de la organización | Ver [configurar correo](runbooks/configure-mail.md) |
-| Generador de códigos TOTP (`totp-generator`) | Una segunda aplicación de Dokploy con **la misma imagen** y el comando `node apps/api/dist/main.totp-generator.js`; comparte con la API un volumen donde crea su socket Unix. Rol de base de datos y credencial de KMS propios. **Producción lo exige** (`TOTP_GENERATOR_MODE=remote`) | Obligatorio desde COD-4 ([ADR 0053](adr/0053-totp-generator-isolation.md)); ver su [runbook](runbooks/totp-generator.md). **Sin ensayar en Dokploy** |
+| Generador de códigos TOTP (`totp-generator`) | Una segunda aplicación de Dokploy con **la misma imagen** y el comando `node apps/api/dist/main.totp-generator.js`; comparte con la API un volumen donde crea su socket Unix. Rol de base de datos y credencial de KMS propios (`TOTP_GENERATOR_MODE=remote`) | **Opcional y apagado** desde el [ADR 0054](adr/0054-totp-codes-in-api-process-again.md): por defecto la API genera los códigos. Ver su [runbook](runbooks/totp-generator.md) |
 | Sondeo de correo entrante (`inbound-poll`) | Proceso periódico aparte, programado desde el anfitrión; el contenedor solo arranca la API (`docker/start.sh` ejecuta `main.http.js`) | Opcional, solo si se usan los códigos entrantes. Entorno y rol propios; ver [programar el sondeo](runbooks/inbound-poll.md). **Sin ensayar contra un servidor IMAP real** |
 | Purga de datos temporales (`purge-expired`) | Proceso periódico aparte, programado desde el anfitrión (cada hora, minuto 17); no corre dentro del contenedor | Ops debe programarlo; ver [programar la purga](runbooks/purge-expired.md) |
 | Aviso de eventos en cuarentena (`check-quarantined-events`) | Proceso periódico aparte, programado desde el anfitrión (por ejemplo cada 15 minutos); mismo archivo de entorno que la purga (`DATABASE_URL`, rol `iam_app`) | Ops debe programarlo (`node apps/api/dist/main.check-quarantined-events.js`). Encola la alerta a la Raíz, máximo una por día y organización; **la entrega depende de que la API corra con `OUTBOX_WORKER_ENABLED=true`**. No detecta una API o una base de datos caídas: en ese caso no hay quien entregue el aviso |
@@ -204,14 +204,14 @@ Detalle de los roles en [`database.md`](database.md) §3.
    DATABASE_URL='postgres://<admin>@<host>/<base>' node db/dist/cli.js bootstrap
    ```
 
-2. Los roles `iam_migrator` e `iam_app` se crean **sin login**. Asígnales `LOGIN` y una contraseña generada, guardada en tu gestor de secretos (`iam_auth_reader` no inicia sesión nunca). El `bootstrap` también crea `iam_inbound_worker`, el rol del sondeo de correo entrante: también nace sin login, y solo necesita `LOGIN` si vas a programar `inbound-poll` (ver su [runbook](runbooks/inbound-poll.md)). Crea además `iam_totp_generator`, el rol del generador de códigos TOTP, que **sí es obligatorio** (la migración `0051` falla sin él) y necesita `LOGIN` para el proceso generador (ver su [runbook](runbooks/totp-generator.md)). En un despliegue que ya existía, vuelve a ejecutar el `bootstrap` antes de migrar:
+2. Los roles `iam_migrator` e `iam_app` se crean **sin login**. Asígnales `LOGIN` y una contraseña generada, guardada en tu gestor de secretos (`iam_auth_reader` no inicia sesión nunca). El `bootstrap` también crea `iam_inbound_worker`, el rol del sondeo de correo entrante: también nace sin login, y solo necesita `LOGIN` si vas a programar `inbound-poll` (ver su [runbook](runbooks/inbound-poll.md)). Crea además `iam_totp_generator`, el rol del generador de códigos TOTP, que **tiene que existir** (la migración `0051` falla sin él) pero solo necesita `LOGIN` si activas el generador aparte, opcional desde el [ADR 0054](adr/0054-totp-codes-in-api-process-again.md) (ver su [runbook](runbooks/totp-generator.md)). En un despliegue que ya existía, vuelve a ejecutar el `bootstrap` antes de migrar:
 
    ```sql
    ALTER ROLE iam_migrator LOGIN PASSWORD '<secreto>';
    ALTER ROLE iam_app LOGIN PASSWORD '<secreto>';
    -- Solo si programas el sondeo de correo entrante:
    ALTER ROLE iam_inbound_worker LOGIN PASSWORD '<secreto>';
-   -- Obligatorio: el generador de códigos TOTP (ver su runbook):
+   -- Solo si activas el generador de códigos TOTP aparte (ver su runbook):
    ALTER ROLE iam_totp_generator LOGIN PASSWORD '<secreto>';
    ```
 
@@ -253,7 +253,7 @@ El arranque lo hace [`docker/start.sh`](../docker/start.sh), que también atiend
    | `AWS_KMS_KEY_ID`, `AWS_REGION` | Id, ARN o alias de la clave y su región |
    | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | Del usuario IAM con permisos mínimos (las lee el SDK de AWS, no la app) |
    | `MAIL_TRANSPORT` | `smtp`, con `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURITY`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM`. Desde el 2026-11-17 son el **respaldo**: cada organización puede configurar su propio servidor en `/alerts` (ADR 0047) y solo los correos sin organización o de organizaciones sin servidor propio salen por estas variables. Producción sigue exigiéndolas |
-   | `TOTP_GENERATOR_MODE`, `TOTP_GENERATOR_SOCKET_PATH` | `remote` y la ruta del socket del generador de códigos TOTP, en el mismo volumen que él. **Producción exige `remote`**: sin esto la API no arranca. Ver el [runbook](runbooks/totp-generator.md) |
+   | `TOTP_GENERATOR_MODE`, `TOTP_GENERATOR_SOCKET_PATH` | Sin definir: la API genera los códigos TOTP ella misma ([ADR 0054](adr/0054-totp-codes-in-api-process-again.md)). Solo con el generador aparte, opcional: `remote` y la ruta de su socket. Ver el [runbook](runbooks/totp-generator.md) |
    | `TRUST_PROXY` | Ver 2.8 |
    | `WEBAUTHN_RP_NAME`, `LOG_LEVEL`, `DB_POOL_MAX` | Opcionales (ver `apps/api/src/app/config.ts`) |
    | `OUTBOX_WORKER_ENABLED`, `OUTBOX_POLL_INTERVAL_MS` | Opcionales; el publicador del outbox está apagado por defecto (ver `docs/backend.md` §6.5). **Con él apagado no sale el aviso por correo a la Raíz cuando alguien revela un restablecimiento de códigos entrantes**: el aviso viaja por el outbox. Si usas los códigos entrantes, pon `OUTBOX_WORKER_ENABLED=true`. **Lo mismo vale para las alertas de infraestructura a la Raíz** (por ejemplo, que `anchor-audit` no pudo anclar una organización): sin el publicador, nunca salen |

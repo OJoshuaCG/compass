@@ -1,9 +1,9 @@
 /**
  * Genera el código TOTP vigente de una credencial a partir de su secreto cifrado (COD-4, ADR 0053).
  *
- * Es el único lugar que descifra la semilla para EMITIR códigos. Lo usan dos procesos distintos:
- * el generador aparte (`main.totp-generator.ts`, con su rol de base de datos de solo lectura) y, en
- * desarrollo y pruebas, la propia API (`TOTP_GENERATOR_MODE=in-process`).
+ * Es el único lugar que descifra la semilla para EMITIR códigos. Lo usa la propia API
+ * (`TOTP_GENERATOR_MODE=in-process`, el modo por defecto también en producción desde el ADR 0054) y,
+ * si se elige `remote`, el generador aparte (`main.totp-generator.ts`, con su rol de solo lectura).
  *
  * Invariantes de seguridad
  * - No decide permisos ni audita: quien lo llama ya autorizó y audita (la API, dentro de su transacción).

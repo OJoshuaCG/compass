@@ -1,5 +1,7 @@
 # Runbook: Proceso generador de códigos TOTP
 
+> **Opcional desde el 2026-12-10 ([ADR 0054](../adr/0054-totp-codes-in-api-process-again.md)).** Por defecto la API genera los códigos ella misma y este proceso no se despliega. Este runbook aplica solo si se decide activarlo (`TOTP_GENERATOR_MODE=remote`).
+
 > **Borrador, pendiente de ensayo antes de producción.** El proceso, su rol de base de datos y el canal están construidos y probados de punta a punta con PostgreSQL real (COD-4, [ADR 0053](../adr/0053-totp-generator-isolation.md)); **no se ha ensayado en Dokploy ni contra AWS KMS real** ni se ha hecho el simulacro de caída del paso 5.
 
 Referencias: [ADR 0053](../adr/0053-totp-generator-isolation.md), [ADR 0034](../adr/0034-totp-generator-in-api-process.md), [`deployment.md`](../deployment.md) §2.1, §2.4 y §2.6.
@@ -37,7 +39,7 @@ Los dos contenedores corren con el mismo usuario de la imagen, así que ambos pu
 
 | Variable | Valor |
 | --- | --- |
-| `TOTP_GENERATOR_MODE` | `remote`. **Producción lo exige**: con `in-process` la API no arranca |
+| `TOTP_GENERATOR_MODE` | `remote` (sin definir, la API genera los códigos ella misma) |
 | `TOTP_GENERATOR_SOCKET_PATH` | La misma ruta que el generador |
 | `TOTP_GENERATOR_TIMEOUT_MS` | Opcional (por defecto 3000): cuánto espera antes de fallar cerrada |
 
@@ -73,7 +75,7 @@ Antes de producción, detén el generador en staging, pide un código y comprueb
 
 ## Rollback
 
-Volver a `TOTP_GENERATOR_MODE=in-process` solo sirve fuera de producción: en producción la API se niega a arrancar así, por diseño. Para revertir de verdad, vuelve a desplegar la versión anterior de la API (que descifra ella misma) **antes** de apagar el generador.
+Quita `TOTP_GENERATOR_MODE` y `TOTP_GENERATOR_SOCKET_PATH` de la API (o pon `in-process`), vuelve a desplegarla y después apaga el generador. Desde el ADR 0054 producción arranca así.
 
 ## Historial de ensayos
 

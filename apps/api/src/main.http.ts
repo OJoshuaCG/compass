@@ -72,7 +72,7 @@ const container = buildContainer({
   logger,
   outboxPollIntervalMs: config.OUTBOX_POLL_INTERVAL_MS,
   oidcBackchannelPrivateNetworks: config.OIDC_BACKCHANNEL_PRIVATE_NETWORKS,
-  // En producción la configuración exige `remote`: la API pide el código al proceso generador y no descifra semillas.
+  // Con `remote` (opcional, ADR 0053) la API pide el código al proceso generador aparte; sin él lo genera ella (ADR 0054).
   ...(config.TOTP_GENERATOR_MODE === 'remote' && config.TOTP_GENERATOR_SOCKET_PATH !== undefined
     ? {
         totpCodeSource: new RemoteTotpCodeSource({

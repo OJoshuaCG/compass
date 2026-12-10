@@ -50,9 +50,11 @@ const envSchema = z
         return setting;
       }),
     /**
-     * De dónde sale el código TOTP al emitirlo (COD-4, ADR 0053). `in-process`: la API descifra la semilla ella misma
-     * (desarrollo y pruebas). `remote`: lo pide al proceso generador por un socket Unix local; si no responde, la API
-     * falla cerrada. Producción exige `remote`.
+     * De dónde sale el código TOTP al emitirlo. `in-process` (por defecto, también en producción desde el ADR 0054): la
+     * API descifra la semilla ella misma. `remote` (opcional, ADR 0053): lo pide al proceso generador aparte por un
+     * socket Unix local; si no responde, la API falla cerrada. El ADR 0054 quitó la exigencia de `remote` en producción:
+     * el proceso aparte protege contra quien tome control de la API desde fuera, amenaza que un sistema interno deja
+     * fuera de su alcance, y costaba un segundo contenedor, un volumen, un rol con contraseña y una credencial de KMS.
      */
     TOTP_GENERATOR_MODE: z.enum(['in-process', 'remote']).default('in-process'),
     /** Socket Unix del proceso generador; obligatorio con `remote`. */
@@ -140,14 +142,6 @@ const envSchema = z
         code: 'custom',
         path: ['TOTP_GENERATOR_SOCKET_PATH'],
         message: 'required with TOTP_GENERATOR_MODE=remote',
-      });
-    }
-    if (env.NODE_ENV === 'production' && env.TOTP_GENERATOR_MODE !== 'remote') {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['TOTP_GENERATOR_MODE'],
-        message:
-          'remote is required in production: the API must not decrypt second-factor seeds to issue codes',
       });
     }
     if (env.NODE_ENV === 'production' && env.MAIL_TRANSPORT !== 'smtp') {
