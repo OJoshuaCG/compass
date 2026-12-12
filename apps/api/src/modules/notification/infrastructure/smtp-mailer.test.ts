@@ -38,6 +38,23 @@ describe('renderInvitationEmail', () => {
     expect(en.text).toContain('2026');
   });
 
+  it('is a formal HTML document with a call-to-action button and the link as plain text too', () => {
+    const email = renderInvitationEmail(message, options.baseUrl);
+    const link = 'https://iam.example.com/invitation#token=tok%2B%2F%3Dsecret';
+    expect(email.html.startsWith('<!doctype html>')).toBe(true);
+    expect(email.html).toContain('Aceptar invitación');
+    expect(email.html).toContain(`<a href="${link}" style=`);
+    expect(email.html.split(link).length - 1).toBeGreaterThanOrEqual(3);
+    expect(email.text).toContain('1. Abre el enlace de este mensaje.');
+  });
+
+  it('renders the English copy in the same layout', () => {
+    const email = renderInvitationEmail({ ...message, locale: 'en-US' }, options.baseUrl);
+    expect(email.html).toContain('Accept invitation');
+    expect(email.html).toContain('Welcome to Compass');
+    expect(email.html).not.toContain('Aceptar');
+  });
+
   it('escapes anything that goes into the HTML body', () => {
     const email = renderInvitationEmail(
       { ...message, token: '"><script>x</script>' },
