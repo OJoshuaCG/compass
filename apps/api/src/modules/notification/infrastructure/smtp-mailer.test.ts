@@ -48,6 +48,21 @@ describe('renderInvitationEmail', () => {
     expect(email.text).toContain('1. Abre el enlace de este mensaje.');
   });
 
+  it('shows the Compass logo as an inline attachment, never as an external image', () => {
+    const email = renderInvitationEmail(message, options.baseUrl);
+    expect(email.html).toContain('<img src="cid:compass-logo"');
+    expect(email.html).not.toMatch(/<img[^>]+src="https?:/);
+    expect(email.attachments).toHaveLength(1);
+    const logo = email.attachments?.[0];
+    expect(logo).toMatchObject({
+      cid: 'compass-logo',
+      contentType: 'image/png',
+      contentDisposition: 'inline',
+    });
+    // Firma de un PNG: el adjunto es una imagen real, no un texto base64 sin decodificar.
+    expect(logo?.content.subarray(0, 8).toString('hex')).toBe('89504e470d0a1a0a');
+  });
+
   it('renders the English copy in the same layout', () => {
     const email = renderInvitationEmail({ ...message, locale: 'en-US' }, options.baseUrl);
     expect(email.html).toContain('Accept invitation');
@@ -74,6 +89,7 @@ describe('SmtpMailer', () => {
       from: 'Compass <no-reply@example.com>',
       to: 'guest@example.com',
       subject: 'Te invitaron a Compass',
+      attachments: [{ cid: 'compass-logo' }],
     });
   });
 

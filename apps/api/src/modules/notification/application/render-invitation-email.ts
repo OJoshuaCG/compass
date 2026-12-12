@@ -1,9 +1,12 @@
+import { COMPASS_LOGO, COMPASS_LOGO_CID, type InlineImage } from './compass-logo.js';
 import type { EmergencyAlertMessage, InvitationMessage } from './ports/mailer.js';
 
 export interface RenderedEmail {
   readonly subject: string;
   readonly text: string;
   readonly html: string;
+  /** Imágenes incrustadas que el HTML referencia por `cid:`. */
+  readonly attachments?: InlineImage[];
 }
 
 const COPY = {
@@ -105,7 +108,7 @@ function renderInvitationHtml(
     `<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:${c.page};">${escapeHtml(copy.preheader)}</div>`,
     `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${c.page};"><tr><td align="center" style="padding:32px 16px;">`,
     `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:${c.card};border:1px solid ${c.border};border-radius:8px;">`,
-    `<tr><td style="background:${c.band};border-radius:8px 8px 0 0;padding:20px 32px;font:700 20px/28px ${FONT};letter-spacing:0.04em;color:${c.brand};">Compass</td></tr>`,
+    `<tr><td style="background:${c.band};border-radius:8px 8px 0 0;padding:20px 32px;"><table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="padding:0 12px 0 0;vertical-align:middle;"><img src="cid:${COMPASS_LOGO_CID}" width="40" height="40" alt="" style="display:block;border:0;width:40px;height:40px;"></td><td style="vertical-align:middle;font:700 20px/28px ${FONT};letter-spacing:0.04em;color:${c.brand};">Compass</td></tr></table></td></tr>`,
     `<tr><td style="padding:32px 32px 8px 32px;">`,
     `<p style="margin:0 0 8px 0;font:600 12px/16px ${FONT};letter-spacing:0.08em;text-transform:uppercase;color:${c.link};">${escapeHtml(copy.eyebrow)}</p>`,
     `<h1 style="margin:0 0 16px 0;font:700 24px/32px ${FONT};color:${c.text};">${escapeHtml(copy.heading)}</h1>`,
@@ -159,6 +162,7 @@ export function renderInvitationEmail(message: InvitationMessage, baseUrl: strin
       copy.footer,
     ].join('\n'),
     html: renderInvitationHtml(copy, link, expires),
+    attachments: [COMPASS_LOGO],
   };
 }
 

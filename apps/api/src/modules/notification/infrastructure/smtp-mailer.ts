@@ -4,6 +4,7 @@ import {
   renderEmergencyAlertEmail,
   renderInvitationEmail,
 } from '../application/render-invitation-email.js';
+import type { InlineImage } from '../application/compass-logo.js';
 import { renderOffboardingEmail } from '../application/render-offboarding-email.js';
 import { renderRootTransferEmail } from '../application/render-root-transfer-email.js';
 import { renderPendingTotpEmail } from '../application/render-pending-totp-email.js';
@@ -66,6 +67,7 @@ export interface MailTransport {
     subject: string;
     text: string;
     html: string;
+    attachments?: InlineImage[];
   }): Promise<unknown>;
 }
 
