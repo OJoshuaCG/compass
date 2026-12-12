@@ -1,7 +1,11 @@
 import type { SecurityNoticeKind, SecurityNoticeMessage } from './ports/mailer.js';
 import type { RenderedEmail } from './render-invitation-email.js';
 
-type NoticeCopy = { readonly subject: string; readonly what: string };
+/**
+ * `action` reemplaza la frase final genérica («si fuiste tú…, cambia tu contraseña») cuando no tiene sentido: por
+ * ejemplo, en el aviso de acceso de emergencia quien lo recibe no hizo nada que reconocer ni cambiar.
+ */
+type NoticeCopy = { readonly subject: string; readonly what: string; readonly action?: string };
 
 const COPY: Record<SecurityNoticeMessage['locale'], Record<SecurityNoticeKind, NoticeCopy>> = {
   'es-MX': {
@@ -21,6 +25,24 @@ const COPY: Record<SecurityNoticeMessage['locale'], Record<SecurityNoticeKind, N
       subject: 'Se quitó la app de autenticación de tu cuenta',
       what: 'Se quitó la app de autenticación (segundo factor) de tu cuenta de acceso.',
     },
+    new_device: {
+      subject: 'Iniciaste sesión desde un navegador nuevo',
+      what: 'Se inició sesión en tu cuenta desde un navegador que no habíamos visto antes.',
+    },
+    emergency_access: {
+      subject: 'Alguien usó el acceso de emergencia en una cuenta que gestionas',
+      what: 'Una persona con el permiso de acceso de emergencia se concedió acceso de lectura (VIEW) por 1 hora a una cuenta que gestionas.',
+      action: 'Si no lo esperabas, avisa de inmediato a la Raíz o a un Administrador.',
+    },
+    access_request: {
+      subject: 'Hay una solicitud de acceso temporal a una cuenta que gestionas',
+      what: 'Una persona pidió acceso temporal a una cuenta que gestionas. La solicitud espera tu decisión en «Solicitudes de acceso».',
+      action: 'Si no la esperabas, recházala o consulta a la Raíz o a un Administrador.',
+    },
+    factors_reset: {
+      subject: 'Se restablecieron tus factores de acceso',
+      what: 'Tu responsable o la Raíz restableció tus factores de acceso. Inicia sesión con tu contraseña y registra uno nuevo; conservas tus cuentas compartidas.',
+    },
   },
   'en-US': {
     recovery_code_used: {
@@ -38,6 +60,24 @@ const COPY: Record<SecurityNoticeMessage['locale'], Record<SecurityNoticeKind, N
     totp_removed: {
       subject: 'The authenticator app was removed from your account',
       what: 'The authenticator app (second factor) was removed from your sign-in account.',
+    },
+    new_device: {
+      subject: 'You signed in from a new browser',
+      what: 'Your account was signed in from a browser we had not seen before.',
+    },
+    emergency_access: {
+      subject: 'Someone used emergency access on an account you manage',
+      what: 'A person with the emergency access permission granted themselves read access (VIEW) for 1 hour to an account you manage.',
+      action: 'If you did not expect it, tell the Root or an Administrator right away.',
+    },
+    access_request: {
+      subject: 'There is a temporary access request for an account you manage',
+      what: 'A person asked for temporary access to an account you manage. The request is waiting for your decision under "Access requests".',
+      action: 'If you did not expect it, deny it or ask the Root or an Administrator.',
+    },
+    factors_reset: {
+      subject: 'Your sign-in factors were reset',
+      what: 'Your manager or the Root reset your sign-in factors. Sign in with your password and register a new one; you keep your shared accounts.',
     },
   },
 };
@@ -65,6 +105,7 @@ const escapeHtml = (value: string): string =>
 export function renderSecurityNoticeEmail(message: SecurityNoticeMessage): RenderedEmail {
   const copy = COPY[message.locale][message.kind];
   const actionCopy = ACTION_COPY[message.locale];
+  const closing = copy.action ?? actionCopy.action;
   const when = actionCopy.when(
     new Intl.DateTimeFormat(message.locale, {
       dateStyle: 'long',
@@ -74,9 +115,7 @@ export function renderSecurityNoticeEmail(message: SecurityNoticeMessage): Rende
   );
   return {
     subject: copy.subject,
-    text: [copy.what, when, '', actionCopy.action].join('\n'),
-    html: [copy.what, when, actionCopy.action]
-      .map((line) => `<p>${escapeHtml(line)}</p>`)
-      .join('\n'),
+    text: [copy.what, when, '', closing].join('\n'),
+    html: [copy.what, when, closing].map((line) => `<p>${escapeHtml(line)}</p>`).join('\n'),
   };
 }

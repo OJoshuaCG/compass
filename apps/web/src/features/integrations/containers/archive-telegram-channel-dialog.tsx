@@ -5,9 +5,12 @@ import { useTranslation } from 'react-i18next';
 import { ApiError, useAsyncAction, useRateLimitCooldown } from '../../../shared/api';
 import { ErrorAlert } from '../../../shared/i18n';
 import { archiveTelegramIntegration } from '../api/integrations-api';
+import { TELEGRAM_INFRA_KIND, type TelegramChannelKind } from '../model/telegram-channel-model';
 
 export type ArchiveTelegramChannelDialogProps = {
   channel: TelegramIntegration;
+  /** Cambia solo la consecuencia que explica el diálogo. */
+  kind?: TelegramChannelKind;
   onClose: () => void;
   /** Éxito: el padre cierra el diálogo, avisa y recarga el canal. */
   onDone: () => void;
@@ -16,6 +19,7 @@ export type ArchiveTelegramChannelDialogProps = {
 /** Confirmación antes de archivar el canal (docs/frontend.md §6.2: lo destructivo confirma). */
 export function ArchiveTelegramChannelDialog({
   channel,
+  kind = TELEGRAM_INFRA_KIND,
   onClose,
   onDone,
 }: ArchiveTelegramChannelDialogProps) {
@@ -42,7 +46,12 @@ export function ArchiveTelegramChannelDialog({
         if (!open) onClose();
       }}
       title={t('telegram.archive.title', { ns: 'integrations', name: channel.name })}
-      description={t('telegram.archive.description', { ns: 'integrations' })}
+      description={t(
+        kind === TELEGRAM_INFRA_KIND
+          ? 'telegram.archive.description'
+          : 'securityBot.archive.description',
+        { ns: 'integrations' },
+      )}
       confirmLabel={t('telegram.archive.confirm', { ns: 'integrations' })}
       cancelLabel={t('actions.cancel', { ns: 'common' })}
       tone="danger"

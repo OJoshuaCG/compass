@@ -32,6 +32,7 @@ import { PersonCell } from '../ui/person-cell';
 import { ChangeRankDialog } from './change-rank-dialog';
 import { CloseSessionsDialog } from './close-sessions-dialog';
 import { DeactivateDialog } from './deactivate-dialog';
+import { ResetFactorsDialog } from './reset-factors-dialog';
 import { PersonAccessDialog } from './person-access-dialog';
 import { TransferManagerDialog } from './transfer-manager-dialog';
 
@@ -61,7 +62,13 @@ function NotApplicable({ label }: { label: string }) {
 }
 
 type DialogState = {
-  kind: 'deactivate' | 'changeRank' | 'transfer' | 'closeSessions' | 'rolesAndPermissions';
+  kind:
+    | 'deactivate'
+    | 'changeRank'
+    | 'transfer'
+    | 'closeSessions'
+    | 'resetFactors'
+    | 'rolesAndPermissions';
   person: ManagedUser;
 };
 
@@ -143,6 +150,7 @@ export function TeamManagement({ search, onSearchChange, actor }: TeamManagement
         };
       case 'changeRank':
       case 'rolesAndPermissions':
+      case 'resetFactors':
       case 'transfer':
         return {
           id: action,
@@ -259,6 +267,15 @@ export function TeamManagement({ search, onSearchChange, actor }: TeamManagement
       ) : null}
       {dialog?.kind === 'closeSessions' ? (
         <CloseSessionsDialog
+          person={dialog.person}
+          onClose={() => {
+            setDialog(null);
+          }}
+          onDone={done}
+        />
+      ) : null}
+      {dialog?.kind === 'resetFactors' ? (
+        <ResetFactorsDialog
           person={dialog.person}
           onClose={() => {
             setDialog(null);

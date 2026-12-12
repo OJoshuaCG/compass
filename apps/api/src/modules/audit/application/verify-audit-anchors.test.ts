@@ -64,6 +64,9 @@ interface FakeWorld {
   readonly firstEventAt: Map<OrganizationId, Date>;
   /** Objetos que el adaptador rechaza por tamaño. */
   readonly rejectedObjects: Set<string>;
+  /** Versiones o marcadores de borrado de más que el bucket guarda por organización. */
+  readonly failingVersionListings: Set<OrganizationId>;
+  readonly extraVersions: Map<OrganizationId, { objectKey: string; isDeleteMarker: boolean }[]>;
 }
 
 function healthyWorld(organizations: readonly OrganizationId[], count: number): FakeWorld {
@@ -76,6 +79,8 @@ function healthyWorld(organizations: readonly OrganizationId[], count: number): 
     failingListings: new Set(),
     firstEventAt: new Map(),
     rejectedObjects: new Set(),
+    extraVersions: new Map(),
+    failingVersionListings: new Set(),
   };
   for (const organizationId of organizations) {
     const anchors = chainOf(organizationId, count);
@@ -122,6 +127,18 @@ function build(
           ? [`audit-anchors/${organizationId}/`, ...keys]
           : keys,
       );
+    },
+    listObjectVersions: (organizationId) => {
+      if (world.failingVersionListings.has(organizationId)) {
+        return Promise.reject(
+          Object.assign(new Error('secret endpoint detail'), { name: 'AccessDenied' }),
+        );
+      }
+      const keys = (world.bucket.get(organizationId) ?? []).map(
+        (anchor) => toAuditAnchorManifest(anchor).objectKey,
+      );
+      const base = keys.map((objectKey) => ({ objectKey, isDeleteMarker: false }));
+      return Promise.resolve([...base, ...(world.extraVersions.get(organizationId) ?? [])]);
     },
     listOrganizationPrefixes: () => {
       if (options.failPrefixListing === true) {
@@ -390,6 +407,73 @@ describe('VerifyAuditAnchors', () => {
     expect(summary.findings).toEqual([
       { organizationId: ORG_OK, code: 'ANCHORED_EVENT_HASH_MISMATCH', manifestNumber: 3n },
     ]);
+  });
+
+  it('reports a manifest key that was published over again (a second version)', async () => {
+    const world = healthyWorld([ORG_OK], 3);
+    const second = toAuditAnchorManifest((world.bucket.get(ORG_OK) ?? [])[1] as never).objectKey;
+    world.extraVersions.set(ORG_OK, [{ objectKey: second, isDeleteMarker: false }]);
+    const { useCase } = build(world, [ORG_OK]);
+
+    const summary = await useCase(3).execute();
+
+    expect(summary.findings).toEqual([
+      { organizationId: ORG_OK, code: 'MANIFEST_HAS_MULTIPLE_VERSIONS', manifestNumber: 2n },
+    ]);
+  });
+
+  it('reports a delete marker on a manifest key, even though the locked version survives', async () => {
+    const world = healthyWorld([ORG_OK], 3);
+    const first = toAuditAnchorManifest((world.bucket.get(ORG_OK) ?? [])[0] as never).objectKey;
+    world.extraVersions.set(ORG_OK, [{ objectKey: first, isDeleteMarker: true }]);
+    const { useCase } = build(world, [ORG_OK]);
+
+    const summary = await useCase(3).execute();
+
+    expect(summary.findings).toEqual([
+      { organizationId: ORG_OK, code: 'MANIFEST_HAS_DELETE_MARKER', manifestNumber: 1n },
+    ]);
+  });
+
+  // Hallazgo de los jueces: un marcador de borrado oculta la clave del listado normal. Sin mirar las versiones, un
+  // bucket cubierto de marcadores y sin registro local parecía una organización que nunca anclo.
+  it('reports delete markers even when the normal listing is empty and the local ledger has no anchors', async () => {
+    const world = healthyWorld([ORG_OK], 3);
+    const hidden = (world.bucket.get(ORG_OK) ?? []).map(
+      (anchor) => toAuditAnchorManifest(anchor).objectKey,
+    );
+    world.bucket.set(ORG_OK, []);
+    world.ledger.set(ORG_OK, []);
+    world.extraVersions.set(
+      ORG_OK,
+      hidden.flatMap((objectKey) => [
+        { objectKey, isDeleteMarker: false },
+        { objectKey, isDeleteMarker: true },
+      ]),
+    );
+    const { useCase } = build(world, [ORG_OK]);
+
+    const summary = await useCase(0).execute();
+
+    expect(summary.findings.map((finding) => finding.code)).toEqual([
+      'MANIFEST_HAS_DELETE_MARKER',
+      'MANIFEST_HAS_DELETE_MARKER',
+      'MANIFEST_HAS_DELETE_MARKER',
+    ]);
+  });
+
+  it('leaves the organization unverified, without leaking the service detail, when listing versions fails', async () => {
+    const world = healthyWorld([ORG_DOWN, ORG_OK], 2);
+    world.failingVersionListings.add(ORG_DOWN);
+    const { useCase } = build(world, [ORG_DOWN, ORG_OK]);
+
+    const summary = await useCase(2).execute();
+
+    expect(summary.failedOrganizations).toEqual([
+      { organizationId: ORG_DOWN, reason: 'AccessDenied' },
+    ]);
+    expect(JSON.stringify(summary)).not.toContain('secret endpoint detail');
+    expect(summary.verified).toBe(1);
   });
 
   it('reports an archive larger than the cap instead of silently ignoring the excess', async () => {

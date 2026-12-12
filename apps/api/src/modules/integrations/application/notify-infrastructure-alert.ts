@@ -139,8 +139,11 @@ export class NotifyInfrastructureAlert {
       };
     }
 
+    // El búfer en claro se borra en cuanto se copia a la cadena que viaja al adaptador.
+    const botToken = new TextDecoder().decode(opened.value);
+    opened.value.fill(0);
     const result = await sender.send({
-      botToken: new TextDecoder().decode(opened.value),
+      botToken,
       chatId: channel.chatId,
       text: buildInfrastructureAlertText(alert),
     });

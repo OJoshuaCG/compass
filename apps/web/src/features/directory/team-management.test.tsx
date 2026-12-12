@@ -1051,3 +1051,104 @@ describe('English locale', () => {
     expect(await screen.findByRole('menuitem', { name: 'Deactivate' })).toBeInTheDocument();
   });
 });
+
+describe('reset factors (AU-13)', () => {
+  const resetUrl = `POST /users/${LUIS_ID}/factors/reset`;
+  const RESET_REASON = 'Perdió su teléfono; verificada por videollamada';
+  const reasonField = (dialog: HTMLElement) =>
+    within(dialog).getByRole('textbox', {
+      name: new RegExp(es.directory['resetFactors.reason.label']),
+    });
+
+  it('is offered only with user.reset_factors and only for active or pending people', async () => {
+    const user = userEvent.setup();
+    teamApi({}, { permissions: ['user.reset_factors'] });
+    renderApp(TEAM_URL);
+    await openMenu(user, 'Luis Gómez');
+    expect((await screen.findAllByRole('menuitem')).map((item) => item.textContent)).toEqual([
+      es.directory['team.action.resetFactors'],
+    ]);
+  });
+
+  it('is not offered for suspended people nor without the permission', async () => {
+    teamApi({}, { permissions: ['user.reset_factors'] });
+    renderApp(TEAM_URL);
+    // Marta está suspendida: sin ninguna otra acción disponible, la fila no tiene menú.
+    await readyMenuButton('Luis Gómez');
+    expect(
+      screen.queryByRole('button', {
+        name: es.directory['team.rowMenu'].replace('{{name}}', 'Marta Ruiz'),
+      }),
+    ).toBeNull();
+  });
+
+  it('asks for a reason of at least 10 characters and calls nothing until it is valid', async () => {
+    const user = userEvent.setup();
+    const api = teamApi({ [resetUrl]: noContent() }, { permissions: ['user.reset_factors'] });
+    renderApp(TEAM_URL);
+    await chooseAction(user, 'Luis Gómez', 'team.action.resetFactors');
+    const dialog = await screen.findByRole('dialog', {
+      name: es.directory['resetFactors.title'].replace('{{name}}', 'Luis Gómez'),
+    });
+    expect(await axeViolations(dialog)).toEqual([]);
+
+    await user.click(
+      within(dialog).getByRole('button', { name: es.directory['resetFactors.submit'] }),
+    );
+    await user.type(reasonField(dialog), 'corto');
+    await user.click(
+      within(dialog).getByRole('button', { name: es.directory['resetFactors.submit'] }),
+    );
+
+    expect(api.callsTo('POST', `/users/${LUIS_ID}/factors/reset`)).toHaveLength(0);
+    expect(within(dialog).getAllByRole('alert').length).toBeGreaterThan(0);
+  });
+
+  it('sends the trimmed reason once, shows the notice and reloads the table', async () => {
+    const user = userEvent.setup();
+    const api = teamApi({ [resetUrl]: noContent() }, { permissions: ['user.reset_factors'] });
+    renderApp(TEAM_URL);
+    await chooseAction(user, 'Luis Gómez', 'team.action.resetFactors');
+    const dialog = await screen.findByRole('dialog');
+    const before = managedCalls(api).length;
+
+    await user.type(reasonField(dialog), `  ${RESET_REASON}  `);
+    await user.click(
+      within(dialog).getByRole('button', { name: es.directory['resetFactors.submit'] }),
+    );
+
+    expect(
+      await screen.findByText(es.directory['resetFactors.toast'].replace('{{name}}', 'Luis Gómez')),
+    ).toBeInTheDocument();
+    const calls = api.callsTo('POST', `/users/${LUIS_ID}/factors/reset`);
+    expect(calls).toHaveLength(1);
+    expect(calls[0]?.body).toEqual({ reason: RESET_REASON });
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+    await waitFor(() => {
+      expect(managedCalls(api).length).toBeGreaterThan(before);
+    });
+  });
+
+  it('keeps the dialog open with the translated error when the server refuses', async () => {
+    const user = userEvent.setup();
+    teamApi(
+      { [resetUrl]: problem(403, 'AUTHZ.HIERARCHY.NOT_IN_SUBTREE') },
+      { permissions: ['user.reset_factors'] },
+    );
+    renderApp(TEAM_URL);
+    await chooseAction(user, 'Luis Gómez', 'team.action.resetFactors');
+    const dialog = await screen.findByRole('dialog');
+
+    await user.type(reasonField(dialog), RESET_REASON);
+    await user.click(
+      within(dialog).getByRole('button', { name: es.directory['resetFactors.submit'] }),
+    );
+
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+      es.errors['AUTHZ.HIERARCHY.NOT_IN_SUBTREE'],
+    );
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+});

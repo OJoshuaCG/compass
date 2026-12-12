@@ -59,6 +59,8 @@ export type {
 } from './invitations.js';
 export {
   DIRECTORY_SORT_FIELDS,
+  FACTORS_RESET_REASON_MAX_LENGTH,
+  FACTORS_RESET_REASON_MIN_LENGTH,
   RANK_CHANGE_MAX_SHARED_ACCOUNTS,
   RANK_CHANGE_REASON_MAX_LENGTH,
   USER_STATUSES,
@@ -66,11 +68,13 @@ export {
   directoryUserSchema,
   managedUserSchema,
   rankChangeResponseSchema,
+  resetFactorsRequestSchema,
   transferManagerRequestSchema,
   userStatusSchema,
 } from './users.js';
 export type {
   ChangeRankRequest,
+  ResetFactorsRequest,
   DirectorySortField,
   DirectoryUser,
   ManagedUser,
@@ -229,12 +233,23 @@ export type {
   ImportCredentialsRequest,
 } from './credential-import.js';
 export {
+  EMERGENCY_ACCESS_DURATION_MINUTES,
+  EMERGENCY_ACCESS_REASON_MAX_LENGTH,
+  EMERGENCY_ACCESS_REASON_MIN_LENGTH,
   SHARE_GRANTEE_TYPES,
   createShareRequestSchema,
+  emergencyAccessRequestSchema,
+  emergencyAccessResponseSchema,
   shareGranteeTypeSchema,
   shareSchema,
 } from './shares.js';
-export type { CreateShareRequest, Share, ShareGranteeType } from './shares.js';
+export type {
+  CreateShareRequest,
+  EmergencyAccessRequest,
+  EmergencyAccessResponse,
+  Share,
+  ShareGranteeType,
+} from './shares.js';
 export {
   OTPAUTH_URI_MAX_LENGTH,
   TOTP_ALGORITHMS,
@@ -357,6 +372,7 @@ export type {
 export {
   SMTP_DESTINATION_FIELDS,
   SMTP_LIMITS,
+  SECURITY_ALERT_EVENT_CODE_VALUES,
   SMTP_SECURITY_VALUES,
   TELEGRAM_INTEGRATION_KIND_VALUES,
   alertSettingsSchema,
@@ -365,11 +381,16 @@ export {
   infrastructureAlertChannelsSchema,
   rotateSmtpPasswordRequestSchema,
   rotateTelegramBotTokenRequestSchema,
+  securityAlertEventCodeSchema,
+  securityLinkCodeResponseSchema,
+  securityRecipientSchema,
+  securityRecipientsResponseSchema,
   smtpDestinationChanged,
   smtpSecuritySchema,
   smtpSettingsResponseSchema,
   smtpSettingsSchema,
   smtpTestResultSchema,
+  updateSecurityRecipientEventsRequestSchema,
   updateSmtpSettingsRequestSchema,
   verifySmtpConnectionRequestSchema,
   telegramIntegrationKindSchema,
@@ -387,6 +408,10 @@ export type {
   RotateSmtpPasswordRequest,
   VerifySmtpConnectionRequest,
   RotateTelegramBotTokenRequest,
+  SecurityAlertEventCodeValue,
+  SecurityLinkCodeResponse,
+  SecurityRecipient,
+  SecurityRecipientsResponse,
   SmtpSecurityValue,
   SmtpSettings,
   SmtpSettingsResponse,
@@ -396,6 +421,7 @@ export type {
   TelegramIntegrationsResponse,
   TelegramTestResult,
   UpdateAlertSettingsRequest,
+  UpdateSecurityRecipientEventsRequest,
   UpdateSmtpSettingsRequest,
   UpdateTelegramIntegrationRequest,
 } from './integrations.js';
@@ -443,3 +469,14 @@ export type {
   RotationTaskView,
   RotationTasksQuery,
 } from './rotation-tasks.js';
+export {
+  ACCESS_REQUEST_MAX_DURATION_MINUTES,
+  ACCESS_REQUEST_MIN_DURATION_MINUTES,
+  ACCESS_REQUEST_REASON_MAX_LENGTH,
+  ACCESS_REQUEST_REASON_MIN_LENGTH,
+  ACCESS_REQUEST_STATUSES,
+  accessRequestSchema,
+  accessRequestStatusSchema,
+  createAccessRequestSchema,
+} from './access-requests.js';
+export type { AccessRequest, AccessRequestStatus, CreateAccessRequest } from './access-requests.js';

@@ -104,20 +104,27 @@ export interface CreateInvitationDeps {
  * invitación: es el caso en que quien invita comparte el enlace por otro medio. Sin él, el fallo se
  * propaga y la invitación no se confirma (comportamiento original).
  */
+/** Resultado del correo: si salió y, si no, el NOMBRE de la clase del error (nunca su mensaje: puede traer datos). */
+interface MailDelivery {
+  readonly sent: boolean;
+  readonly failure: string | null;
+}
+
 async function sendInvitationMail(
   deps: Pick<CreateInvitationDeps, 'mailer'>,
   message: Parameters<Mailer['sendInvitation']>[0],
   revealLink: boolean,
-): Promise<boolean> {
+): Promise<MailDelivery> {
   if (!revealLink) {
     await deps.mailer.sendInvitation(message);
-    return true;
+    return { sent: true, failure: null };
   }
   try {
     await deps.mailer.sendInvitation(message);
-    return true;
-  } catch {
-    return false;
+    return { sent: true, failure: null };
+  } catch (error) {
+    // Con el enlace pedido un fallo del correo no deshace la invitación, pero deja su causa en la auditoría.
+    return { sent: false, failure: error instanceof Error ? error.name : 'UnknownError' };
   }
 }
 
@@ -135,7 +142,7 @@ async function auditLinkRevealed(
   actorId: UserId,
   invitationId: string,
   requestId: string,
-  emailSent: boolean,
+  delivery: MailDelivery,
 ): Promise<void> {
   const recorded = await audit.record({
     action: 'user.invitation_link_revealed',
@@ -146,7 +153,10 @@ async function auditLinkRevealed(
     reasonCode: null,
     ip: null,
     requestId,
-    metadata: { emailSent },
+    metadata:
+      delivery.failure === null
+        ? { emailSent: delivery.sent }
+        : { emailSent: delivery.sent, emailFailure: delivery.failure },
   });
   // Sin rastro no hay entrega: lanzar revierte la transacción y el enlace nunca sale en la respuesta.
   if (!recorded.ok) throw recorded.error;
@@ -296,7 +306,7 @@ export class CreateInvitation {
 
       // El correo sale antes de confirmar: si falla, no queda una invitación sin enviar (salvo que se
       // haya pedido el enlace: entonces se comparte a mano).
-      const emailSent = await sendInvitationMail(
+      const delivery = await sendInvitationMail(
         this.deps,
         { to: input.email, token, expiresAt, locale: 'es-MX' },
         revealLink,
@@ -313,7 +323,7 @@ export class CreateInvitation {
         metadata: { rank: input.rank, roleCount: input.roleIds.length },
       });
       if (revealLink) {
-        await auditLinkRevealed(audit, actor.id, id, current.requestId, emailSent);
+        await auditLinkRevealed(audit, actor.id, id, current.requestId, delivery);
       }
       return ok({
         id,
@@ -321,7 +331,7 @@ export class CreateInvitation {
         rank: input.rank,
         expiresAt,
         link: revealLink ? buildInvitationLink(this.deps.linkBaseUrl, token) : null,
-        emailSent,
+        emailSent: delivery.sent,
       });
     });
   }
@@ -400,8 +410,18 @@ export class ResendInvitation {
     invitationId: string,
     revealLink: boolean,
   ): Promise<Result<InvitationOutcome, DomainError>> {
-    const { context, uow, authorizer, directory, invitations, primitives, ids, clock, audit } =
-      this.deps;
+    const {
+      context,
+      uow,
+      authorizer,
+      directory,
+      invitations,
+      roles,
+      primitives,
+      ids,
+      clock,
+      audit,
+    } = this.deps;
     return uow.run(async () => {
       await authorizer.require({ permission: 'user.invite' });
       if (revealLink) await authorizer.require({ permission: 'user.invite_link' });
@@ -429,6 +449,34 @@ export class ResendInvitation {
         return err(new DomainError('AUTHZ.CREATION_NOT_ALLOWED', 'Rank not allowed for your role'));
       }
 
+      // Con el enlace, el token llega a quien reenvía y no al invitado: por eso se revalida ahora que quien reenvía
+      // todavía puede otorgar esos roles (pudo perder permisos desde que invitó).
+      if (revealLink && old.roleIds.length > 0) {
+        const requested = await roles.findByIds(old.roleIds);
+        if (requested.length !== new Set(old.roleIds).size) return err(invalidInvitation());
+        const actorPermissions = effectivePermissions(
+          await roles.rolePermissionsOf(actor.id),
+          actor.rank,
+        );
+        for (const role of requested) {
+          const denial = checkRoleAssignment({
+            actorManagesTarget: true,
+            actorPermissions,
+            rolePermissions: role.permissions,
+            targetRank: old.rank,
+          });
+          if (denial !== null) {
+            await authorizer.auditDenial({
+              code: 'AUTHZ.ROLE_ESCALATION',
+              permission: 'user.invite',
+            });
+            return err(
+              new DomainError('AUTHZ.ROLE_ESCALATION', 'Cannot grant permissions you lack'),
+            );
+          }
+        }
+      }
+
       // Primero se revoca la anterior: solo puede haber una pendiente por correo.
       await invitations.revoke(old.id, now);
       const expiresAt = invitationExpiry(now);
@@ -449,7 +497,7 @@ export class ResendInvitation {
         // Se lanza (no se devuelve) para revertir: la anterior no debe quedar revocada sin reemplazo.
         throw new DomainError('INVITATION.CONFLICT', 'A pending invitation already exists');
       }
-      const emailSent = await sendInvitationMail(
+      const delivery = await sendInvitationMail(
         this.deps,
         { to: old.email, token, expiresAt, locale: 'es-MX' },
         revealLink,
@@ -465,14 +513,14 @@ export class ResendInvitation {
         requestId: current.requestId,
         metadata: { rank: old.rank, roleCount: old.roleIds.length },
       });
-      if (revealLink) await auditLinkRevealed(audit, actor.id, id, current.requestId, emailSent);
+      if (revealLink) await auditLinkRevealed(audit, actor.id, id, current.requestId, delivery);
       return ok({
         id,
         email: old.email,
         rank: old.rank as 1 | 2 | 3,
         expiresAt,
         link: revealLink ? buildInvitationLink(this.deps.linkBaseUrl, token) : null,
-        emailSent,
+        emailSent: delivery.sent,
       });
     });
   }

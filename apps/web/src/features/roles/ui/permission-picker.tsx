@@ -1,7 +1,13 @@
 import { Alert, Checkbox } from '@iam/ui';
 import { useId } from 'react';
 
-export type PermissionOption = { id: string; /** Ya traducido. */ label: string };
+export type PermissionOption = {
+  id: string;
+  /** Ya traducido. */
+  label: string;
+  /** Ya traducido: una línea de ayuda bajo la etiqueta, enlazada a la casilla con `aria-describedby`. */
+  help?: string | undefined;
+};
 export type PermissionPickerGroup = {
   id: string;
   /** Ya traducido. */
@@ -87,16 +93,28 @@ export function PermissionPicker({
           <fieldset key={group.id} className="flex flex-col gap-1">
             <legend className="text-xs font-medium uppercase text-text-muted">{group.label}</legend>
             {group.options.map((option) => (
-              <label key={option.id} className="flex min-h-6 items-center gap-2 text-sm text-text">
-                <Checkbox
-                  value={option.id}
-                  checked={selected.includes(option.id)}
-                  onChange={(event) => {
-                    toggle(option.id, event.target.checked);
-                  }}
-                />
-                {option.label}
-              </label>
+              <div key={option.id} className="flex flex-col">
+                <label className="flex min-h-6 items-center gap-2 text-sm text-text">
+                  <Checkbox
+                    value={option.id}
+                    checked={selected.includes(option.id)}
+                    aria-describedby={
+                      option.help !== undefined ? `${base}-${option.id}-help` : undefined
+                    }
+                    onChange={(event) => {
+                      toggle(option.id, event.target.checked);
+                    }}
+                  />
+                  {option.label}
+                </label>
+                {option.help !== undefined ? (
+                  // Fuera de la etiqueta: si no, el nombre accesible de la casilla incluiría la ayuda.
+                  // `ps-8` alinea con el texto de la etiqueta (casilla de 24 px más el hueco de 8 px).
+                  <p id={`${base}-${option.id}-help`} className="ps-8 text-xs text-text-secondary">
+                    {option.help}
+                  </p>
+                ) : null}
+              </div>
             ))}
           </fieldset>
         ))}

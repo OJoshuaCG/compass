@@ -11,6 +11,17 @@ export {
   ROTATION_TASK_DUE_DAYS,
 } from './application/manage-shares.js';
 export type { ManageSharesDeps } from './application/manage-shares.js';
+export { GrantEmergencyAccess } from './application/grant-emergency-access.js';
+export type {
+  EmergencyAccessNoticeQueue,
+  GrantEmergencyAccessDeps,
+} from './application/grant-emergency-access.js';
+export { ManageAccessRequests } from './application/manage-access-requests.js';
+export type {
+  AccessRequestNoticeQueue,
+  ManageAccessRequestsDeps,
+} from './application/manage-access-requests.js';
+export { PgAccessRequestRepository } from './infrastructure/pg-access-request-repository.js';
 export { ManageSavedViews } from './application/manage-saved-views.js';
 export type {
   CreateSavedViewInput,
@@ -80,6 +91,18 @@ export {
 } from './domain/pending-totp-notice.js';
 export { PgPendingTotpNoticeStore } from './infrastructure/pg-pending-totp-notice-store.js';
 export { ManageTotp } from './application/manage-totp.js';
+export { GenerateTotpCode } from './application/generate-totp-code.js';
+export { PgTotpSecretReader } from './infrastructure/pg-totp-secret-reader.js';
+export { RemoteTotpCodeSource } from './infrastructure/remote-totp-code-source.js';
+export { createTotpGeneratorListener } from './infrastructure/totp-generator-server.js';
+export { listenOnPrivateSocket } from './infrastructure/totp-generator-socket.js';
+export type {
+  TotpGeneratorOutcome,
+  TotpGeneratorServerDeps,
+} from './infrastructure/totp-generator-server.js';
+export type { EncryptedTotpSecret, TotpSecretReader } from './application/generate-totp-code.js';
+export type { TotpCodeSource } from './application/ports/totp-code-source.js';
+export { TOTP_SECRET_FIELD } from './domain/totp-secret-field.js';
 export type {
   ExportedTotpSecret,
   IssuedTotpCode,

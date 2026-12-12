@@ -34,6 +34,7 @@ import {
 import type { TelegramIntegrationKind } from '../domain/integration-config.js';
 import { integrationSecretContext } from '../domain/integration-secret-context.js';
 import type { IntegrationRecord, IntegrationRepository } from './ports/integration-repository.js';
+import { recordOrThrow } from './record-or-throw.js';
 import type { TelegramSendResult, TelegramSender } from './ports/telegram-sender.js';
 
 const FIRST_SECRET_VERSION = 1;
@@ -58,13 +59,14 @@ export interface ManageTelegramIntegrationsDeps {
 export interface CreateTelegramIntegrationInput {
   readonly kind: TelegramIntegrationKind;
   readonly name: string;
-  readonly chatId: string;
+  /** Obligatorio en el canal de infraestructura; en el de seguridad no se acepta (cada persona vincula el suyo). */
+  readonly chatId?: string | undefined;
   readonly botToken: string;
 }
 
 export interface UpdateTelegramIntegrationInput {
   readonly name: string;
-  readonly chatId: string;
+  readonly chatId?: string | undefined;
 }
 
 /** Resultado de la prueba: `sent` o el código estable de fallo del adaptador; nunca el texto de Telegram. */
@@ -97,7 +99,8 @@ export class ManageTelegramIntegrations {
 
       const name = normalizeIntegrationName(input.name);
       if (name === null) return invalidInput('name');
-      if (!TELEGRAM_CHAT_ID_PATTERN.test(input.chatId)) return invalidInput('chatId');
+      const chatId = resolveChatId(input.kind, input.chatId);
+      if (!chatId.ok) return chatId;
       if (!TELEGRAM_BOT_TOKEN_PATTERN.test(input.botToken)) return invalidInput('botToken');
       if ((await integrations.findActiveByKind(input.kind)) !== null) {
         return err(
@@ -111,9 +114,18 @@ export class ManageTelegramIntegrations {
       const created = await integrations.insert({
         kind: input.kind,
         name,
-        chatId: input.chatId,
+        chatId: chatId.value,
         createdBy: actorId,
       });
+      if (created === 'conflict') {
+        // Otra persona creó el canal entre la comprobación de arriba y esta escritura.
+        return err(
+          new DomainError(
+            'INTEGRATIONS.CHANNEL_ALREADY_ACTIVE',
+            'An active channel of this kind already exists',
+          ),
+        );
+      }
       await this.storeBotToken(created.id, FIRST_SECRET_VERSION, input.botToken);
       await audit.record({
         action: 'integration.created',
@@ -143,15 +155,16 @@ export class ManageTelegramIntegrations {
 
       const name = normalizeIntegrationName(input.name);
       if (name === null) return invalidInput('name');
-      if (!TELEGRAM_CHAT_ID_PATTERN.test(input.chatId)) return invalidInput('chatId');
+      const chatId = resolveChatId(existing.kind, input.chatId);
+      if (!chatId.ok) return chatId;
 
       const changedFields: string[] = [];
       if (name !== existing.name) changedFields.push('name');
-      if (input.chatId !== existing.chatId) changedFields.push('chatId');
+      if (chatId.value !== existing.chatId) changedFields.push('chatId');
       // Sin cambios no se escribe ni se audita: un evento vacío solo ensucia la bitácora.
       if (changedFields.length === 0) return ok(existing);
 
-      const saved = await integrations.update(existing.id, { name, chatId: input.chatId });
+      const saved = await integrations.update(existing.id, { name, chatId: chatId.value });
       await audit.record({
         action: 'integration.updated',
         actorId,
@@ -226,14 +239,24 @@ export class ManageTelegramIntegrations {
    * Envía un mensaje fijo al chat configurado para comprobar token y chat. Un fallo del envío NO es un error
    * de la operación: se informa en el resultado y se audita; solo configuración faltante responde con `err`.
    */
-  sendTest(integrationId: string): Promise<Result<TestSendOutcome, DomainError>> {
+  async sendTest(integrationId: string): Promise<Result<TestSendOutcome, DomainError>> {
     const { uow, integrations, cipher, sender, audit, context } = this.deps;
-    return uow.run(async () => {
+    // Transacción corta: autoriza, lee y descifra. El bloqueo de la fila termina antes de tocar la red.
+    const prepared = await uow.run(async () => {
       const current = await this.loadManageable(integrationId);
       if (!current.ok) return current;
       const existing = current.value;
       const actorId = this.requireActorId();
 
+      if (existing.kind === 'telegram_security') {
+        // El canal de seguridad no tiene chat: cada destinatario vincula el suyo, no hay a dónde mandar la prueba.
+        return err(
+          new DomainError(
+            'INTEGRATIONS.TEST_NOT_SUPPORTED',
+            'The security channel has no chat to send a test to',
+          ),
+        );
+      }
       const stored = await integrations.findSecret(existing.id, BOT_TOKEN_FIELD);
       if (stored === null || existing.chatId === null) {
         return err(
@@ -251,31 +274,37 @@ export class ManageTelegramIntegrations {
       );
       // Un token que no se abre es un fallo del servicio de llaves, no de la persona: se LANZA.
       if (!opened.ok) throw opened.error;
-
-      let result: TelegramSendResult;
-      try {
-        result = await sender.send({
-          botToken: textDecoder.decode(opened.value),
-          chatId: existing.chatId,
-          text: TEST_MESSAGE_TEXT,
-        });
-      } finally {
-        opened.value.fill(0);
-      }
-      const outcome: TestSendOutcome = result.ok ? 'sent' : result.code;
-      await audit.record({
-        action: 'integration.test_sent',
+      const botToken = textDecoder.decode(opened.value);
+      opened.value.fill(0);
+      return ok({
+        integrationId: existing.id,
+        kind: existing.kind,
         actorId,
+        botToken,
+        chatId: existing.chatId,
+      });
+    });
+    if (!prepared.ok) return prepared;
+    const { botToken, chatId } = prepared.value;
+
+    // Sin transacción abierta: DNS, TCP y TLS pueden tardar decenas de segundos y no deben retener una conexión
+    // del pool ni el bloqueo de la integración (ADR 0047, enmienda del SMTP).
+    const result = await sender.send({ botToken, chatId, text: TEST_MESSAGE_TEXT });
+    const outcome: TestSendOutcome = result.ok ? 'sent' : result.code;
+    await uow.run(() =>
+      recordOrThrow(audit, {
+        action: 'integration.test_sent',
+        actorId: prepared.value.actorId,
         targetType: AUDIT_TARGET_TYPE,
-        targetId: existing.id,
+        targetId: prepared.value.integrationId,
         outcome: result.ok ? 'success' : 'failure',
         reasonCode: result.ok ? null : result.code,
         ip: null,
         requestId: context.current().requestId,
-        metadata: { kind: existing.kind, outcome },
-      });
-      return ok(outcome);
-    });
+        metadata: { kind: prepared.value.kind, outcome },
+      }),
+    );
+    return ok(outcome);
   }
 
   /**
@@ -340,4 +369,19 @@ export class ManageTelegramIntegrations {
 /** Solo el nombre del campo inválido; nunca su valor (puede ser el token o un dato personal). */
 function invalidInput(field: string): Result<never, DomainError> {
   return err(new DomainError('VALIDATION.FAILED', 'Invalid integration input', { field }));
+}
+
+/**
+ * El chat del canal: obligatorio y con forma válida en infraestructura; en seguridad no existe (cada persona
+ * vincula el suyo con un código, ADR 0047) y mandarlo es un error, no se ignora en silencio.
+ */
+function resolveChatId(
+  kind: TelegramIntegrationKind,
+  chatId: string | undefined,
+): Result<string | null, DomainError> {
+  if (kind === 'telegram_security') {
+    return chatId === undefined ? ok(null) : invalidInput('chatId');
+  }
+  if (chatId === undefined || !TELEGRAM_CHAT_ID_PATTERN.test(chatId)) return invalidInput('chatId');
+  return ok(chatId);
 }

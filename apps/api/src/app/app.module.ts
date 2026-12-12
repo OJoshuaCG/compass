@@ -50,6 +50,8 @@ import {
   ListRotationTasks,
   ManageCredentials,
   ManageShares,
+  GrantEmergencyAccess,
+  ManageAccessRequests,
   ImportCredentials,
   ManageTotp,
 } from '../modules/vault/index.js';
@@ -57,8 +59,12 @@ import {
   AccountsController,
   PlatformsController,
 } from '../modules/vault/interface/accounts.controller.js';
+import { AccessRequestsController } from '../modules/vault/interface/access-requests.controller.js';
 import { SavedViewsController } from '../modules/vault/interface/saved-views.controller.js';
-import { AccountSharesController } from '../modules/vault/interface/shares.controller.js';
+import {
+  AccountEmergencyAccessController,
+  AccountSharesController,
+} from '../modules/vault/interface/shares.controller.js';
 import {
   AccountCredentialsController,
   AccountHealthController,
@@ -87,12 +93,14 @@ import { InboundMailPreviewController } from '../modules/inbound-codes/interface
 import { InboundResetsController } from '../modules/inbound-codes/interface/inbound-resets.controller.js';
 import { InboundViewSharesController } from '../modules/inbound-codes/interface/inbound-view-shares.controller.js';
 import {
+  ManageAlertRecipients,
   ManageAlertSettings,
   ManageSmtpSettings,
   ManageTelegramIntegrations,
 } from '../modules/integrations/index.js';
 import { SmtpSettingsController } from '../modules/integrations/interface/smtp-settings.controller.js';
 import { AlertSettingsController } from '../modules/integrations/interface/alert-settings.controller.js';
+import { SecurityRecipientsController } from '../modules/integrations/interface/security-recipients.controller.js';
 import { IntegrationsController } from '../modules/integrations/interface/integrations.controller.js';
 import { CsrfGuard } from '../shared/http/csrf.guard.js';
 import { RateLimitGuard } from '../shared/http/rate-limit.guard.js';
@@ -154,6 +162,8 @@ export class AppModule {
         useValue: container.getCredentialHealthSummary,
       },
       { provide: ManageShares, useValue: container.manageShares },
+      { provide: GrantEmergencyAccess, useValue: container.grantEmergencyAccess },
+      { provide: ManageAccessRequests, useValue: container.manageAccessRequests },
       { provide: ImportCredentials, useValue: container.importCredentials },
       { provide: ManageTotp, useValue: container.manageTotp },
       { provide: ListInboundDirectory, useValue: container.listInboundDirectory },
@@ -166,6 +176,7 @@ export class AppModule {
         provide: ManageInboundSourceConnection,
         useValue: container.manageInboundSourceConnection,
       },
+      { provide: ManageAlertRecipients, useValue: container.manageAlertRecipients },
       { provide: ManageAlertSettings, useValue: container.manageAlertSettings },
       { provide: ManageSmtpSettings, useValue: container.manageSmtpSettings },
       { provide: ManageTelegramIntegrations, useValue: container.manageTelegramIntegrations },
@@ -198,6 +209,8 @@ export class AppModule {
         CredentialHealthSummaryController,
         RotationTasksController,
         AccountSharesController,
+        AccountEmergencyAccessController,
+        AccessRequestsController,
         CredentialsController,
         CredentialImportController,
         TotpController,
@@ -212,6 +225,7 @@ export class AppModule {
         IntegrationsController,
         SmtpSettingsController,
         AlertSettingsController,
+        SecurityRecipientsController,
       ],
       providers,
     };

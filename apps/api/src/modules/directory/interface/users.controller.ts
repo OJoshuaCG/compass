@@ -2,6 +2,7 @@ import {
   DIRECTORY_SORT_FIELDS,
   changeRankRequestSchema,
   pageQuerySchema,
+  resetFactorsRequestSchema,
   safeText,
   transferManagerRequestSchema,
 } from '@iam/contracts';
@@ -10,6 +11,7 @@ import type {
   DirectoryUser,
   ManagedUser,
   RankChangeResponse,
+  ResetFactorsRequest,
   TransferManagerRequest,
 } from '@iam/contracts';
 import { Body, Controller, Get, HttpCode, Param, Post, Query } from '@nestjs/common';
@@ -79,6 +81,20 @@ export class UsersController {
   @HttpCode(204)
   async deactivate(@Param('id', new ZodValidationPipe(idSchema)) id: string): Promise<void> {
     unwrap(await this.manageUsers.deactivate(asUserId(id)));
+  }
+
+  /**
+   * Restablece los factores de una persona que perdió todo (AU-13). Reautenticación y motivo escrito. NO lleva
+   * `@Idempotent()`: repetirla no debe reproducir una respuesta guardada sin volver a autorizar; la repetición
+   * sobre alguien ya en `invited` simplemente vuelve a restablecer (y queda auditada).
+   */
+  @Post(':id/factors/reset')
+  @HttpCode(204)
+  async resetFactors(
+    @Param('id', new ZodValidationPipe(idSchema)) id: string,
+    @Body(new ZodValidationPipe(resetFactorsRequestSchema)) body: ResetFactorsRequest,
+  ): Promise<void> {
+    unwrap(await this.manageUsers.resetFactors(asUserId(id), body.reason));
   }
 
   @Post(':id/sessions/revoke')

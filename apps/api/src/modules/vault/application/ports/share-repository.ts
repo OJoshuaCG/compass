@@ -26,6 +26,8 @@ export interface NewShare {
   readonly level: ShareLevel;
   readonly expiresAt: Date | null;
   readonly grantedBy: UserId;
+  /** Motivo escrito (acceso de emergencia); las comparticiones normales no lo llevan. */
+  readonly reason?: string;
 }
 
 /** Una credencial de la cuenta que la persona reveló mientras tenía acceso. */
@@ -64,6 +66,15 @@ export interface ShareRepository {
     now: Date,
     limit: number,
   ): Promise<{ readonly total: number; readonly rows: readonly GrantedShareSummary[] }>;
+  /**
+   * Personas ACTIVAS que gestionan la cuenta hoy: las que tienen MANAGE vigente por compartición directa o por un
+   * grupo NO archivado (igual que la vista `effective_access`), sin contar a `excludeUserId`. A ellas se avisa de un acceso de emergencia.
+   */
+  listLiveManagerIds(
+    accountId: string,
+    now: Date,
+    excludeUserId: string,
+  ): Promise<readonly UserId[]>;
   findViewById(accountId: string, shareId: string): Promise<ShareView | null>;
   /**
    * La compartición sin revocar de ese destinatario, aunque ya haya vencido: el índice único parcial

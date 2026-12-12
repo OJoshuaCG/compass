@@ -12,3 +12,6 @@ odd
 
 # Página estática de presentación (GitHub Pages): se edita a mano, sin pasar por Prettier
 site
+
+# Salida del grafo de código que genera la herramienta graphify (ignorada por git): no es parte del proyecto
+graphify-out

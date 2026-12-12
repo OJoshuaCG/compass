@@ -53,13 +53,14 @@ export function createNodeHttpsTransport(
   return (transportRequest: TransportRequest): Promise<TransportResponse> =>
     new Promise<TransportResponse>((resolve, reject) => {
       let isSettled = false;
-      // `fail` y `succeed` solo se invocan desde el temporizador y los eventos de la petición, es decir,
-      // después de que `deadlineTimer` y `clientRequest` ya existen.
+      // La petición puede no existir todavía cuando algo falla: `https.request` lanza de forma síncrona con un
+      // valor de encabezado que Node rechaza, y el temporizador ya corre. Por eso es opcional y `fail` lo cubre.
+      let clientRequest: ClientRequest | undefined;
       const fail = (code: TransportFailureCode): void => {
         if (isSettled) return;
         isSettled = true;
         clearTimeout(deadlineTimer);
-        clientRequest.destroy();
+        clientRequest?.destroy();
         reject(new TransportFailure(code));
       };
 
@@ -101,7 +102,7 @@ export function createNodeHttpsTransport(
         fail('TIMEOUT');
       }, transportRequest.timeoutMs);
 
-      const clientRequest: ClientRequest = requestFunction(options, (response: IncomingMessage) => {
+      const handleResponse = (response: IncomingMessage): void => {
         const receivedChunks: Buffer[] = [];
         let receivedBytes = 0;
 
@@ -122,7 +123,16 @@ export function createNodeHttpsTransport(
         response.on('error', () => {
           fail('NETWORK_ERROR');
         });
-      });
+      };
+
+      try {
+        clientRequest = requestFunction(options, handleResponse);
+      } catch {
+        // Un valor que Node no acepta (por ejemplo, un carácter fuera de Latin-1 en un encabezado) no debe dejar el
+        // temporizador vivo: caería después sobre una petición que nunca existió.
+        fail('NETWORK_ERROR');
+        return;
+      }
 
       clientRequest.on('error', () => {
         fail('NETWORK_ERROR');

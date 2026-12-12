@@ -10,6 +10,7 @@ import {
   KeyRound,
   PlatformTile,
   RowActionsMenu,
+  ShieldAlert,
   Share2,
   SquarePen,
   StatusBadge,
@@ -83,6 +84,11 @@ export type AccountsTableProps = {
   canArchive: (account: Account) => boolean;
   onEdit: (account: Account) => void;
   onArchive: (account: Account) => void;
+  /**
+   * Solo en el inventario: pedir el acceso de emergencia a una cuenta (COD-14). Si no se pasa, el inventario no
+   * ofrece acciones. Lo pasa el container solo a quien tiene `vault.emergency_access`; el servidor decide siempre.
+   */
+  onEmergencyAccess?: ((account: AccountListItem) => void) | undefined;
   /** Hay una recarga en curso conservando las filas anteriores. */
   refreshing: boolean;
   paging: TablePaging;
@@ -117,6 +123,7 @@ export function AccountsTable({
   canArchive,
   onEdit,
   onArchive,
+  onEmergencyAccess,
   refreshing,
   paging,
   toolbar,
@@ -218,6 +225,23 @@ export function AccountsTable({
         };
 
   const isInventory = variant === 'inventory';
+
+  const renderInventoryActions = (row: AccountListItem) => (
+    <RowActionsMenu
+      label={t('action.menuLabel', { name: row.displayName })}
+      items={[
+        {
+          id: 'emergency',
+          label: t('action.emergencyAccess'),
+          tone: 'danger' as const,
+          icon: <ShieldAlert className="size-4" />,
+          onSelect: () => {
+            onEmergencyAccess?.(row);
+          },
+        },
+      ]}
+    />
+  );
 
   const renderRowActions = (row: AccountListItem) => {
     const name = row.displayName;
@@ -358,8 +382,12 @@ export function AccountsTable({
       }
       errorState={{ message: errorMessage, onRetry }}
       expansion={expansion}
-      // El inventario no ofrece acciones: no da acceso a las cuentas que lista.
-      {...(isInventory ? {} : { rowActions: renderRowActions })}
+      // El inventario no da acceso a las cuentas que lista: su única acción es pedir el acceso de emergencia.
+      {...(isInventory
+        ? onEmergencyAccess === undefined
+          ? {}
+          : { rowActions: renderInventoryActions }
+        : { rowActions: renderRowActions })}
     />
   );
 }

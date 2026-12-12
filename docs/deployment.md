@@ -56,7 +56,7 @@ Lo hace quien administra el servidor, **en el servidor**, con el usuario del sis
    sudo -u postgres createdb --owner=compass_admin --encoding=UTF8 --template=template0 compass
    ```
 
-   `compass_admin` es dueño de la base y tiene `CREATEROLE`: basta para `local:bootstrap` sin darle poder sobre el resto del clúster. No uses el rol `postgres` en las cadenas de conexión: en una instalación estándar solo entra por el socket local (`peer`), no por red.
+   `compass_admin` es dueño de la base y tiene `CREATEROLE`: basta para `db:setup` sin darle poder sobre el resto del clúster. No uses el rol `postgres` en las cadenas de conexión: en una instalación estándar solo entra por el socket local (`peer`), no por red.
 
 2. Haz que PostgreSQL escuche en la interfaz por la que llegas desde tu equipo (por ejemplo, la IP del servidor en tu VPN), nunca en todas (`*`). En Debian y Ubuntu ponlo en un archivo propio dentro de `/etc/postgresql/<versión>/main/conf.d/`; en Fedora y RHEL, en `postgresql.conf` dentro del directorio de datos:
 
@@ -86,7 +86,7 @@ Lo hace quien administra el servidor, **en el servidor**, con el usuario del sis
 
 4. Abre el puerto 5432 en el firewall del servidor solo para tu IP o para la interfaz de la VPN.
 
-**Resultado esperado:** desde tu equipo, `pnpm local:bootstrap` (paso 2 de la ruta rápida) termina sin errores. Si falla, busca el mensaje en [Si algo falla](#si-algo-falla).
+**Resultado esperado:** desde tu equipo, `pnpm db:setup` (paso 3 de la ruta rápida) termina sin errores. Si falla, busca el mensaje en [Si algo falla](#si-algo-falla).
 
 ### Ruta rápida
 
@@ -97,15 +97,8 @@ Lo hace quien administra el servidor, **en el servidor**, con el usuario del sis
    cp .env.example .env.local
    ```
 
-2. Crea los roles (una vez por servidor; es idempotente): `pnpm local:bootstrap`.
-3. Dales login a los dos roles que inician sesión, con contraseñas generadas, desde una sesión de administrador (`psql` u otro cliente):
-
-   ```sql
-   ALTER ROLE iam_migrator LOGIN PASSWORD '<contraseña-generada>';
-   ALTER ROLE iam_app LOGIN PASSWORD '<contraseña-generada>';
-   ```
-
-   Pon la de `iam_migrator` en `MIGRATION_DATABASE_URL` de `.env.setup.local` y la de `iam_app` en `DATABASE_URL` de `.env.local`.
+2. Genera las contraseñas de `iam_migrator` e `iam_app` (por ejemplo `openssl rand -base64 24`) y ponlas en `IAM_MIGRATOR_PASSWORD` e `IAM_APP_PASSWORD` de `.env.setup.local`.
+3. Prepara los usuarios de la base (crea los roles y les da login con esas contraseñas; se puede repetir): `pnpm db:setup`. Después pon la de `iam_migrator` en `MIGRATION_DATABASE_URL` de `.env.setup.local` y la de `iam_app` en `DATABASE_URL` de `.env.local`.
 
 4. Aplica las migraciones: `pnpm local:migrate`. Repítelo cada vez que bajes cambios con migraciones nuevas.
 5. Da de alta la organización de pruebas (una vez): `pnpm local:provision`. Imprime **una sola vez** la contraseña inicial de la Raíz y ocho códigos de emergencia; cópialos antes de cerrar la terminal.
@@ -118,7 +111,8 @@ Lo hace quien administra el servidor, **en el servidor**, con el usuario del sis
 
 | Script | Lee | Conecta como | Cuándo |
 | --- | --- | --- | --- |
-| `local:bootstrap` | `.env.setup.local` (`DATABASE_URL`) | Administrador | Una vez por servidor |
+| `db:setup` | `.env.setup.local` (`DATABASE_URL`, `IAM_*_PASSWORD`) | Administrador | Una vez por servidor y al rotar una contraseña |
+| `local:bootstrap` | `.env.setup.local` (`DATABASE_URL`) | Administrador | Solo crea los roles, sin login; lo cubre `db:setup` |
 | `local:migrate` | `.env.setup.local` (`MIGRATION_DATABASE_URL`) | `iam_migrator` | Tras bajar migraciones nuevas |
 | `local:provision` | `.env.setup.local` (`PROVISION_DATABASE_URL`, `ORG_*`, `ROOT_*`) | Administrador | Una vez por organización |
 | `local:api` | `.env.local` | `iam_app` | Cada vez que trabajas |
@@ -163,9 +157,12 @@ Esta ruta se armó a partir del código y de `pnpm stack`; todavía **no se ha e
 | PostgreSQL | Servidor dedicado, fuera de Dokploy | Por provisionar |
 | Claves (KEK) | AWS KMS (`KMS_ADAPTER=aws`, [ADR 0020](adr/0020-reference-cloud-aws.md)) | Adaptador listo; **no probado contra AWS real**. La API comprueba el acceso a la clave al arrancar y no arranca si falla (ver la sonda de arranque en [`backend.md`](backend.md) §6) |
 | Correo | SMTP del dominio de la organización | Ver [configurar correo](runbooks/configure-mail.md) |
+| Generador de códigos TOTP (`totp-generator`) | Una segunda aplicación de Dokploy con **la misma imagen** y el comando `node apps/api/dist/main.totp-generator.js`; comparte con la API un volumen donde crea su socket Unix. Rol de base de datos y credencial de KMS propios (`TOTP_GENERATOR_MODE=remote`) | **Opcional y apagado** desde el [ADR 0054](adr/0054-totp-codes-in-api-process-again.md): por defecto la API genera los códigos. Ver su [runbook](runbooks/totp-generator.md) |
 | Sondeo de correo entrante (`inbound-poll`) | Proceso periódico aparte, programado desde el anfitrión; el contenedor solo arranca la API (`docker/start.sh` ejecuta `main.http.js`) | Opcional, solo si se usan los códigos entrantes. Entorno y rol propios; ver [programar el sondeo](runbooks/inbound-poll.md). **Sin ensayar contra un servidor IMAP real** |
 | Purga de datos temporales (`purge-expired`) | Proceso periódico aparte, programado desde el anfitrión (cada hora, minuto 17); no corre dentro del contenedor | Ops debe programarlo; ver [programar la purga](runbooks/purge-expired.md) |
 | Aviso de eventos en cuarentena (`check-quarantined-events`) | Proceso periódico aparte, programado desde el anfitrión (por ejemplo cada 15 minutos); mismo archivo de entorno que la purga (`DATABASE_URL`, rol `iam_app`) | Ops debe programarlo (`node apps/api/dist/main.check-quarantined-events.js`). Encola la alerta a la Raíz, máximo una por día y organización; **la entrega depende de que la API corra con `OUTBOX_WORKER_ENABLED=true`**. No detecta una API o una base de datos caídas: en ese caso no hay quien entregue el aviso |
+| Vigilante de señales de operación (`check-operational-signals`) | Proceso periódico aparte, programado desde el anfitrión **cada 5 minutos**; mismo archivo de entorno que la purga (`DATABASE_URL`, rol `iam_app`) | Ops debe programarlo (`node apps/api/dist/main.check-operational-signals.js`). Alerta a la Raíz de picos de ingresos fallidos y de negaciones, desfase del reloj y rotaciones vencidas; `verify-audit-chain` alerta además de una cadena rota. **La entrega depende de `OUTBOX_WORKER_ENABLED=true`**. Ver el [runbook](runbooks/operational-signals.md). **Sin ensayar** |
+| Vinculación de Telegram de los destinatarios (`link-telegram-recipients`) | Proceso periódico aparte, programado desde el anfitrión **cada minuto**; mismo archivo de entorno que `reencrypt` (`DATABASE_URL`, rol `iam_app`, y el KMS para abrir el token del bot) | Ops debe programarlo (`node apps/api/dist/main.link-telegram-recipients.js`). Consulta al bot de seguridad solo donde alguien espera un código; sin webhook ni ruta pública nueva. Ver el [runbook](runbooks/telegram-recipient-linking.md). **Sin ensayar** |
 | Ancla diaria de la auditoría (`anchor-audit`) | Proceso periódico aparte, **una vez al día**, programado desde el anfitrión; escribe en un bucket aparte de Wasabi con Object Lock (modo de cumplimiento, 2 años). Variables propias `AUDIT_ANCHOR_S3_*` en el mismo archivo de entorno de la API | **Ops todavía tiene que crear y verificar el bucket real y programar el cron**; ver [programar el ancla](runbooks/anchor-audit.md). Si falla, alerta a la Raíz por el outbox |
 | Verificación diaria del ancla (`verify-audit-anchors`) | Proceso periódico aparte, **una vez al día, después de `anchor-audit`**, programado desde el anfitrión; solo lee. Variables `AUDIT_ANCHOR_S3_*` del ancla y una credencial propia de **solo lectura** `AUDIT_ANCHOR_VERIFY_S3_*` en el mismo archivo de entorno de la API | Ops debe programarlo; ver [programar la verificación](runbooks/verify-audit-anchors.md) |
 | Respaldos de la base | Servidor dedicado | `pg_dump` cada hora a Wasabi (RPO de 1 h, RTO de 4 h; decidido el 2026-11-04). El trabajo programado y la retención: **por definir** (`TODO.md` OPS-3) |
@@ -194,21 +191,29 @@ Después abre `http://<ip-del-servidor>:3000` y crea la cuenta de administració
 
 Detalle de los roles en [`database.md`](database.md) §3.
 
-1. Con una conexión de administrador del clúster, crea la base y ejecuta el `bootstrap` de roles (idempotente):
+1. Crea la base. Con una conexión de administrador del clúster (o dueño de la base con `CREATEROLE`), un solo comando crea los cinco roles y da `LOGIN` y contraseña a los que inician sesión. Las contraseñas salen de variables de entorno, generadas y guardadas en tu gestor de secretos:
 
    ```bash
    pnpm --filter @iam/db build
-   DATABASE_URL='postgres://<admin>@<host>/<base>' node db/dist/cli.js bootstrap
+   DATABASE_URL='postgres://<admin>@<host>/<base>' \
+   IAM_MIGRATOR_PASSWORD='<secreto>' IAM_APP_PASSWORD='<secreto>' \
+   node db/dist/cli.js setup
    ```
 
-2. Los roles `iam_migrator` e `iam_app` se crean **sin login**. Asígnales `LOGIN` y una contraseña generada, guardada en tu gestor de secretos (`iam_auth_reader` no inicia sesión nunca). El `bootstrap` también crea `iam_inbound_worker`, el rol del sondeo de correo entrante: también nace sin login, y solo necesita `LOGIN` si vas a programar `inbound-poll` (ver su [runbook](runbooks/inbound-poll.md)):
+   O, desde tu equipo con `.env.setup.local`, `pnpm db:setup`. Es idempotente: repetirlo con otra contraseña la rota.
 
-   ```sql
-   ALTER ROLE iam_migrator LOGIN PASSWORD '<secreto>';
-   ALTER ROLE iam_app LOGIN PASSWORD '<secreto>';
-   -- Solo si programas el sondeo de correo entrante:
-   ALTER ROLE iam_inbound_worker LOGIN PASSWORD '<secreto>';
-   ```
+2. Qué roles inician sesión:
+
+   | Rol | Variable | Cuándo |
+   | --- | --- | --- |
+   | `iam_migrator` | `IAM_MIGRATOR_PASSWORD` | Siempre (obligatoria) |
+   | `iam_app` | `IAM_APP_PASSWORD` | Siempre (obligatoria) |
+   | `iam_inbound_worker` | `IAM_INBOUND_WORKER_PASSWORD` | Solo si programas `inbound-poll` ([runbook](runbooks/inbound-poll.md)) |
+   | `iam_totp_generator` | `IAM_TOTP_GENERATOR_PASSWORD` | Solo si activas el generador aparte, opcional desde el [ADR 0054](adr/0054-totp-codes-in-api-process-again.md) ([runbook](runbooks/totp-generator.md)) |
+
+   Sin su variable, un rol opcional se crea igual (sin login si es nuevo; si ya tenía login, lo conserva): `iam_totp_generator` **tiene que existir** porque la migración `0051` falla sin él. `iam_auth_reader` no inicia sesión nunca. En un despliegue que ya existía, ejecuta `setup` (o al menos `bootstrap`) antes de migrar.
+
+   La contraseña llega al servidor dentro de la sentencia `ALTER ROLE`, igual que si la escribieras a mano, así que puede quedar en su registro: si `log_statement` está en `ddl` o `all`, o si la sentencia falla (por omisión `log_min_error_statement = error` registra la sentencia completa; por ejemplo, un administrador con `CREATEROLE` que no tiene `ADMIN OPTION` sobre roles que creó otro). Revisa esa configuración antes de correrlo y, si falló, rota la contraseña.
 
 3. Restringe `pg_hba.conf` y el firewall para que solo entre el servidor de Dokploy, y exige TLS.
 
@@ -248,6 +253,7 @@ El arranque lo hace [`docker/start.sh`](../docker/start.sh), que también atiend
    | `AWS_KMS_KEY_ID`, `AWS_REGION` | Id, ARN o alias de la clave y su región |
    | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | Del usuario IAM con permisos mínimos (las lee el SDK de AWS, no la app) |
    | `MAIL_TRANSPORT` | `smtp`, con `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURITY`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM`. Desde el 2026-11-17 son el **respaldo**: cada organización puede configurar su propio servidor en `/alerts` (ADR 0047) y solo los correos sin organización o de organizaciones sin servidor propio salen por estas variables. Producción sigue exigiéndolas |
+   | `TOTP_GENERATOR_MODE`, `TOTP_GENERATOR_SOCKET_PATH` | Sin definir: la API genera los códigos TOTP ella misma ([ADR 0054](adr/0054-totp-codes-in-api-process-again.md)). Solo con el generador aparte, opcional: `remote` y la ruta de su socket. Ver el [runbook](runbooks/totp-generator.md) |
    | `TRUST_PROXY` | Ver 2.8 |
    | `WEBAUTHN_RP_NAME`, `LOG_LEVEL`, `DB_POOL_MAX` | Opcionales (ver `apps/api/src/app/config.ts`) |
    | `OUTBOX_WORKER_ENABLED`, `OUTBOX_POLL_INTERVAL_MS` | Opcionales; el publicador del outbox está apagado por defecto (ver `docs/backend.md` §6.5). **Con él apagado no sale el aviso por correo a la Raíz cuando alguien revela un restablecimiento de códigos entrantes**: el aviso viaja por el outbox. Si usas los códigos entrantes, pon `OUTBOX_WORKER_ENABLED=true`. **Lo mismo vale para las alertas de infraestructura a la Raíz** (por ejemplo, que `anchor-audit` no pudo anclar una organización): sin el publicador, nunca salen |

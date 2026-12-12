@@ -24,7 +24,8 @@ export interface StoredIntegrationSecret {
 export interface NewIntegration {
   readonly kind: TelegramIntegrationKind;
   readonly name: string;
-  readonly chatId: string;
+  /** `null` en el canal de seguridad: el chat es de cada destinatario, no del canal. */
+  readonly chatId: string | null;
   readonly createdBy: string;
 }
 
@@ -34,10 +35,14 @@ export interface IntegrationRepository {
   findActiveByKind(kind: TelegramIntegrationKind): Promise<IntegrationRecord | null>;
   /** Las integraciones de esos tipos, activas primero y luego por fecha. */
   listByKinds(kinds: readonly TelegramIntegrationKind[]): Promise<readonly IntegrationRecord[]>;
-  insert(integration: NewIntegration): Promise<IntegrationRecord>;
+  /**
+   * Crea la integración. Devuelve `'conflict'` si otra se volvió el canal activo de ese tipo entre la comprobación
+   * y la escritura (índice único parcial): así una carrera responde como un canal ya activo, no como un 500.
+   */
+  insert(integration: NewIntegration): Promise<IntegrationRecord | 'conflict'>;
   update(
     integrationId: string,
-    changes: { readonly name: string; readonly chatId: string },
+    changes: { readonly name: string; readonly chatId: string | null },
   ): Promise<IntegrationRecord>;
   archive(integrationId: string, archivedAt: Date): Promise<IntegrationRecord>;
   findSecret(

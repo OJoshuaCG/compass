@@ -17,6 +17,13 @@
  * - Bajar de rango quita en la misma transacción los roles que exceden el nuevo tope (y asigna la
  *   plantilla del rango si no queda ninguno y quien actúa tiene todos sus permisos); las comparticiones que la persona otorgó no se revocan,
  *   solo se informan, con detalle únicamente para quien tiene permiso sobre la bóveda. Subir de rango exige un motivo, que va a la auditoría.
+ * - Restablecer los factores (AU-13) la hace solo quien tiene a la persona en su subárbol (su responsable o la
+ *   Raíz), con reautenticación y un motivo escrito; nunca sobre la Raíz (usa los códigos de emergencia) ni sobre
+ *   alguien suspendido o dado de baja (es una decisión deliberada). Quita todos sus factores, cierra sus sesiones y
+ *   la deja en `invited`, de modo que entra con su contraseña y registra uno nuevo; sus comparticiones no se tocan.
+ *   A diferencia de suspender o dar de baja, NO se niega al último Administrador activo: dejarlo sin salida si
+ *   perdió sus factores sería peor, y la persona sigue pudiendo entrar con su contraseña (decisión por defecto,
+ *   anotada para la persona dueña).
  * - Toda acción exitosa escribe su auditoría en la misma transacción.
  */
 import type { ErrorCode, Permission } from '@iam/contracts';
@@ -94,6 +101,16 @@ export interface InvitationRevoker {
   revokePendingOfUser(userId: UserId, at: Date): Promise<void>;
 }
 
+/** Quita todos los factores de una persona (app, llaves de acceso y códigos), implementado por identidad. */
+export interface FactorsRevoker {
+  revokeAllOfUser(userId: UserId, at: Date): Promise<void>;
+}
+
+/** Aviso a la persona de que le restablecieron los factores; se escribe en el outbox en la misma transacción. */
+export interface FactorsResetNoticeQueue {
+  enqueue(notice: { readonly userId: UserId; readonly occurredAt: Date }): Promise<void>;
+}
+
 export interface ManageUsersDeps {
   readonly context: RequestContextReader;
   readonly uow: UnitOfWork;
@@ -101,6 +118,8 @@ export interface ManageUsersDeps {
   readonly directory: UserDirectory;
   readonly sessions: SessionRevoker;
   readonly invitations: InvitationRevoker;
+  readonly factors: FactorsRevoker;
+  readonly factorsResetNotices: FactorsResetNoticeQueue;
   readonly roles: AssignedRoleRevoker;
   readonly sharedBy: SharedByLister;
   readonly rankChangeNotices: RankChangeNoticeQueue;
@@ -192,6 +211,35 @@ export class ManageUsers {
         at,
       });
       await this.recordOffboarding(target.id, reassigned, offboarded, startedAt);
+      return ok(undefined);
+    });
+  }
+
+  /**
+   * Restablece los factores de una persona que perdió todo (AU-13). El motor exige `user.reset_factors`, la
+   * reautenticación reciente y que la persona esté en el subárbol de quien actúa. El motivo viaja recortado a la
+   * auditoría, no al correo.
+   */
+  resetFactors(targetId: UserId, reason: string): Promise<Outcome> {
+    return this.deps.uow.run(async () => {
+      await this.deps.directory.lockHierarchy();
+      const target = await this.authorizeOn('user.reset_factors', targetId);
+      // Suspender o dar de baja es una decisión deliberada: restablecer factores no debe deshacerla. Es una negación
+      // y se audita como tal.
+      if (target.status !== 'active' && target.status !== 'invited') {
+        return this.refuse(
+          'USER.INVALID_STATE',
+          'user.reset_factors',
+          target.id,
+          'The user is not in a state that allows this action',
+        );
+      }
+      const at = this.deps.clock.now();
+      await this.deps.factors.revokeAllOfUser(target.id, at);
+      await this.deps.directory.setStatus(target.id, 'invited');
+      await this.deps.sessions.revokeAllOfUser(target.id, at);
+      await this.deps.factorsResetNotices.enqueue({ userId: target.id, occurredAt: at });
+      await this.record('user.factors_reset', target.id, { reason: reason.trim() });
       return ok(undefined);
     });
   }

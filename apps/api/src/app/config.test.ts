@@ -84,6 +84,8 @@ describe('loadConfig', () => {
         KMS_ADAPTER: 'aws',
         AWS_KMS_KEY_ID: 'alias/iam',
         AWS_REGION: 'us-east-1',
+        TOTP_GENERATOR_MODE: 'remote',
+        TOTP_GENERATOR_SOCKET_PATH: '/run/totp/generator.sock',
         ...completeSmtp,
       });
 
@@ -210,6 +212,62 @@ describe('loadConfig', () => {
 
     it('refuses an unknown signing algorithm', () => {
       expect(() => loadConfig({ OIDC_ID_TOKEN_ALG: 'none' })).toThrow(/OIDC_ID_TOKEN_ALG/);
+    });
+  });
+
+  describe('TOTP code generator (COD-4, ADR 0053)', () => {
+    const productionBase = {
+      NODE_ENV: 'production',
+      KMS_ADAPTER: 'aws',
+      AWS_KMS_KEY_ID: 'alias/iam',
+      AWS_REGION: 'us-east-1',
+      MAIL_TRANSPORT: 'smtp',
+      SMTP_HOST: 'smtp.example.test',
+      MAIL_FROM: 'compass@example.test',
+    };
+
+    it('generates the codes in the API process outside production, by default', () => {
+      const config = loadConfig({});
+
+      expect(config.TOTP_GENERATOR_MODE).toBe('in-process');
+      expect(config.TOTP_GENERATOR_TIMEOUT_MS).toBe(3000);
+    });
+
+    // SENSIBLE (revisión humana): ADR 0054, en producción la API genera los códigos ella misma salvo que se elija
+    // `remote`; antes (ADR 0053) se negaba a arrancar sin el generador aparte.
+    it('generates the codes in the API process in production, by default', () => {
+      expect(loadConfig(productionBase).TOTP_GENERATOR_MODE).toBe('in-process');
+      expect(
+        loadConfig({ ...productionBase, TOTP_GENERATOR_MODE: 'in-process' }).TOTP_GENERATOR_MODE,
+      ).toBe('in-process');
+    });
+
+    it('needs the socket path with the remote mode', () => {
+      expect(() => loadConfig({ ...productionBase, TOTP_GENERATOR_MODE: 'remote' })).toThrow(
+        /TOTP_GENERATOR_SOCKET_PATH/,
+      );
+      expect(() => loadConfig({ TOTP_GENERATOR_MODE: 'remote' })).toThrow(
+        /TOTP_GENERATOR_SOCKET_PATH/,
+      );
+    });
+
+    it('starts in production with the remote generator', () => {
+      const config = loadConfig({
+        ...productionBase,
+        TOTP_GENERATOR_MODE: 'remote',
+        TOTP_GENERATOR_SOCKET_PATH: '/run/totp/generator.sock',
+      });
+
+      expect(config.TOTP_GENERATOR_MODE).toBe('remote');
+    });
+
+    it('bounds the timeout the API waits for the generator', () => {
+      expect(() => loadConfig({ TOTP_GENERATOR_TIMEOUT_MS: '10' })).toThrow(
+        /TOTP_GENERATOR_TIMEOUT_MS/,
+      );
+      expect(() => loadConfig({ TOTP_GENERATOR_TIMEOUT_MS: '999999' })).toThrow(
+        /TOTP_GENERATOR_TIMEOUT_MS/,
+      );
     });
   });
 });

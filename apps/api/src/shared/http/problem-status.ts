@@ -40,6 +40,10 @@ const STATUS_BY_CODE: Readonly<Record<ErrorCode, number>> = {
   [ErrorCode.SHARE_ALREADY_EXISTS]: 409,
   [ErrorCode.SHARE_GRANTEE_INVALID]: 422,
   [ErrorCode.SHARE_EXPIRY_INVALID]: 422,
+  [ErrorCode.ACCESS_REQUEST_NOT_PENDING]: 409,
+  [ErrorCode.ACCESS_REQUEST_ALREADY_PENDING]: 409,
+  [ErrorCode.ACCESS_REQUEST_ALREADY_HAS_ACCESS]: 409,
+  [ErrorCode.ACCESS_REQUEST_SELF_DECISION]: 403,
   [ErrorCode.INBOUND_SOURCE_ADDRESS_TAKEN]: 409,
   [ErrorCode.INBOUND_VIEW_NAME_TAKEN]: 409,
   [ErrorCode.INBOUND_TEMPLATE_INVALID]: 422,
@@ -51,6 +55,8 @@ const STATUS_BY_CODE: Readonly<Record<ErrorCode, number>> = {
   [ErrorCode.INTEGRATIONS_ARCHIVED]: 409,
   [ErrorCode.INTEGRATIONS_NOT_CONFIGURED]: 409,
   [ErrorCode.INTEGRATIONS_ALERT_CHANNEL_REQUIRED]: 422,
+  [ErrorCode.INTEGRATIONS_SECURITY_CHANNEL_MISSING]: 409,
+  [ErrorCode.INTEGRATIONS_TEST_NOT_SUPPORTED]: 409,
   [ErrorCode.CREDENTIAL_REASON_INVALID]: 422,
   [ErrorCode.CREDENTIAL_REVEAL_LIMIT]: 429,
   [ErrorCode.CREDENTIAL_VERSION_ALREADY_CURRENT]: 409,
@@ -63,6 +69,7 @@ const STATUS_BY_CODE: Readonly<Record<ErrorCode, number>> = {
   [ErrorCode.CREDENTIAL_TOTP_STATE_INVALID]: 409,
   [ErrorCode.CREDENTIAL_TOTP_CODE_INVALID]: 422,
   [ErrorCode.CREDENTIAL_TOTP_CODE_LIMIT]: 429,
+  [ErrorCode.CREDENTIAL_TOTP_GENERATOR_UNAVAILABLE]: 503,
   [ErrorCode.CREDENTIAL_TOTP_CONFIRM_LOCKED]: 429,
   [ErrorCode.CREDENTIAL_TOTP_NOT_LOCKED]: 409,
   [ErrorCode.CREDENTIAL_TOTP_UNLOCK_SELF]: 403,
@@ -102,15 +109,16 @@ const STATUS_BY_CODE: Readonly<Record<ErrorCode, number>> = {
 export const statusFor = (code: ErrorCode): number => STATUS_BY_CODE[code];
 
 /**
- * Código que se muestra al cliente. Los 5xx internos (salvo la caída del KMS y el tiempo de espera
- * de la auditoría, que la UI sabe explicar y que invitan a reintentar) se ocultan tras `INTERNAL` y el aislamiento entre organizaciones se oculta tras `NOT_FOUND`.
+ * Código que se muestra al cliente. Los 5xx internos (salvo la caída del KMS, el tiempo de espera de la
+ * auditoría y el generador de códigos TOTP caído, que la UI sabe explicar y que invitan a reintentar) se ocultan tras `INTERNAL` y el aislamiento entre organizaciones se oculta tras `NOT_FOUND`.
  */
 export function externalCode(code: ErrorCode, status: number): ErrorCode {
   if (code === ErrorCode.AUTHZ_TENANT) return ErrorCode.NOT_FOUND;
   if (
     status >= 500 &&
     code !== ErrorCode.CRYPTO_KMS_UNAVAILABLE &&
-    code !== ErrorCode.AUDIT_LOCK_TIMEOUT
+    code !== ErrorCode.AUDIT_LOCK_TIMEOUT &&
+    code !== ErrorCode.CREDENTIAL_TOTP_GENERATOR_UNAVAILABLE
   ) {
     return ErrorCode.INTERNAL;
   }

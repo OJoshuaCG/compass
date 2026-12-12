@@ -144,6 +144,7 @@ export class VerifyAuditAnchors {
     const localAnchors = await inScope(() => source.listRecentAnchors(MAX_VERIFIED_MANIFESTS));
 
     const objectKeys = await archive.listObjectKeys(organizationId);
+    const objectVersions = await archive.listObjectVersions(organizationId);
     const archivedKeys: ArchivedObjectKey[] = [];
     let unrecognizedObjectCount = 0;
     for (const objectKey of objectKeys) {
@@ -187,7 +188,14 @@ export class VerifyAuditAnchors {
     });
 
     const now = clock.now();
-    if (archivedKeys.length === 0 && unrecognizedObjectCount === 0 && localAnchors.length === 0) {
+    if (
+      archivedKeys.length === 0 &&
+      unrecognizedObjectCount === 0 &&
+      localAnchors.length === 0 &&
+      // Un marcador de borrado oculta la clave del listado normal: sin mirar las versiones, un bucket cubierto de
+      // marcadores parecería una organización que nunca anclo.
+      objectVersions.length === 0
+    ) {
       // Sin ningún ancla: una organización recién creada todavía no tiene por qué tenerla, pero una con
       // eventos de hace más de un ciclo y sin ancla es justo la degradación silenciosa que se quiere ver.
       const hasStaleEvents =
@@ -212,6 +220,7 @@ export class VerifyAuditAnchors {
       eventHashes: current.eventHashes,
       headSeq: current.headSeq,
       archiveTooLarge,
+      objectVersions,
     });
     return { ...result, neverAnchored: false };
   }

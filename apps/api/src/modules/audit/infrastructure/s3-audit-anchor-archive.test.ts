@@ -4,7 +4,11 @@
  * Protege que el lector del bucket nunca deje salir la credencial ni el detalle del servicio, que no lea más
  * de lo que cabe en un manifiesto y que un objeto rechazado se distinga de un fallo de la red.
  */
-import type { GetObjectCommand, ListObjectsV2Command } from '@aws-sdk/client-s3';
+import type {
+  GetObjectCommand,
+  ListObjectVersionsCommand,
+  ListObjectsV2Command,
+} from '@aws-sdk/client-s3';
 import { describe, expect, it } from 'vitest';
 
 import { asOrganizationId } from '../../../shared/kernel/index.js';
@@ -29,18 +33,24 @@ const CREDENTIALS = {
   secretAccessKey: 'test-read-secret',
 };
 
-type Sent = ListObjectsV2Command | GetObjectCommand;
+type Sent = ListObjectsV2Command | GetObjectCommand | ListObjectVersionsCommand;
 
 /** Cliente falso: responde por tipo de comando y guarda lo que recibió. */
 function fakeSender(handlers: {
   list?: (command: ListObjectsV2Command) => ReturnType<AuditAnchorArchiveSender['send']>;
   get?: (command: GetObjectCommand) => ReturnType<AuditAnchorArchiveSender['send']>;
+  versions?: (command: ListObjectVersionsCommand) => ReturnType<AuditAnchorArchiveSender['send']>;
 }): { sender: AuditAnchorArchiveSender; sent: Sent[] } {
   const sent: Sent[] = [];
   const send = (command: Sent) => {
     sent.push(command);
     const name = command.constructor.name;
-    const handler = name === 'ListObjectsV2Command' ? handlers.list : handlers.get;
+    const handler =
+      name === 'ListObjectsV2Command'
+        ? handlers.list
+        : name === 'ListObjectVersionsCommand'
+          ? handlers.versions
+          : handlers.get;
     if (handler === undefined) return Promise.reject(new Error(`unexpected ${name}`));
     return (handler as (c: Sent) => unknown)(command);
   };
@@ -68,6 +78,82 @@ describe('createArchiveOperationsOn', () => {
       { Bucket: BUCKET, Prefix: 'audit-anchors/org/' },
       { Bucket: BUCKET, Prefix: 'audit-anchors/org/', ContinuationToken: 'next' },
     ]);
+  });
+
+  it('lists every version and delete marker under the prefix, following both markers', async () => {
+    const pages = [
+      {
+        Versions: [{ Key: 'a' }, { Key: 'a' }],
+        DeleteMarkers: [{ Key: 'b' }],
+        IsTruncated: true,
+        NextKeyMarker: 'a',
+        NextVersionIdMarker: 'v2',
+      },
+      { Versions: [{ Key: 'c' }], IsTruncated: false },
+    ];
+    const { sender, sent } = fakeSender({
+      versions: () => Promise.resolve(pages.shift() as never),
+    });
+
+    const versions = await createArchiveOperationsOn(sender).listVersions({
+      bucket: BUCKET,
+      prefix: 'audit-anchors/org/',
+      abortSignal: new AbortController().signal,
+    });
+
+    expect(versions).toEqual([
+      { objectKey: 'a', isDeleteMarker: false },
+      { objectKey: 'a', isDeleteMarker: false },
+      { objectKey: 'b', isDeleteMarker: true },
+      { objectKey: 'c', isDeleteMarker: false },
+    ]);
+    expect(sent.map((command) => command.input)).toEqual([
+      { Bucket: BUCKET, Prefix: 'audit-anchors/org/' },
+      {
+        Bucket: BUCKET,
+        Prefix: 'audit-anchors/org/',
+        KeyMarker: 'a',
+        VersionIdMarker: 'v2',
+      },
+    ]);
+  });
+
+  it('fails loudly when a truncated page of versions carries no marker, instead of returning a partial history', async () => {
+    const { sender } = fakeSender({
+      versions: () => Promise.resolve({ Versions: [{ Key: 'a' }], IsTruncated: true } as never),
+    });
+
+    const failure = await createArchiveOperationsOn(sender)
+      .listVersions({
+        bucket: BUCKET,
+        prefix: 'audit-anchors/org/',
+        abortSignal: new AbortController().signal,
+      })
+      .catch((error: unknown) => error);
+
+    expect(failure).toBeInstanceOf(AuditAnchorArchiveError);
+    expect(failure).toMatchObject({ code: 'IncompleteListing' });
+  });
+
+  it('rejects a version or delete marker without a key instead of dropping it silently', async () => {
+    const { sender } = fakeSender({
+      versions: () =>
+        Promise.resolve({
+          Versions: [{}],
+          DeleteMarkers: [{ Key: 'b' }],
+          IsTruncated: false,
+        } as never),
+    });
+
+    const failure = await createArchiveOperationsOn(sender)
+      .listVersions({
+        bucket: BUCKET,
+        prefix: 'audit-anchors/org/',
+        abortSignal: new AbortController().signal,
+      })
+      .catch((error: unknown) => error);
+
+    expect(failure).toMatchObject({ code: 'MalformedListing' });
   });
 
   it('lists the organization folders under the anchor prefix with a delimiter, following the continuation token', async () => {
@@ -187,6 +273,19 @@ describe('S3AuditAnchorArchive', () => {
     return new S3AuditAnchorArchive({ ...CREDENTIALS, bucket: BUCKET, operations });
   }
 
+  it('keeps the code of its own listing errors when the adapter wraps a failure', async () => {
+    const archive = archiveOver({
+      listKeys: () => Promise.resolve([]),
+      listVersions: () => Promise.reject(new AuditAnchorArchiveError('IncompleteListing')),
+      listPrefixes: () => Promise.resolve([]),
+      getText: () => Promise.resolve(''),
+    });
+
+    await expect(archive.listObjectVersions(ORG)).rejects.toMatchObject({
+      code: 'IncompleteListing',
+    });
+  });
+
   it('lists under the organization prefix with a trailing slash, so another organization never matches', async () => {
     const calls: { prefix: string; hasTimeout: boolean }[] = [];
     const archive = archiveOver({
@@ -194,6 +293,7 @@ describe('S3AuditAnchorArchive', () => {
         calls.push({ prefix: input.prefix, hasTimeout: input.abortSignal instanceof AbortSignal });
         return Promise.resolve([]);
       },
+      listVersions: () => Promise.resolve([]),
       listPrefixes: () => Promise.resolve([]),
       getText: () => Promise.resolve(''),
     });
@@ -203,9 +303,36 @@ describe('S3AuditAnchorArchive', () => {
     expect(calls).toEqual([{ prefix: `audit-anchors/${ORG}/`, hasTimeout: true }]);
   });
 
+  it('lists versions under the organization prefix and reports a missing ListBucketVersions as the SDK error only', async () => {
+    const calls: string[] = [];
+    const archive = archiveOver({
+      listKeys: () => Promise.resolve([]),
+      listVersions: (input) => {
+        calls.push(input.prefix);
+        return Promise.reject(
+          Object.assign(new Error(`denied for ${CREDENTIALS.accessKeyId}`), {
+            name: 'AccessDenied',
+          }),
+        );
+      },
+      listPrefixes: () => Promise.resolve([]),
+      getText: () => Promise.resolve(''),
+    });
+
+    const failure = await archive.listObjectVersions(ORG).catch((error: unknown) => error);
+
+    expect(calls).toEqual([`audit-anchors/${ORG}/`]);
+    expect(failure).toBeInstanceOf(AuditAnchorArchiveError);
+    expect(failure).toMatchObject({ code: 'AccessDenied' });
+    expect(JSON.stringify({ message: (failure as Error).message })).not.toContain(
+      CREDENTIALS.accessKeyId,
+    );
+  });
+
   it('returns the organization folder names, without the anchor prefix or the trailing slash', async () => {
     const archive = archiveOver({
       listKeys: () => Promise.resolve([]),
+      listVersions: () => Promise.resolve([]),
       listPrefixes: () => Promise.resolve(['audit-anchors/org-a/', 'audit-anchors/org-b/']),
       getText: () => Promise.resolve(''),
     });
@@ -224,6 +351,8 @@ describe('S3AuditAnchorArchive', () => {
             },
           ),
         ),
+      listVersions: () =>
+        Promise.reject(Object.assign(new Error('no ListBucketVersions'), { name: 'AccessDenied' })),
       listPrefixes: () => Promise.reject(new Error('no')),
       getText: () => Promise.reject(new Error('socket hang up')),
     });
@@ -248,6 +377,7 @@ describe('S3AuditAnchorArchive', () => {
   it('lets a rejected object through as such, so it is not mistaken for a network failure', async () => {
     const archive = archiveOver({
       listKeys: () => Promise.resolve([]),
+      listVersions: () => Promise.resolve([]),
       listPrefixes: () => Promise.resolve([]),
       getText: () => Promise.reject(new ArchiveObjectRejectedError('TOO_LARGE')),
     });

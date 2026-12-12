@@ -1,6 +1,6 @@
 # Enlace de invitación visible para quien invita
 
-**Estado (2026-11-30):** HECHO (commit c19a52f). Pendiente: PRB-6 (jueces ciegos y mutación, sin registro), PRB-2 (e2e de navegador), REV-1 (ver TODO.md).
+**Estado (2026-11-30):** HECHO (commit c19a52f). Jueces ciegos A y B y mutación hechos el 2026-12-02 (PRB-6). Pendiente: PRB-2 (e2e de navegador), REV-1 (ver TODO.md).
 
 Ruta protegida (identidad, acceso, migración con permisos de roles): requiere revisión humana de las pruebas SENSIBLE, jueces ciegos y prueba de mutación.
 
@@ -35,7 +35,7 @@ Riesgo declarado: quien ve el enlace puede aceptar la invitación en lugar del i
 - [x] Migración 0026 (función de techo y concesión a roles de sistema con `user.invite`).
 - [x] Casos de uso, controlador, auditoría, contenedor.
 - [x] Web: diálogo con el enlace y botón de copiar; i18n es-MX y en-US.
-- [ ] Pruebas (ver abajo), documentación, jueces ciegos y mutación. Pruebas y documentación están en c19a52f; faltan jueces ciegos y mutación: PRB-6.
+- [x] Pruebas (ver abajo), documentación, jueces ciegos y mutación. Pruebas y documentación en c19a52f; jueces ciegos A y B y mutación el 2026-12-02 (PRB-6): ambos aprobaron; se aplicó la revalidación de roles al reenviar con enlace, la causa del fallo del correo en la auditoría y las pruebas de la regla 2 y de la revalidación.
 
 ## Bitácora
 

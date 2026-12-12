@@ -6,8 +6,10 @@
  */
 import type { Pool } from 'pg';
 
+import { DomainError } from '../../../shared/kernel/index.js';
 import type {
   Jwk,
+  RetireDenialReason,
   SigningAlgorithm,
   SigningKeyStore,
   StoredSigningKey,
@@ -26,6 +28,9 @@ interface SigningKeyRow {
  * operación es una sola función `auth.*`, atómica por sí misma.
  */
 export type SigningKeyDatabase = Pick<Pool, 'query'>;
+
+/** SQLSTATE 55000 que la función `auth.retire_oidc_signing_key` levanta al intentar retirar la última clave. */
+const OBJECT_NOT_IN_PREREQUISITE_STATE = '55000';
 
 export class PgSigningKeyStore implements SigningKeyStore {
   constructor(private readonly database: SigningKeyDatabase) {}
@@ -53,11 +58,45 @@ export class PgSigningKeyStore implements SigningKeyStore {
     ]);
   }
 
+  // Migración 0055: el actor queda fijo en la base; la API no puede nombrar a otro.
+  async addInitial(key: StoredSigningKey): Promise<void> {
+    await this.database.query('select auth.add_initial_oidc_signing_key($1, $2, $3::jsonb, $4)', [
+      key.kid,
+      key.algorithm,
+      JSON.stringify(key.publicJwk),
+      Buffer.from(key.privateJwkCiphertext),
+    ]);
+  }
+
+  async recordRetireDenied(kid: string, reason: RetireDenialReason, actor: string): Promise<void> {
+    await this.database.query('select auth.record_oidc_signing_key_denial($1, $2, $3)', [
+      kid,
+      reason,
+      actor,
+    ]);
+  }
+
+  /**
+   * La base se niega a retirar la última clave activa con este SQLSTATE (migración 0049): es la defensa que sí
+   * aguanta dos retiros simultáneos, porque la comprobación del servicio lee sin bloquear.
+   */
   async retire(kid: string, actor: string): Promise<boolean> {
-    const { rows } = await this.database.query<{ retired: boolean }>(
-      'select auth.retire_oidc_signing_key($1, $2) as retired',
-      [kid, actor],
-    );
-    return rows[0]?.retired === true;
+    try {
+      const { rows } = await this.database.query<{ retired: boolean }>(
+        'select auth.retire_oidc_signing_key($1, $2) as retired',
+        [kid, actor],
+      );
+      return rows[0]?.retired === true;
+    } catch (error) {
+      if ((error as { code?: string }).code === OBJECT_NOT_IN_PREREQUISITE_STATE) {
+        // La función revirtió su transacción: la negación se audita en una sentencia aparte.
+        await this.recordRetireDenied(kid, 'last_active_key', actor);
+        throw new DomainError(
+          'CRYPTO.LAST_SIGNING_KEY',
+          'The last active signing key cannot be retired',
+        );
+      }
+      throw error;
+    }
   }
 }

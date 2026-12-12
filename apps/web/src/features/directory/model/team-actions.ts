@@ -8,12 +8,14 @@ export type TeamAction =
   | 'deactivate'
   | 'changeRank'
   | 'transfer'
+  | 'resetFactors'
   | 'closeSessions'
   | 'rolesAndPermissions';
 
 /** Permisos que abren la sección "Gestión del equipo" (basta con uno). */
 const MANAGEMENT_PERMISSIONS: readonly Permission[] = [
   'user.deactivate',
+  'user.reset_factors',
   'user.update',
   'user.change_rank',
   'user.transfer',
@@ -77,6 +79,11 @@ export function availableActions(
     actions.push('rolesAndPermissions');
   }
   if (can('user.transfer')) actions.push('transfer');
+  // Quien perdió todos sus factores y códigos: solo activa o pendiente (una suspensión es deliberada). El servidor
+  // exige además tenerla en el subárbol, reautenticación y un motivo.
+  if (can('user.reset_factors') && (person.status === 'active' || person.status === 'invited')) {
+    actions.push('resetFactors');
+  }
   // Mismo permiso que la baja; no es destructiva a nivel de cuenta (la persona puede volver a entrar).
   if (can('user.deactivate')) actions.push('closeSessions', 'deactivate');
   return actions;

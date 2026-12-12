@@ -17,6 +17,7 @@ export const PERMISSIONS = [
   'user.change_rank',
   'user.transfer',
   'user.deactivate',
+  'user.reset_factors',
   'role.assign',
   'group.create',
   'group.manage_members',

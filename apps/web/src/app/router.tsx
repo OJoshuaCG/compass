@@ -150,6 +150,15 @@ const alertsRoute = createRoute({
   component: lazyRouteComponent(() => import('../routes/alerts-route'), 'AlertsRoute'),
 });
 
+const securityAlertsRoute = createRoute({
+  getParentRoute: () => appLayout,
+  path: '/security-alerts',
+  component: lazyRouteComponent(
+    () => import('../routes/security-alerts-route'),
+    'SecurityAlertsRoute',
+  ),
+});
+
 const groupsRoute = createRoute({
   getParentRoute: () => appLayout,
   path: '/groups',
@@ -191,6 +200,15 @@ const accountsRoute = createRoute({
   getParentRoute: () => appLayout,
   path: '/accounts',
   component: lazyRouteComponent(() => import('../routes/accounts-route'), 'AccountsRoute'),
+});
+
+const accessRequestsRoute = createRoute({
+  getParentRoute: () => appLayout,
+  path: '/access-requests',
+  component: lazyRouteComponent(
+    () => import('../routes/access-requests-route'),
+    'AccessRequestsRoute',
+  ),
 });
 
 const credentialsRoute = createRoute({
@@ -335,6 +353,7 @@ const routeTree = rootRoute.addChildren([
     sessionsRoute,
     securityRoute,
     alertsRoute,
+    securityAlertsRoute,
     rootTransferRoute,
     groupsRoute,
     oidcClientsRoute,
@@ -342,6 +361,7 @@ const routeTree = rootRoute.addChildren([
     newRoleRoute,
     roleRoute,
     accountsRoute,
+    accessRequestsRoute,
     credentialsRoute,
     credentialImportRoute,
     credentialHealthRoute,

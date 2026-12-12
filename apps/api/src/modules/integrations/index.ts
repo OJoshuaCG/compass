@@ -52,3 +52,31 @@ export { PgSmtpSettingsStore } from './infrastructure/pg-smtp-settings-store.js'
 export { ResolveOrganizationSmtp } from './application/resolve-organization-smtp.js';
 export { openGuardedSmtpTransport } from './infrastructure/guarded-smtp-transport.js';
 export { NodemailerSmtpTestSender } from './infrastructure/nodemailer-smtp-test-sender.js';
+export { ManageAlertRecipients } from './application/manage-alert-recipients.js';
+export type { LinkCodeIssued, ManagedRecipient } from './application/manage-alert-recipients.js';
+export type {
+  AlertRecipientRecord,
+  AlertRecipientStore,
+} from './application/ports/alert-recipient-store.js';
+export { PgAlertRecipientStore } from './infrastructure/pg-alert-recipient-store.js';
+export { SECURITY_ALERT_EVENT_CODES } from './domain/alert-recipient.js';
+export type { SecurityAlertEventCode } from './domain/alert-recipient.js';
+export { LinkTelegramRecipients } from './application/link-telegram-recipients.js';
+export type {
+  LinkRecipientsSummary,
+  LinkTelegramRecipientsDeps,
+} from './application/link-telegram-recipients.js';
+export type {
+  TelegramPrivateMessage,
+  TelegramUpdatesReader,
+  TelegramUpdatesResult,
+} from './application/ports/telegram-updates-reader.js';
+export { TelegramUpdatesClient } from './infrastructure/telegram-updates-client.js';
+export { NotifySecurityAlert } from './application/notify-security-alert.js';
+export { CriticalEventAlertQueue } from './application/critical-event-alert-queue.js';
+export { PgSecurityAlertQueue } from './infrastructure/pg-security-alert-queue.js';
+export { SECURITY_ALERT_EVENT_TYPE } from './domain/security-alert.js';
+export { AccessSecurityAlertPermission } from './infrastructure/access-security-alert-permission.js';
+export type { SecurityAlertPermission } from './application/notify-security-alert.js';
+export { ReleaseRecipientsWithoutPermission } from './application/release-recipients-without-permission.js';
+export type { ReleaseRecipientsSummary } from './application/release-recipients-without-permission.js';

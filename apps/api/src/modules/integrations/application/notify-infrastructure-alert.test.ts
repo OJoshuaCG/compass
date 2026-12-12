@@ -123,6 +123,18 @@ describe('NotifyInfrastructureAlert', () => {
     expect(sent?.text).toContain(OCCURRED_AT);
   });
 
+  // Hallazgo de los jueces ciegos (PRB-6): el búfer con el token en claro no debe quedar en memoria.
+  it('zeroes the decrypted token buffer after handing the token to the sender', async () => {
+    const opened = new TextEncoder().encode(BOT_TOKEN);
+    const harness = buildHandler({ channel: CHANNEL });
+    harness.decrypt.mockResolvedValueOnce({ ok: true as const, value: opened });
+
+    await harness.handler.handle(validEvent());
+
+    expect(harness.send.mock.calls[0]?.[0].botToken).toBe(BOT_TOKEN);
+    expect([...opened].every((byte) => byte === 0)).toBe(true);
+  });
+
   it('rejects as non-retryable when Telegram is the only channel and none is active', async () => {
     const { handler, decrypt, send } = buildHandler({ channel: null });
 

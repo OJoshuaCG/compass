@@ -1,14 +1,25 @@
 # Compass: plataforma interna de identidad, accesos y bóveda
 
-Guarda secretos reales de una empresa: ante la duda, la seguridad gana a la velocidad. El diseño completo está en `plan.md`; si algo lo contradice en seguridad, manda el plan. La bóveda está construida pero **no se carga ninguna credencial real** hasta cerrar la fase 1 y pasar una prueba de penetración externa (estado vigente en `docs/handoff.md` §1).
+Guarda secretos reales de una empresa, pero es un **sistema interno, propio y hecho a la medida**, no un producto público (decisión de la persona dueña, 2026-12-04). El diseño completo está en `plan.md`; si algo lo contradice en seguridad, manda el plan. La bóveda está construida pero **no se carga ninguna credencial real** hasta cerrar la «Puerta de producción» de `TODO.md` (estado vigente en `docs/handoff.md` §1).
+
+## Alcance: sistema interno
+
+La amenaza que se considera es el error propio y el acceso interno indebido, no un atacante externo dirigido ni el cumplimiento frente a terceros. Por eso se evita la sobreingeniería de seguridad:
+
+- **Piso que no se relaja**, porque guarda credenciales reales: cifrado de secretos (solo el módulo de criptografía), aislamiento por organización, autorización en el motor de acceso y auditoría de lo sensible (ver «Seguridad»).
+- **Todo control extra** debe nombrar el incidente real que evita. Si no hay uno, no se agrega, no se pregunta y no se abre un `DEC-*`.
+- **No son condición de la puerta de producción**: la revisión legal externa del correo entrante, cadenas de hash o anclas adicionales en tablas de poca escritura, y el aislamiento de procesos más allá de lo ya construido. La prueba de penetración externa es opcional y la decide la persona dueña.
+- Ante un hueco que no toca el piso, se elige la solución más simple (un rol de base de datos, un aviso por el canal que ya existe) y se sigue.
 
 Este archivo y `.claude/` son la configuración del proyecto para cualquier persona que trabaje en él. En lo que definen (commits, ramas, sistema visual, agentes, cuándo detenerse) mandan sobre la configuración personal de cada quien. Las reglas personales que no choquen siguen aplicando, y en seguridad gana siempre la regla más estricta, sea personal o del proyecto.
 
 ## Comandos (desde la raíz)
 
 - Verificación completa, en este orden y **una sola vez al cerrar cada unidad**: `pnpm format:check`, `pnpm build`, `pnpm typecheck`, `pnpm lint`, `pnpm test`. Mientras iteras, solo lo que toca el cambio.
-- Un solo paquete: `pnpm --filter <paquete> test`. En `@iam/api` hay `test:unit` (sin contenedores) y `test:integration`.
+- Un solo paquete: `pnpm test --project <nombre>` (p. ej. `@iam/web`, `unit`, `integration`, `schema`) con salida mínima, o `pnpm --filter <paquete> test` con la salida normal de Vitest. En `@iam/api` hay `test:unit` (sin contenedores) y `test:integration`.
 - Las pruebas de integración y el e2e necesitan Podman o Docker. Con Podman exporta `DOCKER_HOST` apuntando al socket de usuario y `TESTCONTAINERS_RYUK_DISABLED=true`.
+- **Salida mínima.** `pnpm test` y `pnpm test:quick` son un solo Vitest desde la raíz: nada por prueba o paquete que pasa; por falla, archivo, prueba y error; y una línea final con el conteo. Mientras iteras usa `pnpm test:quick` (solo lo afectado por lo no commiteado; `pnpm test:quick HEAD~1` toma el último commit; si cambia `db` o `contracts`, corre todo). La verificación completa sigue siendo `pnpm test` al cerrar la unidad. Un `0 pruebas` no es «verde»: es que nada dependía del cambio.
+- **Menos contenedores.** `pnpm test:db:start` deja un PostgreSQL de pruebas encendido en `127.0.0.1:55432`; si responde, `pnpm test`, `pnpm test:quick` y `test:integration` lo usan solos (o el de `TEST_DATABASE_ADMIN_URL`) y borran solo las bases de su corrida. Si no responde, cada paquete levanta el suyo (en memoria y sin fsync). Las pruebas de latencia lo ignoran a propósito. Antes de decir que hay que arrancar Podman, mira si ese servidor ya está encendido.
 - **e2e por niveles.** `pnpm e2e` corre solo accesibilidad (`wcag`), pantallas (`responsive`) y llaves de acceso (`reauth-passkey`): lo único que jsdom no puede medir. `pnpm e2e:full` agrega los flujos completos de identidad y bóveda. Ambos usan el Chrome del sistema y arrancan la pila desde `apps/api/dist` y `apps/web/dist`: ejecuta `pnpm build` antes, o probarán una versión vieja. `pnpm stack` levanta la plataforma completa en local para probar a mano.
 - `pnpm test:latency` corre aparte las pruebas de latencia de la auditoría (ADR 0023): dentro de `pnpm test` medirían la saturación de la máquina. Córrelo solo al cerrar un lote o si tocaste la auditoría, con la máquina en reposo.
 
@@ -53,16 +64,27 @@ Puedes revisarlas; no las modifiques sin encargo explícito. **Solo la persona d
 - Imita el código vecino y reutiliza antes de crear.
 - Reglas que se cargan solas al tocar ciertos archivos, en `.claude/rules/`: `web-ui.md` (interfaz: `apps/web`, `packages/ui`, `packages/i18n`), `api-and-db.md` (`apps/api`, `db`, `packages/contracts`: rutas HTTP, migraciones, pruebas `SENSIBLE`, comandos de operación) y `tracking-docs.md` (`TODO.md`, `README.md`, `docs`, `odd`, `site`: formato de cada documento). A un agente delegado se le pide leer la regla que aplique.
 
+## Simplicidad
+
+La seguridad no debe sentirse al usar el sistema: protege sin sumar pasos visibles a quien lo usa más allá de lo que pide el plan (revelar una contraseña es una reautenticación, no tres validaciones). Esto no relaja ninguna regla de «Seguridad» ni de «Rutas protegidas»: evita lo que sobra.
+
+- **Simple primero.** Entre opciones que cumplen el plan, la más simple. Un control extra debe citar la amenaza que cubre; si no hay una, no se agrega.
+- **Supuesto, no decisión.** Un detalle que no bloquea, no es irreversible y no toca seguridad se anota como supuesto en el cuerpo del commit y se sigue. Solo es `DEC-*` lo que bloquea, es irreversible o es de seguridad, y lleva una pregunta, no una lista.
+- **Versión 1 mínima.** Cada trabajo dice qué entra en la v1; lo que no hace falta para la puerta de producción va a «Diferido o descartado» en `TODO.md`.
+- **Unidades pequeñas.** Si el plan pasa de 3 pasos, se entrega el primero y se commitea antes de seguir.
+- **Un control extra cita el incidente que evita.** «Por si acaso» no cuenta; ver «Alcance: sistema interno».
+- **Los jueces también miran el exceso:** ¿la solución es más compleja de lo que la especificación exige?
+
 ## Cómo trabajar
 
 - Un documento en `odd/tasks/` solo si el trabajo toca rutas protegidas o trae decisiones: cita lo pedido y quién lo pidió, en 10 a 15 líneas. Sin bitácora ni lista de tareas (para eso están `TODO.md` y los commits).
 - Itera hasta que pase la prueba del paquete tocado; la verificación completa corre una vez, al cerrar la unidad. Los ciclos con jueces (siguiente punto) son solo para código sensible: una pasada de corrección y una segunda ronda de jueces solo si cambió algo de fondo.
-- Código sensible (rutas protegidas, permisos, migraciones, secretos), en este orden:
+- Código sensible (criptografía, autenticación, permisos nuevos o más amplios, migraciones con aislamiento y revelado o exportación de secretos), en este orden. El resto de las rutas protegidas se revisa con la verificación normal, sin jueces:
   1. Congela el alcance: un diff o una lista exacta de archivos y commits.
   2. Lanza `jd-judge-a` y `jd-judge-b` en paralelo sobre ese alcance. El encargo lleva solo el alcance y la regla o especificación que aplica: ni tu razonamiento ni el veredicto del otro juez.
   3. Corrige solo lo que ambos confirman. Lo que confirma uno solo se anota en el cuerpo del commit con la razón para aplicarlo o no.
   4. Rompe la regla a propósito y comprueba que alguna prueba falla; anota cuál.
-  5. En autenticación, pagos, webhooks, secretos o criptografía corre también `/security-review` sobre el mismo diff.
+  5. Solo en autenticación, secretos o criptografía corre también `/security-review` sobre el mismo diff.
 - Agentes del proyecto, en `.claude/agents/`: `jd-judge-a` y `jd-judge-b` (jueces de solo lectura) y `frontend-developer` (interfaz). Para backend no protegido (repositorios, casos de uso, controladores fuera de las rutas protegidas) y documentación se delega a `general-purpose`; las migraciones y todo lo protegido los escribe la sesión principal con encargo. Cada encargo nombra el documento que hay que leer, las rutas que se pueden editar y los criterios de aceptación. Ningún agente delegado toca rutas protegidas ni agrega dependencias, ni siquiera con encargo: eso lo hace la sesión principal.
 - Si un agente, skill o comando que exige este archivo no está disponible, detente y avísalo. No lo sustituyas por otro ni des el paso por hecho.
 

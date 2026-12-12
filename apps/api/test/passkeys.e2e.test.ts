@@ -222,6 +222,35 @@ describe('signing in with a passkey', () => {
     expect(list.body.data.find((p) => p.name === 'Laptop')?.lastUsedAt).not.toBeNull();
   });
 
+  // SENSIBLE (revisión humana): la llave de acceso también avisa si el navegador es nuevo (COD-23).
+  it('a passkey sign-in from a browser without the cookie queues one new-browser notice, and the same browser does not again', async () => {
+    const countNotices = async () =>
+      (
+        await env.db.admin.query(
+          `select 1 from outbox_events o join users u on u.id::text = o.payload->>'userId'
+            where o.type = 'user.security_notice' and o.payload->>'kind' = 'new_device'
+              and u.email = 'root@pk.test'`,
+        )
+      ).rowCount;
+    const before = await countNotices();
+
+    const { client } = await passwordLogin();
+    const options = await loginOptions(client);
+    expect(
+      (await client.post('/auth/passkey/verify', { response: key.authenticate(options) })).status,
+    ).toBe(204);
+    expect(await countNotices()).toBe((before ?? 0) + 1);
+    expect(client.deviceCookie).not.toBeNull();
+
+    await client.post('/auth/logout');
+    await client.post('/auth/login', { email: 'root@pk.test', password: STRONG_PASSWORD });
+    const again = await loginOptions(client);
+    expect(
+      (await client.post('/auth/passkey/verify', { response: key.authenticate(again) })).status,
+    ).toBe(204);
+    expect(await countNotices()).toBe((before ?? 0) + 1);
+  });
+
   it('rejects a replayed assertion, a stale counter, a foreign signature and a missing verification', async () => {
     const { client } = await passwordLogin();
     const options = await loginOptions(client);

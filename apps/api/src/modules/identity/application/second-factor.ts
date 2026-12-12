@@ -70,6 +70,17 @@ export interface RotatedSession {
   readonly sessionToken: string;
 }
 
+/**
+ * Lo que la capa HTTP sabe del navegador y la aplicación no: si trae la cookie de dispositivo conocido.
+ * Con `isNewDevice`, un inicio de sesión completo avisa a la persona por correo (COD-23).
+ */
+export interface SignInContext {
+  readonly isNewDevice: boolean;
+}
+
+/** Bytes aleatorios del identificador de la cookie de «navegador ya visto» (24 bytes son 32 caracteres base64url). */
+const DEVICE_ID_BYTES = 24;
+
 /** Vigencia del desafío de una ceremonia WebAuthn. */
 const PASSKEY_CHALLENGE_MS = 5 * 60 * 1000;
 
@@ -170,9 +181,14 @@ export class SecondFactor {
     });
   }
 
+  /** Identificador nuevo para la cookie de «navegador ya visto» (COD-23): aleatorio y sin datos de la persona. */
+  issueDeviceId(): string {
+    return Buffer.from(this.deps.primitives.randomBytes(DEVICE_ID_BYTES)).toString('base64url');
+  }
+
   /** Completa el inicio de sesión con el código del autenticador. */
-  verifyTotp(code: string): Promise<Result<RotatedSession, DomainError>> {
-    const { uow, credentials, sessions, tokens, audit, clock } = this.deps;
+  verifyTotp(code: string, context: SignInContext): Promise<Result<RotatedSession, DomainError>> {
+    const { uow, credentials, sessions, tokens, audit, clock, securityNotices } = this.deps;
     return uow.run(async () => {
       const { user, organizationId, sessionId, requestId } = await this.currentUser();
       const blocked = await this.checkThrottle(user.id);
@@ -185,10 +201,14 @@ export class SecondFactor {
       if (!checked.ok) return err(checked.error);
       if (checked.value === null) return this.failed(user.id, requestId);
 
-      await sessions.setMfa(sessionId, clock.now());
+      const now = clock.now();
+      await sessions.setMfa(sessionId, now);
       const sessionToken = await tokens.rotateToken(sessionId);
       await this.clearFailures(user.id);
       await audit.record(this.event('auth.mfa_verified', 'success', user.id, requestId));
+      if (context.isNewDevice) {
+        await securityNotices.enqueue({ userId: user.id, kind: 'new_device', occurredAt: now });
+      }
       return ok({ sessionToken });
     });
   }
@@ -299,8 +319,11 @@ export class SecondFactor {
   }
 
   /** Paso 2: verifica la firma de la llave (con verificación de la persona) y cumple el segundo factor. */
-  verifyPasskey(response: unknown): Promise<Result<RotatedSession, DomainError>> {
-    const { uow, sessions, tokens, audit, clock } = this.deps;
+  verifyPasskey(
+    response: unknown,
+    context: SignInContext,
+  ): Promise<Result<RotatedSession, DomainError>> {
+    const { uow, sessions, tokens, audit, clock, securityNotices } = this.deps;
     return uow.run(async () => {
       const { user, sessionId, requestId } = await this.currentUser();
       const blocked = await this.checkThrottle(user.id);
@@ -313,6 +336,9 @@ export class SecondFactor {
       const sessionToken = await tokens.rotateToken(sessionId);
       await this.clearFailures(user.id);
       await audit.record(this.event('auth.passkey_login', 'success', user.id, requestId));
+      if (context.isNewDevice) {
+        await securityNotices.enqueue({ userId: user.id, kind: 'new_device', occurredAt: now });
+      }
       return ok({ sessionToken });
     });
   }

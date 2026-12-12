@@ -1,17 +1,22 @@
-import type { Platform } from '@iam/contracts';
+import type { AccountListItem, Platform } from '@iam/contracts';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useMe } from '../../../shared/auth';
+import { useMe, usePermission } from '../../../shared/auth';
 import { useErrorMessage } from '../../../shared/i18n';
 import { accountsKeys, fetchInventoryPage } from '../api/accounts-api';
 import { AccountsTable } from '../ui/accounts-table';
 import { AccountsToolbar } from '../ui/accounts-toolbar';
+
+import { EmergencyAccessDialog } from './emergency-access-dialog';
 
 import { useAccountListTable } from './use-account-list-table';
 import { useAccountTags } from './use-account-tags';
 
 export type InventoryPanelProps = {
   platforms: readonly Platform[];
+  /** Tras conceder el acceso de emergencia: el padre avisa y recarga los listados (la cuenta pasa a «Mis cuentas»). */
+  onEmergencyAccessGranted?: ((message: string) => void) | undefined;
 };
 
 /**
@@ -19,10 +24,12 @@ export type InventoryPanelProps = {
  * con búsqueda y filtro por etiqueta, sin enlaces, acciones ni filtros rápidos. Ver una cuenta aquí
  * no da acceso a ella: el detalle y los secretos siguen exigiendo una compartición.
  */
-export function InventoryPanel({ platforms }: InventoryPanelProps) {
+export function InventoryPanel({ platforms, onEmergencyAccessGranted }: InventoryPanelProps) {
   const { t } = useTranslation('accounts');
   const errorMessage = useErrorMessage();
   const timeZone = useMe()?.user.timezone;
+  const canRequestEmergencyAccess = usePermission('vault.emergency_access');
+  const [emergencyTarget, setEmergencyTarget] = useState<AccountListItem | null>(null);
 
   const table = useAccountListTable({
     queryKey: accountsKeys.inventory(),
@@ -44,6 +51,7 @@ export function InventoryPanel({ platforms }: InventoryPanelProps) {
         canArchive={() => false}
         onEdit={() => undefined}
         onArchive={() => undefined}
+        onEmergencyAccess={canRequestEmergencyAccess ? setEmergencyTarget : undefined}
         refreshing={table.refreshing}
         paging={table}
         hasActiveFilters={table.hasActiveFilters}
@@ -62,6 +70,18 @@ export function InventoryPanel({ platforms }: InventoryPanelProps) {
           />
         }
       />
+      {emergencyTarget === null ? null : (
+        <EmergencyAccessDialog
+          account={emergencyTarget}
+          onClose={() => {
+            setEmergencyTarget(null);
+          }}
+          onDone={(message) => {
+            setEmergencyTarget(null);
+            onEmergencyAccessGranted?.(message);
+          }}
+        />
+      )}
     </div>
   );
 }

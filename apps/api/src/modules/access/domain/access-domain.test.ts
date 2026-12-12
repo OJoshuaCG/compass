@@ -28,6 +28,7 @@ const PLAN_CEILINGS: ReadonlyArray<readonly [string, Rank]> = [
   ['user.change_rank', 1],
   ['user.transfer', 2],
   ['user.deactivate', 2],
+  ['user.reset_factors', 2],
   ['role.assign', 2],
   ['group.create', 2],
   ['group.manage_members', 2],
@@ -54,9 +55,9 @@ const PLAN_CEILINGS: ReadonlyArray<readonly [string, Rank]> = [
 ];
 
 describe('permission catalog', () => {
-  it('has the 36 permissions of the catalog (27 of the plan, credential.restore_version, credential.view_health, the four inbound ones, user.invite_link and the two alert ones), each with its ceiling', () => {
-    expect(PERMISSIONS).toHaveLength(36);
-    expect(PLAN_CEILINGS).toHaveLength(36);
+  it('has the 37 permissions of the catalog (27 of the plan, credential.restore_version, credential.view_health, the four inbound ones, user.invite_link, user.reset_factors and the two alert ones), each with its ceiling', () => {
+    expect(PERMISSIONS).toHaveLength(37);
+    expect(PLAN_CEILINGS).toHaveLength(37);
     for (const [permission, ceiling] of PLAN_CEILINGS) {
       expect(PERMISSION_CEILING[permission as Permission], permission).toBe(ceiling);
     }
@@ -94,6 +95,22 @@ describe('system role templates', () => {
 
   it('requires re-authentication, a written reason and a critical audit event to reveal a reset', () => {
     expect(policyFor('inbound.reveal_reset')).toEqual({
+      reauth: true,
+      writtenReason: true,
+      criticalAudit: true,
+    });
+  });
+
+  // SENSIBLE (revisión humana): restablecer los factores abre la cuenta de otra persona a un factor nuevo.
+  it('lets Root, Administrator and Leader reset factors but not Operator, with reauth, reason and critical audit', () => {
+    const roleHolds = (key: 'root' | 'administrator' | 'leader' | 'operator') =>
+      systemRole(key).permissions.includes('user.reset_factors');
+
+    expect(roleHolds('root')).toBe(true);
+    expect(roleHolds('administrator')).toBe(true);
+    expect(roleHolds('leader')).toBe(true);
+    expect(roleHolds('operator')).toBe(false);
+    expect(policyFor('user.reset_factors')).toEqual({
       reauth: true,
       writtenReason: true,
       criticalAudit: true,

@@ -129,6 +129,8 @@ function setup(options: SetupOptions = {}) {
 
   const notices: RankChangeNotice[] = [];
   const revokeAllOfUser = vi.fn(() => Promise.resolve());
+  const revokeFactorsOfUser = vi.fn(() => Promise.resolve());
+  const factorsResetNotices: { userId: UserId; occurredAt: Date }[] = [];
   const auditDenial = vi.fn(() => Promise.resolve());
   const require = vi.fn(() => Promise.resolve(undefined));
   const actorPermissions = vi.fn(() =>
@@ -163,6 +165,13 @@ function setup(options: SetupOptions = {}) {
     directory,
     sessions: { revokeAllOfUser },
     invitations: { revokePendingOfUser: () => Promise.resolve() },
+    factors: { revokeAllOfUser: revokeFactorsOfUser },
+    factorsResetNotices: {
+      enqueue: (notice) => {
+        factorsResetNotices.push(notice);
+        return Promise.resolve();
+      },
+    },
     roles: new RankRoleAdjuster({ roles }),
     sharedBy: { listLiveGrantedBy },
     rankChangeNotices: {
@@ -192,6 +201,8 @@ function setup(options: SetupOptions = {}) {
     auditEvents: auditRepository.events,
     notices,
     revokeAllOfUser,
+    revokeFactorsOfUser,
+    factorsResetNotices,
     auditDenial,
     require,
     listLiveGrantedBy,
@@ -655,5 +666,105 @@ describe('deactivate: offboarding of vault accounts', () => {
 
     expect(offboardingCleanup.calls).toEqual([]);
     expect(offboardingNotices).toEqual([]);
+  });
+});
+
+describe('ManageUsers.resetFactors (COD-15, AU-13)', () => {
+  const REASON = '  Perdió su teléfono; verificada por videollamada  ';
+
+  it('quita los factores, cierra las sesiones, la deja invited, avisa y audita el motivo recortado', async () => {
+    const {
+      manageUsers,
+      directory,
+      revokeFactorsOfUser,
+      revokeAllOfUser,
+      factorsResetNotices,
+      auditEvents,
+      require,
+    } = setup();
+
+    const result = await manageUsers.resetFactors(OPERATOR_ID, REASON);
+
+    expect(result.ok).toBe(true);
+    expect(require).toHaveBeenCalledWith({
+      permission: 'user.reset_factors',
+      targetUserId: OPERATOR_ID,
+    });
+    expect(revokeFactorsOfUser).toHaveBeenCalledWith(OPERATOR_ID, NOW);
+    expect(revokeAllOfUser).toHaveBeenCalledWith(OPERATOR_ID, NOW);
+    expect(directory.users.get(OPERATOR_ID)?.status).toBe('invited');
+    expect(factorsResetNotices).toEqual([{ userId: OPERATOR_ID, occurredAt: NOW }]);
+    const event = auditEvents.find((candidate) => candidate.action === 'user.factors_reset');
+    expect(event).toMatchObject({
+      targetId: OPERATOR_ID,
+      outcome: 'success',
+      metadata: { reason: 'Perdió su teléfono; verificada por videollamada' },
+    });
+  });
+
+  // SENSIBLE (revisión humana): la Raíz solo se restablece con los códigos de emergencia de los custodios.
+  it('nunca restablece a la Raíz', async () => {
+    const { manageUsers, revokeFactorsOfUser } = setup({ actorId: ADMIN_ID });
+
+    await expect(manageUsers.resetFactors(ROOT_ID, REASON)).rejects.toMatchObject({
+      code: 'USER.ROOT_PROTECTED',
+    });
+
+    expect(revokeFactorsOfUser).not.toHaveBeenCalled();
+  });
+
+  // SENSIBLE (revisión humana): suspender o dar de baja es una decisión deliberada que restablecer no deshace.
+  it.each(['suspended', 'deactivated'] as const)(
+    'rechaza a una persona %s sin cambiar nada',
+    async (status) => {
+      const { manageUsers, revokeFactorsOfUser, directory, factorsResetNotices, auditDenial } =
+        setup({
+          users: [
+            person(ROOT_ID, RANK.ROOT, null),
+            person(ADMIN_ID, RANK.ADMINISTRATOR, ROOT_ID),
+            person(OPERATOR_ID, RANK.OPERATOR, ADMIN_ID, status),
+          ],
+        });
+
+      const result = await manageUsers.resetFactors(OPERATOR_ID, REASON);
+
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.error.code).toBe('USER.INVALID_STATE');
+      expect(revokeFactorsOfUser).not.toHaveBeenCalled();
+      expect(directory.users.get(OPERATOR_ID)?.status).toBe(status);
+      expect(factorsResetNotices).toEqual([]);
+      // Es una negación: queda auditada con el permiso y la persona objetivo.
+      expect(auditDenial).toHaveBeenCalledWith({
+        code: 'USER.INVALID_STATE',
+        permission: 'user.reset_factors',
+        targetUserId: OPERATOR_ID,
+      });
+    },
+  );
+
+  // SENSIBLE (revisión humana): si el motor niega (permiso, jerarquía o reautenticación), no se toca nada.
+  it('si el motor de autorización niega, no cambia nada', async () => {
+    const {
+      manageUsers,
+      require,
+      revokeFactorsOfUser,
+      revokeAllOfUser,
+      directory,
+      factorsResetNotices,
+      auditEvents,
+    } = setup();
+    require.mockRejectedValueOnce(
+      new DomainError('AUTHZ.REAUTH_REQUIRED', 'Reauthentication required'),
+    );
+
+    await expect(manageUsers.resetFactors(OPERATOR_ID, REASON)).rejects.toMatchObject({
+      code: 'AUTHZ.REAUTH_REQUIRED',
+    });
+
+    expect(revokeFactorsOfUser).not.toHaveBeenCalled();
+    expect(revokeAllOfUser).not.toHaveBeenCalled();
+    expect(directory.users.get(OPERATOR_ID)?.status).toBe('active');
+    expect(factorsResetNotices).toEqual([]);
+    expect(auditEvents.some((candidate) => candidate.action === 'user.factors_reset')).toBe(false);
   });
 });

@@ -21,6 +21,7 @@ import {
   BootstrapOrganization,
   PgOrganizationSeeder,
 } from '../../src/modules/provisioning/index.js';
+import type { TotpCodeSource } from '../../src/modules/vault/index.js';
 import { createLogger } from '../../src/shared/infrastructure/logger.js';
 import { createTestDatabase } from './database.js';
 import type { TestDatabase } from './database.js';
@@ -54,6 +55,16 @@ export interface StartEnvironmentOptions {
   readonly logDestination?: DestinationStream;
   /** Monta el proveedor OIDC real (claves de firma, adaptador PG y rutas de interacción). */
   readonly oidc?: boolean;
+  /** `FIRST_SETUP_TOKEN` (ADR 0046): sin valor, `POST /setup` queda cerrado como en producción sin la variable. */
+  readonly firstSetupToken?: string;
+  /**
+   * Origen de los códigos TOTP al emitirlos (COD-4). Sin él, la API los genera ella misma. Recibe la base y el KMS de
+   * la prueba para poder levantar un generador real con el rol `iam_totp_generator`.
+   */
+  readonly totpCodeSource?: (context: {
+    readonly db: TestDatabase;
+    readonly kms: LocalKeyManagement;
+  }) => TotpCodeSource;
 }
 
 export async function startEnvironment(
@@ -79,6 +90,10 @@ export async function startEnvironment(
     clock,
     // Costo mínimo de Argon2: las pruebas hacen decenas de inicios de sesión.
     argon2: { ...OWASP_ARGON2_PARAMS, memoryCost: 1024, timeCost: 1 },
+    ...(options.totpCodeSource === undefined
+      ? {}
+      : { totpCodeSource: options.totpCodeSource({ db, kms }) }),
+    ...(options.firstSetupToken === undefined ? {} : { firstSetupToken: options.firstSetupToken }),
   });
   const oidc =
     options.oidc === true
@@ -155,6 +170,18 @@ export interface ApiResponse<T = unknown> {
 /** Cliente HTTP de pruebas con su propio "navegador" (cookie jar) y las cabeceras que exige el CSRF. */
 export class TestClient {
   cookie: string | null = null;
+  /** Cookie de «navegador ya visto» (COD-23); se conserva como la de un navegador real. */
+  deviceCookie: string | null = null;
+  /** Las cookies que puso la última respuesta, con sus banderas, para probar cómo se emiten. */
+  lastSetCookies: readonly {
+    name: string;
+    value: string;
+    httpOnly?: boolean;
+    secure?: boolean;
+    sameSite?: string;
+    path?: string;
+    maxAge?: number;
+  }[] = [];
 
   constructor(
     private readonly env: E2eEnvironment,
@@ -172,7 +199,7 @@ export class TestClient {
       ...(method !== 'GET'
         ? { 'x-requested-with': 'test', origin: APP_ORIGIN, 'idempotency-key': randomUUID() }
         : {}),
-      ...(this.cookie === null ? {} : { cookie: `__Host-session=${this.cookie}` }),
+      ...this.cookieHeader(),
       ...headers,
     };
     // Una clave de idempotencia vacía en `headers` significa «sin la cabecera»: el navegador solo la
@@ -185,8 +212,10 @@ export class TestClient {
       remoteAddress: this.ip,
       headers: requestHeaders,
     });
+    this.lastSetCookies = response.cookies;
     for (const set of response.cookies) {
       if (set.name === '__Host-session') this.cookie = set.value === '' ? null : set.value;
+      if (set.name === '__Host-device') this.deviceCookie = set.value === '' ? null : set.value;
     }
     const text = response.body;
     return {
@@ -194,6 +223,14 @@ export class TestClient {
       body: (text === '' ? undefined : JSON.parse(text)) as T,
       headers: response.headers,
     };
+  }
+
+  private cookieHeader(): { cookie?: string } {
+    const cookies = [
+      this.cookie === null ? null : `__Host-session=${this.cookie}`,
+      this.deviceCookie === null ? null : `__Host-device=${this.deviceCookie}`,
+    ].filter((cookie): cookie is string => cookie !== null);
+    return cookies.length === 0 ? {} : { cookie: cookies.join('; ') };
   }
 
   get = <T = unknown>(url: string) => this.request<T>('GET', url);

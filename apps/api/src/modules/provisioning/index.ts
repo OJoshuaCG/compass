@@ -26,6 +26,16 @@ export type {
   RootRecoveryStore,
 } from './application/recover-root.js';
 export { PgRootRecoveryStore } from './infrastructure/pg-root-recovery-store.js';
+export {
+  RegenerateRootPassword,
+  ROOT_PASSWORD_REGENERATION_REJECTED,
+  RootPasswordRegenerationRejectedError,
+} from './application/regenerate-root-password.js';
+export type {
+  RootPasswordRegenerationResult,
+  RootPasswordRegenerationStore,
+} from './application/regenerate-root-password.js';
+export { PgRootPasswordRegenerationStore } from './infrastructure/pg-root-password-regeneration-store.js';
 export { PgEmergencyCodeInvalidator } from './infrastructure/pg-emergency-code-invalidator.js';
 export { MailerAdministratorNotifier } from './infrastructure/mailer-administrator-notifier.js';
 export {

@@ -16,6 +16,7 @@ La fuente de verdad es [`plan.md`](../../plan.md). Cada documento indica en su e
 | Cómo entran las personas al sistema y cómo se protegen sus sesiones | [`authentication.md`](authentication.md) |
 | Auditoría, bajas con rotación, salud de credenciales y acceso temporal | [`governance.md`](governance.md) |
 | Qué traerán las fases futuras | [`future-phases.md`](future-phases.md) |
+| Resumen de privacidad de los códigos por correo, para la revisión legal | [`inbound-mail-privacy-brief.md`](inbound-mail-privacy-brief.md) |
 
 Orden sugerido para quien llega por primera vez: resumen general, actores, permisos y compartición, bóveda, segundo factor, autenticación, gobernanza y, al final, hoja de ruta.
 

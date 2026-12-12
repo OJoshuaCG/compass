@@ -2,7 +2,8 @@
  * Consola de claves de firma OIDC (ADR 0052, runbook `rotate-oidc-signing-keys`):
  * `list | rotate [ES256|RS256] | retire <kid>`. Imprime una línea JSON por acción con el kid, el
  * algoritmo, la hora UTC y el usuario del sistema operativo; nunca material de claves. Sale con
- * código 1 si la acción falla. La API carga las claves solo al arrancar: reiníciala después de
+ * código 1 si la acción falla. Se conecta con el rol de operaciones (`MIGRATION_DATABASE_URL`), no con el de la
+ * API: a `iam_app` no se le concede rotar ni retirar claves (migración 0055). La API carga las claves solo al arrancar: reiníciala después de
  * `rotate` y de `retire`.
  */
 import { userInfo } from 'node:os';
@@ -45,11 +46,13 @@ try {
   const command = parseSigningKeyArguments(process.argv.slice(2));
 
   const config = loadConfig(process.env);
-  if (config.DATABASE_URL === undefined) {
-    throw new Error('Missing or invalid environment: DATABASE_URL');
+  // Rol de operaciones, nunca `iam_app`: alta y retiro con actor propio no se le conceden a la API (migración 0055).
+  const connectionString = process.env['MIGRATION_DATABASE_URL'];
+  if (connectionString === undefined || connectionString === '') {
+    throw new Error('Missing or invalid environment: MIGRATION_DATABASE_URL');
   }
 
-  const pool = new Pool({ connectionString: config.DATABASE_URL, max: 1 });
+  const pool = new Pool({ connectionString, max: 1 });
   try {
     const operatingSystemUser = userInfo().username;
     const operations = new SigningKeyOperations({

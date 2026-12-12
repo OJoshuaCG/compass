@@ -3,6 +3,7 @@ import {
   accountSchema,
   accountTagsResponseSchema,
   credentialSchema,
+  emergencyAccessResponseSchema,
   platformSchema,
   savedAccountViewSchema,
   type CreateAccountRequest,
@@ -95,6 +96,16 @@ export function updateAccount(
   return client.patch(`/accounts/${id}`, accountSchema, {
     body,
     idempotencyKey: crypto.randomUUID(),
+  });
+}
+
+/**
+ * `POST /accounts/:id/emergency-access` (200, exige `vault.emergency_access`, reautenticación y un motivo escrito):
+ * concede VIEW a la cuenta por una hora. Responde cuándo vence. No es idempotente: cada petición deja su evento.
+ */
+export function requestEmergencyAccess(id: string, reason: string, client: ApiClient = apiClient) {
+  return client.post(`/accounts/${id}/emergency-access`, emergencyAccessResponseSchema, {
+    body: { reason },
   });
 }
 

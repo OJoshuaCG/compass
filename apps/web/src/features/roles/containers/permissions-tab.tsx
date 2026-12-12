@@ -38,6 +38,7 @@ export function PermissionsTab() {
       items: group.permissions.map((permission) => ({
         id: permission,
         label: t(`permission.${permission}`, { ns: 'roles' }),
+        help: t(`permission.${permission}.help`, { ns: 'roles' }),
         maxRankLabel: t('permissions.maxRank', {
           ns: 'roles',
           rank: t(`rank.${String(maxRankByPermission.get(permission) ?? 3)}`, { ns: 'common' }),

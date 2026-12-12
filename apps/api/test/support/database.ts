@@ -3,7 +3,12 @@ import { randomUUID } from 'node:crypto';
 import { bootstrapRoles, migrate } from '@iam/db';
 import { Client, Pool } from 'pg';
 
-import { APP_PASSWORD, INBOUND_WORKER_PASSWORD, MIGRATOR_PASSWORD } from '../global-setup.js';
+import {
+  APP_PASSWORD,
+  INBOUND_WORKER_PASSWORD,
+  MIGRATOR_PASSWORD,
+  TOTP_GENERATOR_PASSWORD,
+} from '../global-setup.js';
 
 export interface TestDatabase {
   readonly adminUrl: string;
@@ -28,7 +33,8 @@ function withCredentials(base: string, user: string, password: string, database:
 
 /** Crea una base nueva, la migra como `iam_migrator` (igual que producción) y abre los pools. */
 export async function createTestDatabase(clusterAdminUrl: string): Promise<TestDatabase> {
-  const name = `t_${randomUUID().replaceAll('-', '')}`;
+  // El prefijo de la corrida permite a `global-setup.ts` borrar solo las bases de esta corrida.
+  const name = `t_${process.env.TEST_RUN_ID ?? 'local'}_${randomUUID().replaceAll('-', '')}`;
   const root = new Client({ connectionString: clusterAdminUrl });
   await root.connect();
   await root.query(`create database ${name}`);
@@ -80,4 +86,26 @@ export function openInboundWorkerPool(db: TestDatabase): Pool {
   url.username = 'iam_inbound_worker';
   url.password = INBOUND_WORKER_PASSWORD;
   return new Pool({ connectionString: url.toString(), max: 4 });
+}
+
+/**
+ * Pool con el rol `iam_totp_generator` (solo lectura, sin BYPASSRLS), el mismo que usa el proceso generador de
+ * códigos TOTP (COD-4). Igual que el del worker: el login se habilita una sola vez en `global-setup.ts`.
+ */
+export function openTotpGeneratorPool(db: TestDatabase): Pool {
+  const url = new URL(db.adminUrl);
+  url.username = 'iam_totp_generator';
+  url.password = TOTP_GENERATOR_PASSWORD;
+  return new Pool({ connectionString: url.toString(), max: 4 });
+}
+
+/**
+ * Pool con el rol de operaciones (`iam_migrator`), el que usa el comando `signing-keys` para rotar y retirar
+ * claves de firma con actor propio: a `iam_app` no se le conceden esas funciones (migración 0055).
+ */
+export function openOperatorPool(db: TestDatabase): Pool {
+  const url = new URL(db.adminUrl);
+  url.username = 'iam_migrator';
+  url.password = MIGRATOR_PASSWORD;
+  return new Pool({ connectionString: url.toString(), max: 2 });
 }

@@ -1,10 +1,16 @@
-import { createShareRequestSchema } from '@iam/contracts';
-import type { CreateShareRequest, Share } from '@iam/contracts';
+import { createShareRequestSchema, emergencyAccessRequestSchema } from '@iam/contracts';
+import type {
+  CreateShareRequest,
+  EmergencyAccessRequest,
+  EmergencyAccessResponse,
+  Share,
+} from '@iam/contracts';
 import { Body, Controller, Get, HttpCode, Param, Post } from '@nestjs/common';
 import { z } from 'zod';
 
 import { Idempotent, unwrap } from '../../../shared/http/http-decorators.js';
 import { ZodValidationPipe } from '../../../shared/http/zod-validation.pipe.js';
+import { GrantEmergencyAccess } from '../application/grant-emergency-access.js';
 import { ManageShares } from '../application/manage-shares.js';
 import type { ShareView } from '../application/ports/share-repository.js';
 
@@ -48,5 +54,25 @@ export class AccountSharesController {
     @Param('shareId', uuidPipe) shareId: string,
   ): Promise<void> {
     unwrap(await this.manageShares.revoke(accountId, shareId));
+  }
+}
+
+/**
+ * Acceso de emergencia (COD-14): VIEW por una hora, con reautenticación y un motivo escrito. Va aparte de
+ * `accounts/:accountId/shares` porque no exige `share.manage` ni MANAGE sobre la cuenta: justamente es la salida
+ * cuando quien la gestiona no está. NO lleva `@Idempotent()`: una respuesta guardada se reproduciría sin volver a
+ * autorizar ni auditar, y pedir otra hora debe dejar otro evento.
+ */
+@Controller('accounts/:accountId/emergency-access')
+export class AccountEmergencyAccessController {
+  constructor(private readonly grantEmergencyAccess: GrantEmergencyAccess) {}
+
+  @Post()
+  @HttpCode(200)
+  async grant(
+    @Param('accountId', uuidPipe) accountId: string,
+    @Body(new ZodValidationPipe(emergencyAccessRequestSchema)) body: EmergencyAccessRequest,
+  ): Promise<EmergencyAccessResponse> {
+    return unwrap(await this.grantEmergencyAccess.grant(accountId, body.reason));
   }
 }

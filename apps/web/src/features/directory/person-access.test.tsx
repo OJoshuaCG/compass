@@ -51,6 +51,8 @@ const CATALOG: PermissionCatalogEntry[] = [
 
 const label = (permission: string) =>
   (es.roles as Record<string, string>)[`permission.${permission}`] ?? permission;
+const help = (permission: string) =>
+  (es.roles as Record<string, string>)[`permission.${permission}.help`] ?? permission;
 const ME_PERMISSIONS: Permission[] = ['role.assign', 'user.invite'];
 
 type Routes = Record<string, Parameters<typeof stubApi>[0][string]>;
@@ -153,6 +155,18 @@ describe('person roles and permissions dialog', () => {
     // El catálogo dice que `role.manage` no llega a un Operador: no se ofrece.
     expect(within(dialog).queryByRole('checkbox', { name: label('role.manage') })).toBeNull();
     expect(await axeViolations(dialog)).toEqual([]);
+  });
+
+  it('shows the help line of each special permission and links it to its checkbox', async () => {
+    const user = userEvent.setup();
+    setup();
+    renderApp('/users?view=team');
+    const dialog = await openDialog(user);
+    for (const permission of ['credential.use_totp', 'user.invite'] as const) {
+      const checkbox = within(dialog).getByRole('checkbox', { name: label(permission) });
+      expect(within(dialog).getByText(help(permission))).toBeVisible();
+      expect(checkbox).toHaveAccessibleDescription(expect.stringContaining(help(permission)));
+    }
   });
 
   it('saves the chosen roles with the roleIds body and refreshes the person', async () => {

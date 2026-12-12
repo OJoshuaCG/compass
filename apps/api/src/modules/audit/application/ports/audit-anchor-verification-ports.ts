@@ -2,10 +2,6 @@ import type { OrganizationId } from '../../../../shared/kernel/index.js';
 import type { LocalAnchor } from '../../domain/audit-anchor-verification.js';
 
 /**
- * Lectura del bucket inmutable (ADR 0042). Usa una credencial propia de SOLO LECTURA, distinta de la que
- * publica (que solo escribe): quien verifica no puede escribir ni borrar manifiestos.
- */
-/**
  * El adaptador lo lanza cuando el objeto existe pero no se acepta leerlo (por ejemplo, es mayor que un
  * manifiesto). Es un hallazgo de ese manifiesto (`UNREADABLE_MANIFEST`), no un fallo de la verificación: un
  * objeto ajeno bajo el prefijo no debe dejar ciega a toda la organización.
@@ -18,9 +14,25 @@ export class ArchiveObjectRejectedError extends Error {
   }
 }
 
+/** Una entrada del historial de versiones del bucket: una versión de un objeto, o un marcador de borrado. */
+export interface ArchivedObjectVersion {
+  readonly objectKey: string;
+  readonly isDeleteMarker: boolean;
+}
+
+/**
+ * Lectura del bucket inmutable (ADR 0042). Usa una credencial propia de SOLO LECTURA, distinta de la que
+ * publica (que solo escribe): quien verifica no puede escribir ni borrar manifiestos.
+ */
 export interface AuditAnchorArchive {
   /** Nombres de todos los objetos bajo el prefijo de la organización. */
   listObjectKeys(organizationId: OrganizationId): Promise<readonly string[]>;
+  /**
+   * Todas las versiones y marcadores de borrado bajo el prefijo de la organización (`ListObjectVersions`; pide
+   * `s3:ListBucketVersions` a la credencial de lectura). Una clave sana tiene exactamente una versión y ningún
+   * marcador de borrado.
+   */
+  listObjectVersions(organizationId: OrganizationId): Promise<readonly ArchivedObjectVersion[]>;
   /** Cuerpo de un objeto, como texto. Lanza si no se puede leer. */
   readObjectBody(objectKey: string): Promise<string>;
   /** Nombres de carpeta de organización bajo el prefijo del ancla: las organizaciones que tienen manifiestos. */

@@ -20,7 +20,7 @@ Este documento describe el comportamiento completo previsto. La fase 1a ya imple
 | Ver y cerrar sesiones, cierre por el responsable, sincronización entre pestañas | **Funciona** |
 | Cierre automático de sesiones al suspender, desactivar o cambiar el rango | **Funciona.** Cambiar los roles no cierra sesiones por decisión de la persona dueña (2026-11-30): los permisos se aplican de inmediato en el servidor y la pantalla se actualiza sola |
 | Reautenticación de 5 minutos | **Funciona** con la aplicación autenticadora o con passkey (probada también en navegador real). No admite código de recuperación, por decisión (ADR 0033) |
-| Avisos por correo (dispositivo nuevo, código de recuperación, cambios de factores) | **Parcial.** La persona recibe un aviso cuando se usa uno de sus códigos de recuperación, cuando se agrega o se quita una llave de acceso y cuando se quita su aplicación autenticadora. **Pendiente, porque aún no existe el flujo que lo origina:** dispositivo nuevo (el sistema no distingue dispositivos) y regeneración de códigos de recuperación (no hay una acción para regenerarlos). Ya existe el aviso a los Administradores cuando se usa un código de emergencia de la Raíz |
+| Avisos por correo (navegador nuevo, código de recuperación, cambios de factores) | **Hecho, salvo lo diferido.** La persona recibe un aviso cuando inicia sesión desde un navegador que no habíamos visto (lo reconoce por una cookie con un identificador aleatorio, sin datos suyos; su propio estreno no avisa), cuando se usa uno de sus códigos de recuperación, cuando se agrega o se quita una llave de acceso y cuando se quita su aplicación autenticadora. **Diferido (2026-12-01):** regeneración de códigos de recuperación (no hay una acción para regenerarlos; quien los pierde usa el restablecimiento de factores), aviso al responsable y aviso a la Raíz cuando operaciones le quita el segundo factor. Ya existe el aviso a los Administradores cuando se usa un código de emergencia de la Raíz |
 | Códigos de emergencia de la Raíz | **Funcionan.** Solo quienes los custodian pueden restablecer la Raíz; los Administradores solo reciben la alerta |
 | Recuperación por el responsable o la Raíz | **Pendiente** |
 | Cambio de contraseña, incluido el cambio obligatorio de la contraseña inicial de la Raíz | **Funciona** |
@@ -139,7 +139,7 @@ Las acciones más sensibles piden haber verificado un factor **en los últimos 5
 | Límite de intentos | Se limitan los intentos por correo en el ingreso y por usuario en el segundo factor, y por dirección de red en las pantallas de acceso e invitación (60 peticiones por minuto) |
 | Retraso y bloqueo temporal | Desde el tercer fallo hay un retraso creciente entre intentos (1, 2, 4 segundos, hasta 64) y, tras 10 intentos fallidos, un bloqueo de 15 minutos. El bloqueo **no es permanente**: así nadie puede dejar fuera a otra persona de forma maliciosa. Pasados 15 minutos sin intentos, el contador se reinicia, y un ingreso correcto también lo reinicia. Valores asumidos por la implementación (ver [preguntas abiertas](#10-preguntas-abiertas)) |
 | Mensajes idénticos | El error es el mismo si el usuario no existe o si la contraseña es incorrecta, y los tiempos de respuesta son equivalentes. Así no se puede descubrir qué correos existen |
-| Avisos por correo | Se avisa de un ingreso desde un dispositivo nuevo y de cambios de contraseña o de factores. **Parcial**: hoy el sistema envía la invitación, el aviso a los Administradores cuando se usa un código de emergencia de la Raíz y el aviso a la propia persona cuando usa un código de recuperación, agrega o quita una llave de acceso o se le quita su aplicación autenticadora. Falta el de dispositivo nuevo y el de regeneración de códigos: ninguno tiene todavía un flujo que lo origine |
+| Avisos por correo | Se avisa de un ingreso desde un navegador nuevo y de cambios de contraseña o de factores. Hoy el sistema envía la invitación, el aviso a los Administradores cuando se usa un código de emergencia de la Raíz y el aviso a la propia persona cuando inicia sesión desde un navegador nuevo, usa un código de recuperación, agrega o quita una llave de acceso o se le quita su aplicación autenticadora. El de regeneración de códigos quedó diferido: no existe esa acción |
 
 **Estado hoy.** El retraso, el bloqueo y los mensajes idénticos funcionan, y cada intento se cuenta y se decide en una sola operación, para que una ráfaga de intentos simultáneos no pueda colarse (ver [ADR 0026](../adr/0026-atomic-failed-attempt-counting.md)). Limitación importante: los contadores y el límite por dirección viven en la memoria de cada instancia del servidor. Con varias instancias, cada una cuenta por separado y un reinicio borra los contadores. Por eso el sistema opera con una sola instancia; el dueño descartó el almacén compartido de contadores (2026-11-17) y se reabre solo si hay que escalar.
 
@@ -148,7 +148,7 @@ Las acciones más sensibles piden haber verificado un factor **en los últimos 5
 | Situación | Qué hace la persona | Quién interviene | Exigencias |
 | --- | --- | --- | --- |
 | Perdió su passkey o su aplicación autenticadora, pero conserva sus códigos de recuperación | Usa un código de recuperación y registra un nuevo factor | Nadie más (autoservicio) | Se notifica a la persona y a su responsable |
-| Perdió todos sus factores y no tiene códigos | Pide ayuda | Su responsable o la Raíz restablece sus factores (**pendiente**: todavía no existe) | Reautenticación y motivo escrito de quien restablece |
+| Perdió todos sus factores y no tiene códigos | Pide ayuda | Su responsable o la Raíz restablece sus factores desde «Equipo» → «Restablecer factores» | Reautenticación y motivo escrito de quien restablece (mínimo 10 caracteres, queda en la auditoría); la persona recibe un aviso por correo |
 | Es la Raíz y perdió todos sus factores | Usa uno de los códigos de emergencia custodiados, después de su contraseña | Las dos personas custodias; ningún Administrador puede restablecer la Raíz | Alerta a todos los Administradores y evento crítico (ver [`actors-and-hierarchy.md`](actors-and-hierarchy.md)) |
 
 **Decisión del dueño (2026-10-27).** Solo las personas que custodian los códigos pueden restablecer la Raíz; ningún Administrador puede hacerlo y solo recibe la alerta. Si un Administrador pudiera restablecer la Raíz, sería un camino para tomar la cuenta de mayor privilegio.
@@ -179,18 +179,18 @@ No se usa en la primera versión. El sistema solo deja preparado el punto de con
 | AU-10 | Cada persona ve y cierra sus sesiones; su responsable puede cerrarlas todas |
 | AU-11 | Las acciones sensibles exigen haber verificado un factor en los últimos 5 minutos |
 | AU-12 | Los errores de ingreso no revelan si el usuario existe; el bloqueo por fallos es temporal |
-| AU-13 | Sin factores y sin códigos, solo el responsable (o la Raíz) restablece los factores, con reautenticación y motivo; las comparticiones se conservan. **Aún no implementado** |
+| AU-13 | Sin factores y sin códigos, solo el responsable (o la Raíz) restablece los factores, con reautenticación y motivo; las comparticiones se conservan. **Implementado** (permiso `user.reset_factors`, techo 2): quita la aplicación, las llaves y los códigos de recuperación, cierra sus sesiones y la deja pendiente para entrar con su contraseña y registrar un factor nuevo. No aplica a la Raíz, ni a quien está suspendido o dado de baja, ni fuera del subárbol de quien lo hace |
 | AU-14 | La Raíz sin factores se recupera con los códigos de emergencia custodiados |
 
 **Estado de las reglas en la fase 1a.**
 
 | Estado | Reglas |
 | --- | --- |
-| Se cumplen hoy | AU-1, AU-2, AU-3, AU-4 (el alta inicial usa la aplicación autenticadora; la passkey se agrega después y es opcional), AU-6, AU-8, AU-10, AU-11, AU-12, AU-14 (incluida la Raíz que además olvida su contraseña, con el concurso de las dos personas custodias; no cubre la pérdida total de los códigos de emergencia) |
+| Se cumplen hoy | AU-1, AU-2, AU-3, AU-4 (el alta inicial usa la aplicación autenticadora; la passkey se agrega después y es opcional), AU-6, AU-8, AU-10, AU-11, AU-12, AU-13, AU-14 (incluida la Raíz que además olvida su contraseña, con el concurso de las dos personas custodias; no cubre la pérdida total de los códigos de emergencia) |
 | Se cumplen parcialmente | AU-9 (suspender, desactivar y cambiar el rango cierran las sesiones; cambiar roles no, por decisión del 2026-11-30) |
 | Se cumple la parte que ya existe | AU-5 (no se usan mensajes de texto ni correo como segundo factor) |
 | Se cumplen parcialmente (adicional) | AU-7 (la persona recibe el aviso; falta avisar a su responsable) |
-| Pendientes | AU-13 |
+| Pendientes | Ninguna |
 
 ## 10. Preguntas abiertas
 

@@ -122,6 +122,7 @@ function PersonAccessForm({
     options: group.permissions.map((permission) => ({
       id: permission,
       label: t(`permission.${permission}`, { ns: 'roles' }),
+      help: t(`permission.${permission}.help`, { ns: 'roles' }),
     })),
   }));
 

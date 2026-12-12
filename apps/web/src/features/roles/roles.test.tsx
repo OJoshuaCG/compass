@@ -36,6 +36,8 @@ const fill = (template: string, values: Record<string, string | number>) =>
   );
 const label = (permission: string) =>
   (es.roles as Record<string, string>)[`permission.${permission}`] ?? permission;
+const help = (permission: string) =>
+  (es.roles as Record<string, string>)[`permission.${permission}.help`] ?? permission;
 const cardLabel = (name: string) => fill(es.roles['card.openLabel'], { name });
 const rolesCalls = (api: ReturnType<typeof stubApi>) => api.callsTo('GET', '/roles');
 const archiveOption = new RegExp(`^${es.roles['archive.confirm']}`);
@@ -188,6 +190,20 @@ describe('roles cards', () => {
       expect(within(page).getByRole('checkbox', { name: label(permission) })).toBeChecked();
     }
     expect(await axeViolations(container)).toEqual([]);
+  });
+});
+
+describe('permission help lines', () => {
+  it('links the help of each permission to its checkbox in the role editor', async () => {
+    const user = userEvent.setup();
+    setup({}, EDITOR);
+    renderApp('/roles');
+    const page = await openEditor(user, 'Soporte');
+    for (const permission of CUSTOM.permissions) {
+      const checkbox = within(page).getByRole('checkbox', { name: label(permission) });
+      expect(within(page).getByText(help(permission))).toBeVisible();
+      expect(checkbox).toHaveAccessibleDescription(expect.stringContaining(help(permission)));
+    }
   });
 });
 

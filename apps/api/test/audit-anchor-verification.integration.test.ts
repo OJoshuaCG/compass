@@ -46,6 +46,13 @@ const bucket = new Map<OrganizationId, { objectKey: string; body: string }[]>();
 const archive: AuditAnchorArchive = {
   listObjectKeys: (organizationId) =>
     Promise.resolve((bucket.get(organizationId) ?? []).map((object) => object.objectKey)),
+  listObjectVersions: (organizationId) =>
+    Promise.resolve(
+      (bucket.get(organizationId) ?? []).map((object) => ({
+        objectKey: object.objectKey,
+        isDeleteMarker: false,
+      })),
+    ),
   listOrganizationPrefixes: () =>
     Promise.resolve(
       [...bucket.entries()]

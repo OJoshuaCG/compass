@@ -135,6 +135,9 @@ import {
   PgRotationTaskStore,
   ManageAccounts,
   ManageSavedViews,
+  GrantEmergencyAccess,
+  ManageAccessRequests,
+  PgAccessRequestRepository,
   ManageShares,
   ManageCredentials,
   EnqueuePendingTotpNotices,
@@ -143,7 +146,9 @@ import {
   ManageTotp,
   NotifyPendingTotpUnconfirmed,
   NotifyRevealLimitExceeded,
+  GenerateTotpCode,
   OtplibTotpGenerator,
+  TOTP_SECRET_FIELD,
   ZxcvbnPasswordStrengthScorer,
   PENDING_TOTP_NOTICE_EVENT_TYPE,
   PgAccountRepository,
@@ -187,18 +192,24 @@ import {
   INFRASTRUCTURE_ALERT_EVENT_TYPE,
   ManageAlertSettings,
   ManageSmtpSettings,
+  ManageAlertRecipients,
   ManageTelegramIntegrations,
+  PgAlertRecipientStore,
   NodemailerSmtpTestSender,
   PgSmtpSettingsStore,
   ResolveOrganizationSmtp,
   openGuardedSmtpTransport,
   NotifyInfrastructureAlert,
+  AccessSecurityAlertPermission,
+  NotifySecurityAlert,
+  SECURITY_ALERT_EVENT_TYPE,
   PgAlertSettingsStore,
   PgIntegrationRepository,
   PgTelegramChannelStore,
   TelegramBotSender,
   createNodeHttpsTransport,
 } from '../modules/integrations/index.js';
+import type { TotpCodeSource } from '../modules/vault/index.js';
 import { PgTenantScope, PgUnitOfWork } from '../modules/organization/index.js';
 import type { Clock } from '../shared/kernel/index.js';
 import { AsyncLocalRequestContext } from '../shared/infrastructure/async-local-request-context.js';
@@ -228,6 +239,11 @@ export interface ContainerOptions {
    * `allowPrivateNetworkBackchannel`; ver `OIDC_BACKCHANNEL_PRIVATE_NETWORKS`. Vacío: ninguna.
    */
   readonly oidcBackchannelPrivateNetworks?: readonly string[];
+  /**
+   * Origen de los códigos TOTP al emitirlos (COD-4, ADR 0053). Sin valor, la API los genera ella misma
+   * (el modo por defecto, también en producción, ADR 0054). Con un origen remoto (opcional), la API no descifra ninguna semilla para emitir códigos.
+   */
+  readonly totpCodeSource?: TotpCodeSource;
 }
 
 /** Pausa por defecto entre pasadas del publicador; la configuración de la API la sobrescribe. */
@@ -501,6 +517,22 @@ export function buildContainer(options: ContainerOptions) {
       payload: event.payload,
     }),
   );
+  // Avisos de seguridad (eventos críticos) a quienes vincularon su propio Telegram (COD-25, ADR 0047).
+  const notifySecurityAlert = new NotifySecurityAlert({
+    recipients: new PgAlertRecipientStore(uow),
+    permission: new AccessSecurityAlertPermission(new PgRoleRepository(uow)),
+    integrations: new PgIntegrationRepository(uow),
+    cipher,
+    sender: telegramSender,
+    deliveries: outboxDeliveryReceipts,
+  });
+  outboxHandlers.register(SECURITY_ALERT_EVENT_TYPE, (event) =>
+    notifySecurityAlert.handle({
+      eventId: event.id,
+      organizationId: event.organizationId,
+      payload: event.payload,
+    }),
+  );
   // Aviso de seguridad a la dueña de la cuenta (hoy: baja de su app de autenticación). Solo a ella.
   const notifySecurityNotice = new NotifySecurityNotice({
     directory,
@@ -695,6 +727,43 @@ export function buildContainer(options: ContainerOptions) {
       audit,
       clock,
     }),
+    grantEmergencyAccess: new GrantEmergencyAccess({
+      context: requestContext,
+      uow,
+      authorizer,
+      accounts: new PgAccountRepository(uow),
+      shares: shareRepository,
+      // El aviso a quienes gestionan la cuenta sale por el outbox, en la transacción del acceso (ADR 0035).
+      notices: (() => {
+        const queue = new PgSecurityNoticeQueue(uow);
+        return {
+          enqueue: ({ userId, occurredAt }) =>
+            queue.enqueue({ userId, kind: 'emergency_access', occurredAt }),
+        };
+      })(),
+      ids,
+      audit,
+      clock,
+    }),
+    manageAccessRequests: new ManageAccessRequests({
+      context: requestContext,
+      uow,
+      authorizer,
+      accounts: new PgAccountRepository(uow),
+      shares: shareRepository,
+      requests: new PgAccessRequestRepository(uow),
+      // El aviso a quienes gestionan la cuenta sale por el outbox, en la transacción de la solicitud (ADR 0035).
+      notices: (() => {
+        const queue = new PgSecurityNoticeQueue(uow);
+        return {
+          enqueue: ({ userId, occurredAt }) =>
+            queue.enqueue({ userId, kind: 'access_request', occurredAt }),
+        };
+      })(),
+      ids,
+      audit,
+      clock,
+    }),
     manageCredentials: new ManageCredentials({
       context: requestContext,
       uow,
@@ -736,22 +805,38 @@ export function buildContainer(options: ContainerOptions) {
       ids,
       clock,
     }),
-    manageTotp: new ManageTotp({
-      context: requestContext,
-      uow,
-      authorizer,
-      accounts: new PgAccountRepository(uow),
-      credentials: new PgVaultCredentialRepository(uow),
-      totps: new PgTotpRepository(uow),
-      cipher,
-      generator: new OtplibTotpGenerator(),
-      audit,
-      auditCounter: auditEvents,
-      ids,
-      clock,
-      confirmAttempts: new InMemoryTotpConfirmAttemptStore(),
-      rotationTasks,
-    }),
+    manageTotp: (() => {
+      const vaultCredentials = new PgVaultCredentialRepository(uow);
+      const totpGenerator = new OtplibTotpGenerator();
+      return new ManageTotp({
+        context: requestContext,
+        uow,
+        authorizer,
+        accounts: new PgAccountRepository(uow),
+        credentials: vaultCredentials,
+        totps: new PgTotpRepository(uow),
+        cipher,
+        generator: totpGenerator,
+        // Sin origen remoto (por defecto, también en producción, ADR 0054) el código se genera aquí con el mismo caso de uso que usa el
+        // proceso generador; con uno remoto, esta API no descifra semillas para emitir códigos.
+        codes:
+          options.totpCodeSource ??
+          new GenerateTotpCode({
+            secrets: {
+              currentTotpSecret: (credentialId) =>
+                vaultCredentials.currentSecret(credentialId, TOTP_SECRET_FIELD),
+            },
+            cipher,
+            generator: totpGenerator,
+          }),
+        audit,
+        auditCounter: auditEvents,
+        ids,
+        clock,
+        confirmAttempts: new InMemoryTotpConfirmAttemptStore(),
+        rotationTasks,
+      });
+    })(),
     listInboundDirectory: new ListInboundDirectory({
       context: requestContext,
       uow,
@@ -831,6 +916,16 @@ export function buildContainer(options: ContainerOptions) {
       settings: smtpSettingsStore,
       cipher,
       sender: new NodemailerSmtpTestSender(outboundHostGuard),
+      audit,
+      clock,
+    }),
+    manageAlertRecipients: new ManageAlertRecipients({
+      context: requestContext,
+      uow,
+      authorizer,
+      recipients: new PgAlertRecipientStore(uow),
+      integrations: new PgIntegrationRepository(uow),
+      primitives,
       audit,
       clock,
     }),
@@ -923,6 +1018,15 @@ export function buildContainer(options: ContainerOptions) {
       directory,
       sessions: sessionRepository,
       invitations,
+      // Restablecer factores (AU-13): identidad quita app, llaves y códigos; el aviso sale por el outbox.
+      factors: { revokeAllOfUser: (userId, at) => credentials.revokeSecondFactor(userId, at) },
+      factorsResetNotices: (() => {
+        const queue = new PgSecurityNoticeQueue(uow);
+        return {
+          enqueue: ({ userId, occurredAt }) =>
+            queue.enqueue({ userId, kind: 'factors_reset', occurredAt }),
+        };
+      })(),
       roles: new RankRoleAdjuster({ roles }),
       sharedBy: {
         listLiveGrantedBy: (userId, now, limit) =>

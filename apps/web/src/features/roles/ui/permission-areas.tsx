@@ -94,24 +94,44 @@ export function PermissionAreas({
               {group.options.map((option) => {
                 const on = selected.includes(option.id);
                 return (
-                  <label
+                  <div
                     key={option.id}
                     className={cn(
-                      'flex min-h-11 items-center gap-3 rounded-md px-3 py-2 text-sm font-semibold text-text',
+                      'flex min-h-11 flex-col justify-center gap-1 rounded-md px-3 py-2',
                       on ? 'bg-raised' : 'bg-surface',
-                      readOnly ? 'cursor-default' : 'cursor-pointer hover:bg-raised',
+                      readOnly ? null : 'hover:bg-raised',
                     )}
                   >
-                    <Checkbox
-                      value={option.id}
-                      checked={on}
-                      disabled={readOnly}
-                      onChange={(event) => {
-                        toggle(option.id, event.target.checked);
-                      }}
-                    />
-                    {option.label}
-                  </label>
+                    <label
+                      className={cn(
+                        'flex items-center gap-3 text-sm font-semibold text-text',
+                        readOnly ? 'cursor-default' : 'cursor-pointer',
+                      )}
+                    >
+                      <Checkbox
+                        value={option.id}
+                        checked={on}
+                        disabled={readOnly}
+                        aria-describedby={
+                          option.help !== undefined ? `${base}-${option.id}-help` : undefined
+                        }
+                        onChange={(event) => {
+                          toggle(option.id, event.target.checked);
+                        }}
+                      />
+                      {option.label}
+                    </label>
+                    {option.help !== undefined ? (
+                      // Fuera de la etiqueta: si no, el nombre accesible de la casilla incluiría la
+                      // ayuda. `ps-9` alinea con el texto (casilla de 24 px más el hueco de 12 px).
+                      <p
+                        id={`${base}-${option.id}-help`}
+                        className="ps-9 text-xs text-text-secondary"
+                      >
+                        {option.help}
+                      </p>
+                    ) : null}
+                  </div>
                 );
               })}
             </div>

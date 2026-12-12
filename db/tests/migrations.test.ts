@@ -139,9 +139,9 @@ describe('roles and ownership', () => {
         rolsuper: boolean;
         rolcreaterole: boolean;
       }>(
-        "select rolname, rolbypassrls, rolsuper, rolcreaterole from pg_roles where rolname in ('iam_app','iam_migrator','iam_auth_reader','iam_inbound_worker')",
+        "select rolname, rolbypassrls, rolsuper, rolcreaterole from pg_roles where rolname in ('iam_app','iam_migrator','iam_auth_reader','iam_inbound_worker','iam_totp_generator')",
       );
-      expect(roles.rowCount).toBe(4);
+      expect(roles.rowCount).toBe(5);
       for (const r of roles.rows) {
         expect(r.rolbypassrls, r.rolname).toBe(false);
         expect(r.rolsuper, r.rolname).toBe(false);
@@ -165,9 +165,9 @@ describe('role bootstrap', () => {
     const admin = await connect(db.adminUrl);
     try {
       const { rows } = await admin.query<{ n: string }>(
-        "select count(*)::text as n from pg_roles where rolname in ('iam_app','iam_migrator','iam_auth_reader','iam_inbound_worker')",
+        "select count(*)::text as n from pg_roles where rolname in ('iam_app','iam_migrator','iam_auth_reader','iam_inbound_worker','iam_totp_generator')",
       );
-      expect(rows[0]?.n).toBe('4');
+      expect(rows[0]?.n).toBe('5');
     } finally {
       await admin.end();
     }

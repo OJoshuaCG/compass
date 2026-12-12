@@ -1,6 +1,6 @@
 # Cierre de la Fase 1a · Identidad
 
-**Estado (2026-11-30):** HECHO. Pendiente: OPS-11 (CI, según DEC-3). Redis quedó descartado (ADR 0039) y la reautenticación con código de recuperación también (ADR 0033) (ver TODO.md).
+**Estado (2026-11-30):** HECHO. Pendiente: OPS-11 (CI: una ejecución verde antes de producción). Redis quedó descartado (ADR 0039) y la reautenticación con código de recuperación también (ADR 0033) (ver TODO.md).
 
 Objetivo: dejar la Fase 1a completa según sus criterios de salida del plan antes de abrir la bóveda (1b). **Estado final (2026-10-27): funcionalmente completa; A9 despriorizada por el dueño.** Redis (parte de A8) se descartó el 2026-11-17: la API opera con una sola instancia (ADR 0039). El siguiente trabajo es la fase 1b ([`phase-1b-vault.md`](phase-1b-vault.md), iniciada después de este cierre; su estado está en ese documento); el estado vigente está en [`docs/handoff.md`](../../docs/handoff.md) §1 y lo que falta, en [`TODO.md`](../../TODO.md). Método: el mismo de `phase-1a-identity.md` (iteraciones hasta 5, revisión adversarial ciega, mutación manual, commits convencionales por parte).
 
@@ -28,7 +28,7 @@ Las especificaciones salen de las secciones "Autenticación del propio sistema",
 | A6 Reenvío de invitación y roles personalizados | S5 | inline | hecha (2026-10-27) |
 | A7 Idempotencia de las peticiones de creación | S6 | inline | hecha (2026-10-27) |
 | A8 Redis para límites de intentos y correo real | — | inline | hecha: correo SMTP del dominio propio (2026-10-27). Redis **descartado** por el dueño el 2026-11-17: una sola instancia (ADR 0039) |
-| A9 Ejecutar el CI en GitHub y añadir escáneres de seguridad | — | — | despriorizada por el dueño (2026-10-27), no bloqueada: el repositorio ya tiene remoto (ver L4). Hoy es OPS-11, según DEC-3 |
+| A9 Ejecutar el CI en GitHub y añadir escáneres de seguridad | — | — | despriorizada por el dueño (2026-10-27), no bloqueada: el repositorio ya tiene remoto (ver L4). Hoy es OPS-11 |
 | A10 Reautenticación en navegador real y con código de recuperación | — | inline | hecha (2026-10-27) en navegador real; la reautenticación con código de recuperación no se soporta (solo TOTP). Hoy también con passkey, con e2e de navegador; con código de recuperación quedó descartada (ADR 0033) |
 
 ## Log

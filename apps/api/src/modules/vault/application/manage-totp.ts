@@ -46,6 +46,7 @@ import type { AuditEventCounter, AuditLog } from '../../audit/index.js';
 import type { SecretCipher } from '../../crypto/index.js';
 import type { UnitOfWork } from '../../organization/index.js';
 import { parseOtpauthUri } from '../domain/otpauth-uri.js';
+import { TOTP_SECRET_FIELD } from '../domain/totp-secret-field.js';
 import type { TotpParameters } from '../domain/otpauth-uri.js';
 import { levelSatisfies } from '../domain/share-level.js';
 import { afterFailure, afterUnlock, isLocked } from '../domain/totp-confirm-lock.js';
@@ -54,6 +55,7 @@ import type { AccountRepository } from './ports/account-repository.js';
 import type { CredentialRecord, CredentialRepository } from './ports/credential-repository.js';
 import type { RotationTaskCloser } from './ports/rotation-task-store.js';
 import type { TotpConfirmAttemptStore } from './ports/totp-confirm-attempt-store.js';
+import type { TotpCodeSource } from './ports/totp-code-source.js';
 import type { TotpGenerator } from './ports/totp-generator.js';
 import type { TotpRecord, TotpRepository } from './ports/totp-repository.js';
 
@@ -65,7 +67,13 @@ export interface ManageTotpDeps {
   readonly credentials: CredentialRepository;
   readonly totps: TotpRepository;
   readonly cipher: SecretCipher;
+  /**
+   * Verifica un código al registrar y al confirmar el segundo factor: la semilla ya pasa por la API en esos
+   * flujos (ADR 0053, riesgo residual aceptado). NO se usa para emitir códigos.
+   */
   readonly generator: TotpGenerator;
+  /** De dónde sale el código al EMITIRLO: una referencia, nunca el secreto (COD-4). */
+  readonly codes: TotpCodeSource;
   readonly audit: AuditLog;
   /** Cuenta los eventos de auditoría: es la fuente única del tope de códigos. */
   readonly auditCounter: AuditEventCounter;
@@ -101,7 +109,7 @@ const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;
 const CODE_WINDOW_MS = 60 * 1000;
 
 const FIRST_VERSION = 1;
-const TOTP_FIELD = 'totp_uri';
+const TOTP_FIELD = TOTP_SECRET_FIELD;
 
 /** Pasos de reloj que se toleran a cada lado al confirmar, por desfase entre dispositivos. */
 const CONFIRM_STEP_TOLERANCE = 1;
@@ -442,25 +450,29 @@ export class ManageTotp {
         );
       }
 
-      const parameters = await this.openParameters(credential);
-      if (!parameters.ok) return parameters;
-      const { secretBase32 } = parameters.value;
-      const code = this.deps.generator.codeAt(secretBase32, totp, now);
+      const organizationId = current.organizationId;
+      const first = await this.deps.codes.codeAt({
+        organizationId,
+        credentialId: credential.id,
+        at: now,
+      });
+      if (!first.ok)
+        return this.codeSourceFailed(first.error, credential.id, actorId, current.requestId);
+      const code = first.value;
 
       const nowSeconds = Math.floor(now.getTime() / MILLISECONDS_PER_SECOND);
       const expiresIn = totp.periodSeconds - (nowSeconds % totp.periodSeconds);
-      const issued: IssuedTotpCode =
-        expiresIn < TOTP_NEXT_CODE_THRESHOLD_SECONDS
-          ? {
-              code,
-              expiresIn,
-              nextCode: this.deps.generator.codeAt(
-                secretBase32,
-                totp,
-                new Date(now.getTime() + expiresIn * MILLISECONDS_PER_SECOND),
-              ),
-            }
-          : { code, expiresIn };
+      let issued: IssuedTotpCode = { code, expiresIn };
+      if (expiresIn < TOTP_NEXT_CODE_THRESHOLD_SECONDS) {
+        const next = await this.deps.codes.codeAt({
+          organizationId,
+          credentialId: credential.id,
+          at: new Date(now.getTime() + expiresIn * MILLISECONDS_PER_SECOND),
+        });
+        if (!next.ok)
+          return this.codeSourceFailed(next.error, credential.id, actorId, current.requestId);
+        issued = { code, expiresIn, nextCode: next.value };
+      }
 
       await audit.record({
         action: 'credential.totp_code_issued',
@@ -475,6 +487,33 @@ export class ManageTotp {
       });
       return ok(issued);
     });
+  }
+
+  /**
+   * El origen de códigos no pudo entregarlo. Si fue porque el generador no responde, queda un evento de FALLO (no
+   * cuenta para el tope por minuto, que solo mira los éxitos) y la API falla cerrada: no genera el código por su
+   * cuenta. Cualquier otro error (la credencial desapareció, el descifrado falló) se devuelve tal cual.
+   */
+  private async codeSourceFailed(
+    error: DomainError,
+    credentialId: string,
+    actorId: UserId,
+    requestId: string,
+  ): Promise<Result<never, DomainError>> {
+    if (error.code === 'CREDENTIAL.TOTP_GENERATOR_UNAVAILABLE') {
+      await this.deps.audit.record({
+        action: 'credential.totp_code_issued',
+        actorId,
+        targetType: 'credential',
+        targetId: credentialId,
+        outcome: 'failure',
+        reasonCode: 'CREDENTIAL.TOTP_GENERATOR_UNAVAILABLE',
+        ip: null,
+        requestId,
+        metadata: {},
+      });
+    }
+    return err(error);
   }
 
   /**

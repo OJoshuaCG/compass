@@ -110,7 +110,11 @@ export function AccountsPage() {
             setRequestedView(next === 'inventory' ? 'inventory' : 'mine');
           }}
         >
-          {view === 'inventory' ? <InventoryPanel platforms={platforms} /> : myAccounts}
+          {view === 'inventory' ? (
+            <InventoryPanel platforms={platforms} onEmergencyAccessGranted={done} />
+          ) : (
+            myAccounts
+          )}
         </Tabs>
       ) : (
         myAccounts

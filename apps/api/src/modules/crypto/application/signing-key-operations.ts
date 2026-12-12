@@ -47,11 +47,12 @@ export class SigningKeyOperations {
   async retire(kid: string): Promise<SigningKeyRecord> {
     const active = await this.deps.service.listActiveKeys();
     const target = active.find((key) => key.kid === kid);
-    if (target === undefined) throw notFound(kid);
 
+    // Aun si el kid no está activo se pasa por el servicio: es quien deja la negación en la auditoría de
+    // plataforma (COD-27); no retira nada porque la base devuelve `false`.
     const retired = await this.deps.service.retire(kid);
-    // Si otra persona la retiró entre la consulta y el retiro, esta ejecución no hizo nada.
-    if (!retired) throw notFound(kid);
+    // Sin clave activa, o si otra persona la retiró entre la consulta y el retiro, esta ejecución no hizo nada.
+    if (target === undefined || !retired) throw notFound(kid);
     return this.record('retire', kid, target.algorithm);
   }
 

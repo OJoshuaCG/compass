@@ -12,7 +12,7 @@ export const AUDIT_METADATA_ALLOWLIST: Readonly<Record<string, readonly string[]
   'user.invited': ['rank', 'roleCount'],
   'user.invitation_resent': ['rank', 'roleCount'],
   // Entrega del enlace de invitación a quien invita: solo si el correo salió; nunca el enlace ni el token.
-  'user.invitation_link_revealed': ['emailSent'],
+  'user.invitation_link_revealed': ['emailSent', 'emailFailure'],
   'role.created': ['permissionCount'],
   'role.updated': ['addedCount', 'removedCount', 'renamed'],
   'role.archived': [],
@@ -50,6 +50,8 @@ export const AUDIT_METADATA_ALLOWLIST: Readonly<Record<string, readonly string[]
   'account.offboarding_reassigned': ['leaverId', 'receiverId', 'reason', 'notified', 'grant'],
   'account.offboarding_unassigned': ['leaverId'],
   'user.suspended': [],
+  // Restablecimiento de factores (AU-13): `reason` es el motivo escrito de quien lo hizo.
+  'user.factors_reset': ['reason'],
   'user.reactivated': [],
   // Cambio de rango: `reason` es el motivo escrito (hasta 500, ver abajo). `removedRoles` es una lista de ids
   // de rol separados por coma, TRUNCADA a ids completos para caber en 256 caracteres; el total real va en
@@ -103,6 +105,15 @@ export const AUDIT_METADATA_ALLOWLIST: Readonly<Record<string, readonly string[]
   // `null` si no caduca; `rotationTasks` cuenta las tareas de rotación que dejó revocar tras una revelación.
   'share.granted': ['level', 'granteeType', 'granteeId', 'expiresAt'],
   'share.revoked': ['level', 'granteeType', 'granteeId', 'rotationTasks'],
+  // Acceso de emergencia (COD-14): VIEW por una hora. `reason` es el motivo escrito de quien lo pidió, `expiresAt` el
+  // vencimiento y `notified` cuántas personas que gestionan la cuenta recibieron el aviso.
+  'share.emergency_granted': ['level', 'expiresAt', 'reason', 'notified'],
+  // Acceso temporal con aprobación (COD-6). `reason` es el motivo escrito de quien pide; `requesterId` y `shareId` son
+  // ids opacos; `expiresAt` es ISO (el vencimiento queda registrado al aprobar) y `notified` cuenta a quienes gestionan la cuenta y recibieron el aviso.
+  'access_request.created': ['level', 'durationMinutes', 'reason', 'notified'],
+  'access_request.approved': ['level', 'requesterId', 'shareId', 'expiresAt'],
+  'access_request.denied': ['level', 'requesterId'],
+  'access_request.cancelled': ['level'],
   // Códigos entrantes (ADR 0045). Solo ids opacos y conteos: nunca direcciones, asuntos, códigos ni enlaces.
   // `sourceId` y `viewId` son los ids de la fuente y de la vista; `level` es el nivel de la compartición.
   'inbound.source_created': ['channel'],
@@ -132,6 +143,14 @@ export const AUDIT_METADATA_ALLOWLIST: Readonly<Record<string, readonly string[]
   'integration.archived': ['kind'],
   // Mensaje de prueba: `outcome` es `sent` o un código estable de fallo; nunca el texto de la respuesta.
   'integration.test_sent': ['kind', 'outcome'],
+  // Destinatarios de los avisos de seguridad por Telegram (COD-25, migración 0052). Nunca el identificador de chat
+  // ni el código de vinculación. `self` indica que la persona se dio de baja a sí misma; `eventCodes` son los
+  // códigos de la lista cerrada de eventos que eligió recibir. `reason` es `permission_lost` cuando el sistema la
+  // desvincula porque dejó de tener el permiso.
+  'integration.recipient_link_started': ['replacedLink'],
+  'integration.recipient_linked': [],
+  'integration.recipient_unlinked': ['self', 'reason'],
+  'integration.recipient_events_updated': ['eventCodes'],
   // Canales de las alertas de infraestructura de la Raíz (migración 0034): solo booleanos y la versión.
   'integration.alert_settings_updated': ['infraEmail', 'infraTelegram', 'version'],
   // Proveedor OIDC (ADR 0052). Solo el `client_id` público y banderas: nunca el secreto, las URI ni tokens.
@@ -157,6 +176,8 @@ export const AUDIT_METADATA_ALLOWLIST: Readonly<Record<string, readonly string[]
   'auth.security_notice_failed': ['kind'],
   'auth.root_recovered': ['codesIssued', 'alertRecipients'],
   'auth.root_recovery_rejected': [],
+  'auth.root_password_regenerated': [],
+  'auth.root_password_regeneration_rejected': [],
   'auth.emergency_codes_reissued': ['codesIssued'],
   'auth.totp_enrolled': [],
   'auth.reauthenticated': [],

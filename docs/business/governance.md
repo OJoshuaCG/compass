@@ -166,6 +166,12 @@ Reduce el acceso permanente: en lugar de dar acceso "por si acaso", la persona l
 | 3 | Al aprobar, se crea una compartición con vencimiento. El sistema la retira al vencer y, además, la ignora al decidir |
 | 4 | Solicitud, decisión, uso y vencimiento quedan en la auditoría |
 
+**Vencimiento.** La compartición se ignora sola al vencer; la solicitud aprobada se muestra como «vencida» a partir de esa fecha, que ya quedó en la auditoría al aprobar (`access_request.approved`, campo `expiresAt`).
+
+**Estado hoy (2026-12-04).** Construido: solicitud, aprobación, rechazo y cancelación (API y pantalla «Solicitudes de acceso»), compartición con vencimiento, aviso a quienes gestionan la cuenta y auditoría. El máximo de 8 horas no es configurable todavía (no hay tabla de ajustes).
+
+**Quién aprueba (decisión del dueño, 2026-12-04).** Nadie aprueba su propia solicitud, aunque tenga MANAGE y el permiso: la decide otra persona. Al crear la solicitud se avisa a quienes tienen MANAGE sobre la cuenta, por el canal de avisos que ya existe, con un texto sin el nombre de la cuenta ni el motivo.
+
 **Recomendación operativa del plan.** Que los Operadores tengan acceso permanente solo a lo que usan a diario y pidan el resto por tiempo limitado.
 
 **Ejemplo.** Sofía necesita revisar un lunes una cuenta de Pinterest que normalmente no usa. Solicita nivel VIEW por 4 horas con el motivo "Auditoría trimestral de contenido". Luis, que tiene MANAGE sobre la cuenta, aprueba. Sofía tiene acceso hasta que pasan las 4 horas, y la compartición desaparece sin que nadie tenga que acordarse de retirarla.
@@ -184,6 +190,8 @@ Los eventos críticos (sección 1.5) avisan a las personas responsables. Los avi
 | Errores del servicio de claves o caché de claves sin aciertos | Alta |
 | Desfase del reloj mayor a 2 segundos | Media |
 | Tareas de rotación vencidas | Media |
+
+**Estado hoy (2026-12-01).** El sistema ya vigila y avisa a la Raíz por el canal que eligió de: pico de ingresos fallidos (más de 20 en 5 minutos), pico de negaciones de autorización (más de 30 en 5 minutos), desfase del reloj (más de 2 segundos), tareas de rotación vencidas y ruptura de la cadena de auditoría (la verificación diaria avisa). Cada aviso se repite a lo sumo una vez por hora (los picos), 6 horas (reloj) un día (rotaciones) o 20 horas (cadena rota). También avisa a la Raíz, en cuanto corre el vigilante (hasta 5 minutos), de cada evento crítico de la sección 1.5 que la auditoría registró (acceso de emergencia, exportación de un segundo factor, movimientos de la transferencia de la Raíz, uso de códigos de emergencia y exceso de revelaciones), uno por evento. Esos mismos eventos avisan también por Telegram a cada Administrador (o a la Raíz) que vinculó su propio chat y eligió recibirlos. Los errores del servicio de claves quedan en el registro de la API y el fallo de la creación de particiones lo ve quien programa el comando (sale con código 1): ninguno de los dos avisa a nadie (decisión de la persona dueña, 2026-12-04). Cada persona vincula su chat y elige sus eventos en la pantalla «Avisos de seguridad». Ver el [runbook](../runbooks/operational-signals.md).
 
 Se miden también indicadores de negocio y seguridad: ingresos exitosos y fallidos, revelaciones y códigos emitidos por hora, negaciones por motivo, tareas de rotación abiertas y vencidas, y segundos factores sin verificar.
 
@@ -216,7 +224,7 @@ Los correos de recuperación, los nombres y los registros de actividad de las pe
 | GO-8 | La exposición de una persona se calcula con la auditoría de los últimos 180 días |
 | GO-9 | Una tarea de rotación se cierra al registrar una nueva versión del secreto |
 | GO-10 | La salud de una credencial guarda un puntaje, nunca el secreto |
-| GO-11 | El acceso temporal tiene motivo y duración máxima (8 horas por defecto), la aprueba quien tiene MANAGE y el permiso, y vence solo |
+| GO-11 | El acceso temporal tiene motivo y duración máxima (8 horas por defecto), la aprueba otra persona que tiene MANAGE y el permiso (nunca quien la pidió), y vence solo |
 
 ## 9. Preguntas abiertas
 
@@ -227,7 +235,7 @@ Los correos de recuperación, los nombres y los registros de actividad de las pe
 | 3 | Cómo se mantienen al día señales como la antigüedad de una contraseña, si la salud se calcula al escribir | El plan indica que se calcula al guardar; una contraseña envejece sin que nadie la guarde de nuevo |
 | 4 | Cómo se garantiza que no se pierdan las negaciones cuando la acción se revierte | **Resuelta en la fase 1a:** cada negación se registra de forma independiente y queda en la auditoría aunque la acción se revierta (ver [`docs/adr/`](../adr/README.md), ADR 0022). Queda abierto cuántas negaciones repetidas conviene agrupar |
 | 5 | Plazo de retención definitivo de la auditoría y de las versiones de secretos | Debe validarse con el área legal antes de producción |
-| 6 | Si quien solicita un acceso temporal puede aprobarse a sí mismo cuando también tiene MANAGE | El plan define quién aprueba, sin prohibir expresamente la autoaprobación |
-| 7 | A quién se notifica cuando se crea una solicitud de acceso temporal | El plan lista el flujo, no las notificaciones |
+| 6 | Si quien solicita un acceso temporal puede aprobarse a sí mismo cuando también tiene MANAGE | **Resuelta el 2026-12-04 (decisión del dueño):** no. La decide otra persona con MANAGE sobre la cuenta y el permiso de aprobar; ver la sección 4 |
+| 7 | A quién se notifica cuando se crea una solicitud de acceso temporal | **Resuelta el 2026-12-04 (decisión del dueño):** a quienes tienen MANAGE sobre la cuenta, por el canal de avisos que ya existe, sin el nombre de la cuenta ni el motivo; ver la sección 4 |
 | 8 | Si la baja de una persona, que el plan califica como evento crítico de auditoría, también debe avisar en tiempo real | La lista de eventos que avisan en tiempo real (sección 1.5) no la incluye |
 | 9 | Umbrales exactos de los picos de ingresos fallidos y de negaciones que activan alerta alta | El plan nombra la señal, no el umbral |
